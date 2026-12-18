@@ -116,6 +116,7 @@ const oidcLinkErrorKeys: Record<string, string> = {
     oidc_email_not_verified: 'account.oidcEmailNotVerified',
     oidc_invalid_audience: 'account.oidcInvalidAudience',
     oidc_invalid_id_token: 'account.oidcInvalidIdToken',
+    oidc_unverified_id_token: 'account.oidcUnverifiedIdToken',
     oidc_invalid_issuer: 'account.oidcInvalidIssuer',
     oidc_invalid_state: 'account.oidcInvalidState',
     oidc_missing_code: 'account.oidcMissingCode',
@@ -828,16 +829,16 @@ export default function SettingsTab() {
 
     return (
         <div className='space-y-6'>
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
-                <h3 className='text-foreground text-lg font-semibold'>{t('account.preferences.title')}</h3>
+            <div className='border-border border-b pb-4'>
+                <h3 className='text-foreground text-base font-semibold'>{t('account.preferences.title')}</h3>
                 <p className='text-muted-foreground mt-1 text-sm'>{t('account.preferences.description')}</p>
             </div>
 
-            <div className='fp-surface-inset rounded-xl border p-6'>
+            <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <Clock className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Clock className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -868,30 +869,30 @@ export default function SettingsTab() {
                                 <div>
                                     <span className='font-medium'>{t('account.timezone.current')}:</span> {timezone}
                                 </div>
-                                <div className='font-mono text-[11px] opacity-80'>{tzPreviewLabel}</div>
+                                <div className='font-mono text-xs opacity-80'>{tzPreviewLabel}</div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className='border-border relative overflow-hidden rounded-2xl border p-5 sm:p-6'>
+            <div className='border-border relative overflow-hidden rounded-lg border p-5 sm:p-6'>
                 <div className='relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between'>
                     <div className='flex min-w-0 items-start gap-3'>
-                        <span className='bg-primary/12 text-primary ring-primary/20 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1'>
-                            <ShieldCheck className='h-5 w-5' />
+                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                            <ShieldCheck className='h-4 w-4' />
                         </span>
                         <div className='min-w-0'>
                             <div className='flex flex-wrap items-center gap-2'>
-                                <h3 className='text-foreground text-lg font-semibold'>
+                                <h3 className='text-foreground text-base font-semibold'>
                                     {t('account.securitySettings')}
                                 </h3>
                                 <span
                                     className={cn(
-                                        'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                        'rounded-full border px-2 py-0.5 text-[11px] font-medium',
                                         user?.two_fa_enabled === 'true'
-                                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                            : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+                                            ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                            : 'border-amber-500/30 text-amber-700 dark:text-amber-300',
                                     )}
                                 >
                                     {user?.two_fa_enabled === 'true'
@@ -905,28 +906,24 @@ export default function SettingsTab() {
                         </div>
                     </div>
                     <div className='grid shrink-0 grid-cols-3 gap-2 sm:min-w-64'>
-                        <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-                                2FA
-                            </p>
+                        <div className='border-border rounded-md border px-3 py-2'>
+                            <p className='text-muted-foreground text-xs font-medium'>2FA</p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
                                 {user?.two_fa_enabled === 'true'
                                     ? t('account.securityOverview.enabled')
                                     : t('account.securityOverview.notEnabled')}
                             </p>
                         </div>
-                        <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
+                        <div className='border-border rounded-md border px-3 py-2'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('account.securityOverview.devices')}
                             </p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
                                 {t('account.securityOverview.managed')}
                             </p>
                         </div>
-                        <div className='border-border/60 bg-background/45 rounded-xl border px-3 py-2'>
-                            <p className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>
-                                {t('auth.passkey.title')}
-                            </p>
+                        <div className='border-border rounded-md border px-3 py-2'>
+                            <p className='text-muted-foreground text-xs font-medium'>{t('auth.passkey.title')}</p>
                             <p className='text-foreground mt-1 text-xs font-semibold'>
                                 {passkeys.length
                                     ? t('account.securityOverview.available')
@@ -940,10 +937,10 @@ export default function SettingsTab() {
             <Link
                 href='/dashboard/account/login-device'
                 aria-label={t('account.loginDevice.menuLabel')}
-                className='fp-surface-inset hover:border-primary/45 focus-visible:ring-primary/60 group flex items-center gap-4 rounded-2xl border p-4 transition-[border-color,background-color,box-shadow] hover:bg-white/[0.025] focus-visible:ring-2 focus-visible:outline-none sm:p-5'
+                className='fp-surface-inset hover:border-foreground/20 focus-visible:ring-primary/60 group hover:bg-foreground/[0.02] flex items-center gap-4 rounded-lg border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
             >
-                <div className='bg-primary/10 text-primary group-hover:bg-primary/15 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors'>
-                    <Smartphone className='h-5 w-5' />
+                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                    <Smartphone className='h-4 w-4' />
                 </div>
                 <div className='min-w-0 flex-1'>
                     <h4 className='text-foreground text-sm font-medium'>{t('account.loginDevice.title')}</h4>
@@ -957,17 +954,17 @@ export default function SettingsTab() {
             </Link>
 
             <div className='space-y-2'>
-                <p className='text-muted-foreground px-1 text-[11px] font-semibold tracking-[0.16em] uppercase'>
+                <p className='text-muted-foreground px-1 text-xs font-semibold'>
                     {t('account.securityOverview.devices')}
                 </p>
                 <ActiveSessionsCard />
             </div>
 
-            <div className='fp-surface-inset rounded-xl border p-6'>
+            <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <ShieldCheck className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <ShieldCheck className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -978,10 +975,10 @@ export default function SettingsTab() {
                                     {t('account.twoFactor.description')}
                                 </p>
                                 {user?.two_fa_enabled === 'true' && (
-                                    <div className='mt-3 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-950'>
+                                    <div className='mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950'>
                                         <div className='flex items-center gap-2'>
-                                            <Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-                                            <span className='text-sm text-green-800 dark:text-green-200'>
+                                            <Check className='h-4 w-4 text-emerald-600 dark:text-emerald-400' />
+                                            <span className='text-sm text-emerald-800 dark:text-emerald-200'>
                                                 {t('account.twoFactor.enabled')}
                                             </span>
                                         </div>
@@ -1022,11 +1019,11 @@ export default function SettingsTab() {
                 </div>
             </div>
 
-            <div className='fp-surface-inset rounded-xl border p-6'>
+            <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <Fingerprint className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Fingerprint className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1 space-y-4'>
@@ -1051,7 +1048,7 @@ export default function SettingsTab() {
                         {passkeysLoading ? (
                             <p className='text-muted-foreground text-sm'>{t('account.loadingSettings')}</p>
                         ) : passkeys.length === 0 ? (
-                            <div className='border-border/60 bg-muted/30 rounded-lg border border-dashed px-4 py-6 text-center'>
+                            <div className='fp-surface-inset rounded-lg border border-dashed px-4 py-6 text-center'>
                                 <p className='text-muted-foreground text-sm'>{t('auth.passkey.emptyList')}</p>
                             </div>
                         ) : (
@@ -1074,7 +1071,7 @@ export default function SettingsTab() {
                                     return (
                                         <li
                                             key={p.id}
-                                            className='border-border/60 bg-muted/10 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'
+                                            className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'
                                         >
                                             <div className='min-w-0 flex-1'>
                                                 <p className='text-foreground truncate font-medium'>{title}</p>
@@ -1116,7 +1113,7 @@ export default function SettingsTab() {
             </div>
 
             {isEnabled(settings?.discord_oauth_enabled) && (
-                <div className='fp-surface-inset rounded-xl border p-6'>
+                <div className='fp-surface-inset rounded-lg border p-6'>
                     <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                         <div className='flex-1'>
                             <h4 className='text-foreground text-sm font-medium'>{t('account.discordAccount')}</h4>
@@ -1154,7 +1151,7 @@ export default function SettingsTab() {
             )}
 
             {(builtinSsoProviders.length > 0 || ssoIdentities.length > 0) && (
-                <div className='fp-surface-inset rounded-xl border p-6'>
+                <div className='fp-surface-inset rounded-lg border p-6'>
                     <h4 className='text-foreground text-sm font-medium'>{t('account.sso.title')}</h4>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.sso.description')}</p>
                     {ssoLinkErrorMessage && <p className='text-destructive mt-2 text-sm'>{ssoLinkErrorMessage}</p>}
@@ -1223,11 +1220,11 @@ export default function SettingsTab() {
             )}
 
             {oidcProviders.length > 0 && (
-                <div className='fp-surface-inset rounded-xl border p-6'>
+                <div className='fp-surface-inset rounded-lg border p-6'>
                     <div className='flex items-start gap-4'>
                         <div className='shrink-0'>
-                            <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                                <ShieldCheck className='text-primary h-6 w-6' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <ShieldCheck className='h-4 w-4' />
                             </div>
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -1293,11 +1290,11 @@ export default function SettingsTab() {
             )}
 
             {ldapProviders.length > 0 && (
-                <div className='fp-surface-inset rounded-xl border p-6'>
+                <div className='fp-surface-inset rounded-lg border p-6'>
                     <div className='flex items-start gap-4'>
                         <div className='shrink-0'>
-                            <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                                <Network className='text-primary h-6 w-6' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Network className='h-4 w-4' />
                             </div>
                         </div>
                         <div className='min-w-0 flex-1'>
@@ -1371,11 +1368,11 @@ export default function SettingsTab() {
                 </div>
             )}
 
-            <div className='fp-surface-inset rounded-xl border p-6'>
+            <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex items-start gap-4'>
                     <div className='shrink-0'>
-                        <div className='bg-primary/10 flex h-12 w-12 items-center justify-center rounded-lg'>
-                            <FileText className='text-primary h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <FileText className='h-4 w-4' />
                         </div>
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -1418,7 +1415,7 @@ export default function SettingsTab() {
             </div>
 
             {isEnabled(settings?.user_allow_account_deletion) && (
-                <div className='border-destructive/30 bg-destructive/5 rounded-xl border p-6'>
+                <div className='border-destructive/30 bg-destructive/5 rounded-lg border p-6'>
                     <div className='flex items-start gap-4'>
                         <div className='shrink-0'>
                             <div className='bg-destructive/10 flex h-12 w-12 items-center justify-center rounded-lg'>
@@ -1478,7 +1475,7 @@ export default function SettingsTab() {
                 </div>
             )}
 
-            <div className='fp-surface-inset rounded-xl border p-6'>
+            <div className='fp-surface-inset rounded-lg border p-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='flex-1'>
                         <h4 className='text-foreground text-sm font-medium'>{t('account.sessionManagement')}</h4>
@@ -1513,7 +1510,7 @@ export default function SettingsTab() {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'
@@ -1553,7 +1550,7 @@ export default function SettingsTab() {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'
@@ -1649,7 +1646,7 @@ export default function SettingsTab() {
                             />
                         )}
                     </div>
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button
                             type='button'
                             variant='outline'

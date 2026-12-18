@@ -25,7 +25,10 @@ use App\Chat\Allocation;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
+use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\AllocationsEvent;
 
@@ -148,8 +151,16 @@ class AllocationsController
         $serverId = $serverId ? (int) $serverId : null;
         $notUsed = $notUsed ? true : false;
 
-        $allocations = Allocation::getAll($search, $nodeId, $serverId, $limit, $offset, $notUsed);
-        $total = Allocation::getCount($search, $nodeId, $serverId, $notUsed);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($nodeId !== null && !$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        if ($serverId !== null && !$this->serverVisible($request, $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
+
+        $allocations = Allocation::getAll($search, $nodeId, $serverId, $limit, $offset, $notUsed, $allowedNodeIds);
+        $total = Allocation::getCount($search, $nodeId, $serverId, $notUsed, $allowedNodeIds);
         $totalPages = ceil($total / $limit);
 
         $from = ($page - 1) * $limit + 1;
@@ -207,7 +218,7 @@ class AllocationsController
     public function show(Request $request, int $id): Response
     {
         $allocation = Allocation::getWithNodeAndServer($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -260,10 +271,9 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Check for invalid fields
@@ -277,47 +287,36 @@ class AllocationsController
             );
         }
 
+        // The port may be a single port or a "start:end" range; it is parsed below.
+        $data = RequestValidator::data($data, [
+            'id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'node_id' => 'required|integer|min:1|max:2147483647',
+            'ip' => 'required|string|ip|max:191',
+            'port' => 'required',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+            'server_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'notes' => 'sometimes|nullable|string|max:191|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
         // Handle optional ID for migrations (only works for single port, not port ranges)
         if (isset($data['id'])) {
-            if (!is_int($data['id']) && !ctype_digit((string) $data['id'])) {
-                return ApiResponse::error('ID must be an integer', 'INVALID_DATA_TYPE', 400);
-            }
             $data['id'] = (int) $data['id'];
-            if ($data['id'] < 1) {
-                return ApiResponse::error('ID must be a positive integer', 'INVALID_DATA_LENGTH', 400);
-            }
             // Check if allocation with this ID already exists
             if (Allocation::getById($data['id'])) {
                 return ApiResponse::error('Allocation with this ID already exists', 'DUPLICATE_ID', 400);
             }
         }
 
-        // Validate required fields
-        $requiredFields = ['node_id', 'ip', 'port'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types
-        if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-            return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
-        }
-
-        if (!is_string($data['ip']) || !filter_var($data['ip'], FILTER_VALIDATE_IP)) {
-            return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);
-        }
-
         // Check if node exists
         $nodeId = (int) $data['node_id'];
         if (!Node::getNodeById($nodeId)) {
             return ApiResponse::error('Node does not exist', 'NODE_NOT_FOUND', 400);
+        }
+        if (!$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
         // Handle port range
@@ -358,19 +357,8 @@ class AllocationsController
         }
 
         // Validate optional fields
-        if (isset($data['server_id'])) {
-            if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-                return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
-            }
-            // Note: Server validation would go here when Server model is available
-        }
-
-        if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
-            return ApiResponse::error('IP alias must be a string', 'INVALID_IP_ALIAS', 400);
-        }
-
-        if (isset($data['notes']) && !is_string($data['notes'])) {
-            return ApiResponse::error('Notes must be a string', 'INVALID_NOTES', 400);
+        if (isset($data['server_id']) && !$this->serverVisible($request, (int) $data['server_id'])) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
         // Check for existing allocations and prepare batch data
@@ -517,15 +505,14 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Check if allocation exists
         $existingAllocation = Allocation::getById($id);
-        if (!$existingAllocation) {
+        if (!$existingAllocation || !$this->nodeVisible($request, (int) ($existingAllocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -546,40 +533,29 @@ class AllocationsController
         }
 
         // Validate data types for provided fields
+        $data = RequestValidator::data($data, [
+            'node_id' => 'sometimes|required|integer|min:1|max:2147483647',
+            'ip' => 'sometimes|required|string|ip|max:191',
+            'port' => 'sometimes|required|port',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+            'server_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'notes' => 'sometimes|nullable|string|max:191|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
         if (isset($data['node_id'])) {
-            if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-                return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
-            }
             if (!Node::getNodeById((int) $data['node_id'])) {
                 return ApiResponse::error('Node does not exist', 'NODE_NOT_FOUND', 400);
             }
-        }
-
-        if (isset($data['ip'])) {
-            if (!is_string($data['ip']) || !filter_var($data['ip'], FILTER_VALIDATE_IP)) {
-                return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);
+            if (!$this->nodeVisible($request, (int) $data['node_id'])) {
+                return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
             }
         }
 
-        if (isset($data['port'])) {
-            if (!is_numeric($data['port']) || (int) $data['port'] < 1 || (int) $data['port'] > 65535) {
-                return ApiResponse::error('Port must be a number between 1 and 65535', 'INVALID_PORT', 400);
-            }
-        }
-
-        if (isset($data['server_id'])) {
-            if (!is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-                return ApiResponse::error('Server ID must be a positive number', 'INVALID_SERVER_ID', 400);
-            }
-            // Note: Server validation would go here when Server model is available
-        }
-
-        if (isset($data['ip_alias']) && !is_string($data['ip_alias'])) {
-            return ApiResponse::error('IP alias must be a string', 'INVALID_IP_ALIAS', 400);
-        }
-
-        if (isset($data['notes']) && !is_string($data['notes'])) {
-            return ApiResponse::error('Notes must be a string', 'INVALID_NOTES', 400);
+        if (isset($data['server_id']) && !$this->serverVisible($request, (int) $data['server_id'])) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
 
         // Check uniqueness if IP or port is being changed
@@ -599,6 +575,20 @@ class AllocationsController
         }
 
         $allocation = Allocation::getById($id);
+
+        // Wings only learns about a new address, port or owner of an
+        // allocation (and the firewall rules derived from it) through a sync.
+        $wingsSync = null;
+        if (
+            $allocation
+            && (
+                $existingAllocation['ip'] !== $allocation['ip']
+                || (int) $existingAllocation['port'] !== (int) $allocation['port']
+                || (int) ($existingAllocation['server_id'] ?? 0) !== (int) ($allocation['server_id'] ?? 0)
+            )
+        ) {
+            $wingsSync = AllocationFirewallSync::syncServers([$existingAllocation['server_id'] ?? null, $allocation['server_id'] ?? null]);
+        }
 
         // Log activity
         Activity::createActivity([
@@ -621,7 +611,11 @@ class AllocationsController
             );
         }
 
-        return ApiResponse::success(['allocation' => $allocation], 'Allocation updated successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $allocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation updated successfully',
+            200
+        );
     }
 
     #[OA\Delete(
@@ -661,7 +655,7 @@ class AllocationsController
         $admin = $request->attributes->get('user');
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -745,23 +739,22 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        if (!isset($data['server_id']) || !is_numeric($data['server_id']) || (int) $data['server_id'] <= 0) {
-            return ApiResponse::error('Server ID is required and must be a positive number', 'INVALID_SERVER_ID', 400);
+        $data = RequestValidator::json($request, [
+            'server_id' => 'required|integer|min:1|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
         $serverId = (int) $data['server_id'];
-        // Note: Server validation would go here when Server model is available
+        if (!$this->serverVisible($request, $serverId)) {
+            return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
+        }
 
         $success = Allocation::assignToServer($id, $serverId);
         if (!$success) {
@@ -769,6 +762,9 @@ class AllocationsController
         }
 
         $updatedAllocation = Allocation::getById($id);
+
+        // Let Wings pick up the new port (and its firewall rule) right away.
+        $wingsSync = AllocationFirewallSync::syncServers([$serverId]);
 
         // Log activity
         Activity::createActivity([
@@ -778,7 +774,11 @@ class AllocationsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['allocation' => $updatedAllocation], 'Allocation assigned to server successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $updatedAllocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation assigned to server successfully',
+            200
+        );
     }
 
     #[OA\Post(
@@ -817,7 +817,7 @@ class AllocationsController
         $admin = $request->attributes->get('user');
 
         $allocation = Allocation::getById($id);
-        if (!$allocation) {
+        if (!$allocation || !$this->nodeVisible($request, (int) ($allocation['node_id'] ?? 0))) {
             return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
         }
 
@@ -832,6 +832,9 @@ class AllocationsController
 
         $updatedAllocation = Allocation::getById($id);
 
+        // Let Wings drop the port (and its firewall rule) right away.
+        $wingsSync = AllocationFirewallSync::syncServers([(int) $allocation['server_id']]);
+
         // Log activity
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
@@ -840,7 +843,11 @@ class AllocationsController
             'ip_address' => CloudFlareRealIP::getRealIP(),
         ]);
 
-        return ApiResponse::success(['allocation' => $updatedAllocation], 'Allocation unassigned from server successfully', 200);
+        return ApiResponse::success(
+            ['allocation' => $updatedAllocation] + self::wingsSyncFailures($wingsSync),
+            'Allocation unassigned from server successfully',
+            200
+        );
     }
 
     #[OA\Get(
@@ -913,8 +920,13 @@ class AllocationsController
 
         $offset = ($page - 1) * $limit;
 
-        $allocations = Allocation::getAvailable($limit, $offset, $nodeId);
-        $total = Allocation::getAvailableCount($nodeId);
+        if ($nodeId !== null && !$this->nodeVisible($request, $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+
+        $allocations = Allocation::getAvailable($limit, $offset, $nodeId, $allowedNodeIds);
+        $total = Allocation::getAvailableCount($nodeId, $allowedNodeIds);
 
         return ApiResponse::success([
             'allocations' => $allocations,
@@ -955,14 +967,9 @@ class AllocationsController
     public function bulkUpdateAddress(Request $request): Response
     {
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        if (!is_array($data)) {
-            return ApiResponse::error('Request body must be a JSON object', 'INVALID_JSON_OBJECT', 400);
+        $data = RequestValidator::decodeJson($request);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $allowedFields = ['node_id', 'from_ip', 'to_ip', 'ip_alias'];
@@ -975,34 +982,29 @@ class AllocationsController
             );
         }
 
-        $missingFields = [];
-        foreach (['node_id', 'from_ip'] as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-            return ApiResponse::error('Node ID must be a positive number', 'INVALID_NODE_ID', 400);
+        $data = RequestValidator::data($data, [
+            'node_id' => 'required|integer|min:1|max:2147483647',
+            'from_ip' => 'required|string|max:191',
+            'to_ip' => 'sometimes|nullable|string|max:191',
+            'ip_alias' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $nodeId = (int) $data['node_id'];
-        if (!Node::getNodeById($nodeId)) {
+        if (!Node::getNodeById($nodeId) || !$this->nodeVisible($request, $nodeId)) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
-        $fromIp = trim((string) $data['from_ip']);
+        $fromIp = $data['from_ip'];
         if (!filter_var($fromIp, FILTER_VALIDATE_IP)) {
             return ApiResponse::error('Invalid source IP address format', 'INVALID_FROM_IP_FORMAT', 400);
         }
 
         $toIp = null;
-        if (array_key_exists('to_ip', $data) && trim((string) $data['to_ip']) !== '') {
-            $toIp = trim((string) $data['to_ip']);
+        if (isset($data['to_ip']) && $data['to_ip'] !== '') {
+            $toIp = $data['to_ip'];
             if (!filter_var($toIp, FILTER_VALIDATE_IP)) {
                 return ApiResponse::error('Invalid target IP address format', 'INVALID_TO_IP_FORMAT', 400);
             }
@@ -1011,10 +1013,7 @@ class AllocationsController
         $updateAlias = array_key_exists('ip_alias', $data);
         $ipAlias = null;
         if ($updateAlias) {
-            if ($data['ip_alias'] !== null && !is_string($data['ip_alias'])) {
-                return ApiResponse::error('IP alias must be a string or null', 'INVALID_IP_ALIAS', 400);
-            }
-            $ipAlias = isset($data['ip_alias']) ? trim($data['ip_alias']) : null;
+            $ipAlias = $data['ip_alias'] ?? null;
             if ($ipAlias === '') {
                 $ipAlias = null;
             }
@@ -1029,6 +1028,7 @@ class AllocationsController
             return ApiResponse::error('No allocations found for this node and IP address', 'ALLOCATIONS_NOT_FOUND', 404);
         }
 
+        $affectedServerIds = $toIp !== null ? Allocation::getServerIdsByNodeAndIp($nodeId, $fromIp) : [];
         $result = Allocation::updateAddressByNodeAndIp($nodeId, $fromIp, $toIp, $ipAlias, $updateAlias);
         if ($result === false) {
             return ApiResponse::error('Failed to update allocations', 'ALLOCATION_UPDATE_FAILED', 400);
@@ -1041,6 +1041,9 @@ class AllocationsController
                 409
             );
         }
+
+        // Servers on the old address need a sync so Wings binds the new one.
+        $wingsSync = $affectedServerIds !== [] ? AllocationFirewallSync::syncServers($affectedServerIds) : null;
 
         $updatedCount = (int) ($result['updated_count'] ?? 0);
         $deletedTargetConflicts = (int) ($result['deleted_target_conflicts'] ?? 0);
@@ -1084,7 +1087,7 @@ class AllocationsController
             'updated_count' => $updatedCount,
             'deleted_target_conflicts' => $deletedTargetConflicts,
             'deleted_source_conflicts' => $deletedSourceConflicts,
-        ], "Updated {$matchedCount} allocation(s)", 200);
+        ] + self::wingsSyncFailures($wingsSync), "Updated {$matchedCount} allocation(s)", 200);
     }
 
     #[OA\Delete(
@@ -1122,20 +1125,17 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'ids' => 'required|array|min:1|max:10000',
+            'ids.*' => 'integer|min:1|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        if (!isset($data['ids']) || !is_array($data['ids']) || empty($data['ids'])) {
-            return ApiResponse::error('IDs array is required and must not be empty', 'MISSING_IDS', 400);
-        }
-
-        // Validate that all IDs are numeric
-        foreach ($data['ids'] as $id) {
-            if (!is_numeric($id) || (int) $id <= 0) {
-                return ApiResponse::error('All IDs must be positive integers', 'INVALID_IDS', 400);
+        foreach (Allocation::getAllocationsByIds(array_map('intval', $data['ids'])) as $row) {
+            if (!$this->nodeVisible($request, (int) ($row['node_id'] ?? 0))) {
+                return ApiResponse::error('Allocation not found', 'ALLOCATION_NOT_FOUND', 404);
             }
         }
 
@@ -1217,38 +1217,46 @@ class AllocationsController
     {
         $logger = App::getInstance(true)->getLogger();
         $admin = $request->attributes->get('user');
-        $data = json_decode($request->getContent(), true);
-
-        if (json_last_error() !== JSON_ERROR_NONE && $request->getContent() !== '') {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'node_id' => 'sometimes|nullable|integer|min:1|max:2147483647',
+            'ip' => 'sometimes|nullable|string|max:191',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $nodeId = null;
         if (isset($data['node_id'])) {
-            if (!is_numeric($data['node_id']) || (int) $data['node_id'] <= 0) {
-                return ApiResponse::error('Node ID must be a positive integer', 'INVALID_NODE_ID', 400);
-            }
             $nodeId = (int) $data['node_id'];
 
             // Verify node exists
-            if (!Node::getNodeById($nodeId)) {
+            if (!Node::getNodeById($nodeId) || !$this->nodeVisible($request, $nodeId)) {
                 return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
             }
         }
 
         $ip = null;
         if (isset($data['ip'])) {
-            if (!is_string($data['ip']) || trim($data['ip']) === '') {
+            if ($data['ip'] === '') {
                 return ApiResponse::error('IP address must be a non-empty string', 'INVALID_IP_FORMAT', 400);
             }
-            $ip = trim($data['ip']);
+            $ip = $data['ip'];
             // Validate IP format
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
                 return ApiResponse::error('Invalid IP address format', 'INVALID_IP_FORMAT', 400);
             }
         }
 
-        $deletedCount = Allocation::deleteUnused($nodeId, $ip);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($admin, 'wings');
+        if ($nodeId === null && $allowedNodeIds !== null) {
+            // A restricted administrator only cleans up the nodes they can see.
+            $deletedCount = 0;
+            foreach ($allowedNodeIds as $allowedNodeId) {
+                $deletedCount += Allocation::deleteUnused((int) $allowedNodeId, $ip);
+            }
+        } else {
+            $deletedCount = Allocation::deleteUnused($nodeId, $ip);
+        }
 
         // Log activity
         $contextParts = [];
@@ -1289,5 +1297,38 @@ class AllocationsController
         return ApiResponse::success([
             'deleted_count' => $deletedCount,
         ], "Successfully deleted {$deletedCount} unused allocation(s)", 200);
+    }
+
+    private function nodeVisible(Request $request, int $nodeId): bool
+    {
+        return NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId);
+    }
+
+    /**
+     * A server that does not exist is left to the existing validation; one that
+     * exists on a hidden node is reported as missing.
+     */
+    private function serverVisible(Request $request, int $serverId): bool
+    {
+        $server = Server::getServerById($serverId);
+
+        return $server === null || $this->nodeVisible($request, (int) ($server['node_id'] ?? 0));
+    }
+
+    /**
+     * Servers whose new allocations could not be pushed to Wings, so the
+     * caller can tell the admin which ones to sync again.
+     *
+     * @param array{synced: int, failed: list<int>}|null $sync
+     *
+     * @return array{wings_sync_failed?: list<int>}
+     */
+    private static function wingsSyncFailures(?array $sync): array
+    {
+        if ($sync === null || $sync['failed'] === []) {
+            return [];
+        }
+
+        return ['wings_sync_failed' => $sync['failed']];
     }
 }

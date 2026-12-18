@@ -141,10 +141,10 @@ function WebSpaceFileEditorInner({
     if (permissionsLoading) {
         return (
             <div className='relative flex min-h-screen flex-col gap-6 overflow-hidden pb-20'>
-                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-xl border p-1'>
+                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
                         <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                        <p className='text-muted-foreground text-xs font-medium tracking-[0.3em] uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editor.loading_description')}
                         </p>
                     </div>
@@ -168,10 +168,10 @@ function WebSpaceFileEditorInner({
                     <div className='bg-muted/40 mb-2 h-8 w-48 rounded-lg' />
                     <div className='bg-muted/40 h-4 w-96 rounded-lg' />
                 </div>
-                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-xl border p-1'>
+                <div className='fp-surface relative flex min-h-[600px] flex-1 items-center justify-center overflow-hidden rounded-lg border p-1'>
                     <div className='relative z-10 flex flex-col items-center gap-6'>
                         <Loader2 className='text-primary h-10 w-10 animate-spin' />
-                        <p className='text-muted-foreground text-xs font-medium tracking-[0.3em] uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editor.loading_description')}
                         </p>
                     </div>
@@ -187,7 +187,7 @@ function WebSpaceFileEditorInner({
                 description={t('files.editor.description', { path: fullPath })}
             />
 
-            <div className='fp-surface group hover:border-border/80 relative flex min-h-[70vh] flex-1 flex-col overflow-hidden rounded-xl border p-1 transition-all'>
+            <div className='fp-surface group hover:border-border/80 relative flex min-h-[70vh] flex-1 flex-col overflow-hidden rounded-lg border p-1 transition-all'>
                 <div className='border-border/40 bg-muted/30 flex shrink-0 flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between'>
                     <EditorFileInfo
                         fileName={fileName}
@@ -216,7 +216,7 @@ function WebSpaceFileEditorInner({
                             </span>
                         </Button>
                         {!canEdit && (
-                            <div className='flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 px-3 py-1 text-xs font-bold tracking-wider text-yellow-600 uppercase dark:text-yellow-400'>
+                            <div className='text-foreground flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.04] px-3 py-1 text-xs font-medium [&_svg]:text-amber-500'>
                                 <Lock className='h-3 w-3' />
                                 {t('files.editor.read_only')}
                             </div>
@@ -246,7 +246,7 @@ function WebSpaceFileEditorInner({
                                 <Save className='mr-2 h-4 w-4' />
                             )}
                             {t('files.editor.save_changes')}
-                            <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-[10px] leading-4 opacity-75 sm:inline'>
+                            <kbd className='ml-2 hidden rounded border border-current/25 px-1 font-mono text-xs leading-4 opacity-75 sm:inline'>
                                 {getSaveShortcutLabel()}
                             </kbd>
                         </Button>

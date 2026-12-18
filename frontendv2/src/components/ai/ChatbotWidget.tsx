@@ -39,7 +39,7 @@ function ChatbotOpenButton({ onClick }: { onClick: () => void }) {
 
     return (
         <Button
-            className='bg-card hover:bg-card/95 border-border/70 ring-primary/15 dark:bg-card/90 relative h-14 w-14 rounded-2xl border shadow-2xl ring-1 transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 md:h-16 md:w-16'
+            className='bg-card hover:bg-card/95 border-border/70 ring-primary/15 dark:bg-card/90 relative h-9 w-9 border ring-1 transition-all duration-200 md:h-16 md:w-16'
             size='icon'
             onClick={onClick}
         >

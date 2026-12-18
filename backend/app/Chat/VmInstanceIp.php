@@ -94,4 +94,30 @@ class VmInstanceIp
 
         return true;
     }
+
+    /**
+     * Store the bridge a VM really uses on its network rows (older instances have none stored).
+     *
+     * @param array<string, string> $bridgesByNetworkKey network key (net0, ...) => bridge
+     */
+    public static function updateBridges(int $instanceId, array $bridgesByNetworkKey, ?\PDO $pdo = null): void
+    {
+        if ($instanceId <= 0 || $bridgesByNetworkKey === []) {
+            return;
+        }
+        $pdo = $pdo ?? Database::getPdoConnection();
+        $stmt = $pdo->prepare(
+            'UPDATE ' . self::$table . ' SET bridge = :bridge WHERE vm_instance_id = :instance_id AND network_key = :network_key'
+        );
+        foreach ($bridgesByNetworkKey as $networkKey => $bridge) {
+            if (trim($bridge) === '') {
+                continue;
+            }
+            $stmt->execute([
+                'bridge' => trim($bridge),
+                'instance_id' => $instanceId,
+                'network_key' => $networkKey,
+            ]);
+        }
+    }
 }

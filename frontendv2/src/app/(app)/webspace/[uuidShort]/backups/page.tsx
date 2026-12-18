@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -29,17 +30,20 @@ import {
     Loader2,
     MoreVertical,
     HardDrive,
-    Calendar,
+    Clock,
+    AlertTriangle,
     FolderOpen,
 } from 'lucide-react';
-import { ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { WebSpacePageTips } from '@/components/webspace/WebSpacePageTips';
 import { Button } from '@/components/featherui/Button';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
+import { useDateFormatOptions } from '@/contexts/PreferencesContext';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -72,6 +76,7 @@ export default function WebSpaceBackupsPage() {
     const canRestore = !permissionsLoading && hasPermission(WebSpaceSubuserPermissions['backup.restore']);
     const canDownload = !permissionsLoading && hasPermission(WebSpaceSubuserPermissions['backup.download']);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [backups, setBackups] = useState<BackupRow[]>([]);
     const [selectBackup, setSelectBackup] = useState<string | null>(null);
@@ -81,14 +86,16 @@ export default function WebSpaceBackupsPage() {
     const [browseLoading, setBrowseLoading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const na = t('common.not_available');
+    const dateOpts = useDateFormatOptions();
 
     const load = useCallback(async () => {
         try {
             const { data } = await axios.get(`/api/user/webspaces/${uuidShort}/backups`);
             const list = (data.data?.backups || []) as BackupRow[];
+            setLoadError(null);
             setBackups(Array.isArray(list) ? list : []);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'webSpaces.backups.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'webSpaces.backups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -250,6 +257,49 @@ export default function WebSpaceBackupsPage() {
     };
 
     const pageBackups = useClientPagination(backups);
+    const isDone = (b: BackupRow) => !b.status || ['completed', 'successful'].includes(b.status);
+    const totalBytes = backups.reduce((sum, b) => sum + (b.bytes ?? 0), 0);
+    const newest = backups
+        .filter((b) => b.created_at && isDone(b))
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+    const failedCount = backups.filter((b) => b.status === 'failed').length;
+    const runningCount = backups.filter((b) => ['pending', 'running', 'creating'].includes(b.status ?? '')).length;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'count',
+            label: t('serverBackups.stats.count'),
+            icon: Archive,
+            value: String(backups.length),
+            sub:
+                runningCount > 0
+                    ? t('webSpaces.backups.stats.running', { count: String(runningCount) })
+                    : t('webSpaces.backups.stats.stored'),
+        },
+        {
+            key: 'size',
+            label: t('serverBackups.stats.size'),
+            icon: HardDrive,
+            value: formatFileSize(totalBytes),
+            sub: t('serverBackups.stats.size_hint', { count: String(backups.length) }),
+        },
+        {
+            key: 'latest',
+            label: t('serverBackups.stats.latest'),
+            icon: Clock,
+            value: newest?.created_at
+                ? formatRelativeTime(newest.created_at, dateOpts)
+                : t('serverBackups.stats.never'),
+            sub: newest?.created_at ? formatDateTimeInTz(newest.created_at, dateOpts) : undefined,
+        },
+        {
+            key: 'failed',
+            label: t('serverBackups.stats.failed'),
+            icon: AlertTriangle,
+            value: String(failedCount),
+            tone: failedCount > 0 ? 'danger' : 'default',
+            sub: t('serverBackups.stats.failed_hint'),
+        },
+    ];
     return (
         <WebSpacePageWidgets pageId='webspace-backups'>
             <div className='space-y-8 pb-12'>
@@ -257,7 +307,7 @@ export default function WebSpaceBackupsPage() {
                     title={t('webSpaces.backups.title')}
                     description={t('webSpaces.backups.description')}
                     actions={
-                        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3'>
+                        <div className='flex w-full items-center gap-2 sm:w-auto sm:gap-3'>
                             <input
                                 ref={fileInputRef}
                                 type='file'
@@ -290,7 +340,7 @@ export default function WebSpaceBackupsPage() {
                             )}
                             {canCreate && backups.length > 0 && (
                                 <Button onClick={() => void createBackup()} disabled={busy === 'create'}>
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.backups.create')}
                                 </Button>
                             )}
@@ -305,10 +355,9 @@ export default function WebSpaceBackupsPage() {
                     </p>
                 )}
                 {loading || permissionsLoading ? (
-                    <div className='flex flex-col items-center justify-center py-24'>
-                        <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                        <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-                    </div>
+                    <PageLoading />
+                ) : loadError && backups.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => void load()} />
                 ) : backups.length === 0 ? (
                     <EmptyState
                         title={t('webSpaces.backups.empty')}
@@ -329,9 +378,8 @@ export default function WebSpaceBackupsPage() {
                                         size='default'
                                         onClick={() => void createBackup()}
                                         disabled={busy === 'create'}
-                                        className='h-14 px-10 text-lg'
                                     >
-                                        <Plus className='mr-2 h-6 w-6' />
+                                        <Plus className='mr-2 h-4 w-4' />
                                         {t('webSpaces.backups.create')}
                                     </Button>
                                 </div>
@@ -340,105 +388,119 @@ export default function WebSpaceBackupsPage() {
                     />
                 ) : (
                     <>
-                        <ResourceTable>
-                            {pageBackups.paged.map((b) => (
-                                <ResourceCard
-                                    key={b.uuid}
-                                    icon={Archive}
-                                    title={b.uuid}
-                                    titleClassName='font-mono text-base'
-                                    description={
-                                        <>
-                                            {b.status === 'failed' && (
-                                                <span className='text-destructive text-sm'>
-                                                    {t('serverBackups.failed')}
-                                                </span>
+                        <StatBand items={statItems} />
+                        <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
+                            {pageBackups.paged.map((b) => {
+                                const running = ['pending', 'running', 'creating'].includes(b.status ?? '');
+                                return (
+                                    <div
+                                        key={b.uuid}
+                                        className='flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap'
+                                    >
+                                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                                            {running ? (
+                                                <Loader2 className='h-4 w-4 animate-spin' />
+                                            ) : (
+                                                <Archive className='h-4 w-4' />
                                             )}
-                                            {['pending', 'running', 'creating'].includes(b.status ?? '') && (
-                                                <span className='text-muted-foreground text-sm'>
-                                                    {t('serverBackups.inProgress')}
+                                        </span>
+                                        <div className='min-w-0 flex-1'>
+                                            <div className='flex min-w-0 items-center gap-2'>
+                                                <span className='truncate text-sm font-medium'>
+                                                    {b.created_at ? formatDateTimeInTz(b.created_at, dateOpts) : na}
                                                 </span>
-                                            )}
-                                            <div className='text-muted-foreground flex items-center gap-2'>
-                                                <HardDrive className='h-4 w-4 opacity-50' />
-                                                <span className='text-sm font-semibold'>
-                                                    {b.bytes != null ? formatFileSize(b.bytes) : na}
-                                                </span>
+                                                {b.status === 'failed' && (
+                                                    <span className='border-border text-foreground/80 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium'>
+                                                        <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
+                                                        {t('serverBackups.failed')}
+                                                    </span>
+                                                )}
+                                                {running && (
+                                                    <span className='border-border text-foreground/80 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium'>
+                                                        <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500' />
+                                                        {t('serverBackups.inProgress')}
+                                                    </span>
+                                                )}
                                             </div>
-                                            {b.created_at && (
-                                                <div className='text-muted-foreground flex items-center gap-2'>
-                                                    <Calendar className='h-4 w-4 opacity-50' />
-                                                    <span className='text-sm font-semibold'>{b.created_at}</span>
-                                                </div>
+                                            <p className='text-muted-foreground truncate font-mono text-xs'>{b.uuid}</p>
+                                        </div>
+                                        <span className='text-muted-foreground w-20 shrink-0 text-right text-xs font-medium'>
+                                            {b.bytes != null ? formatFileSize(b.bytes) : na}
+                                        </span>
+                                        <div className='ml-auto flex shrink-0 items-center gap-1'>
+                                            {canRestore && isDone(b) && (
+                                                <Button
+                                                    variant='outline'
+                                                    size='sm'
+                                                    disabled={busy === b.uuid}
+                                                    onClick={() => void restore(b.uuid)}
+                                                >
+                                                    <RotateCcw className='mr-1.5 h-4 w-4' />
+                                                    {t('webSpaces.backups.restore')}
+                                                </Button>
                                             )}
-                                        </>
-                                    }
-                                    actions={
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent
-                                                align='end'
-                                                className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
-                                            >
-                                                {canDownload &&
-                                                    (!b.status || ['completed', 'successful'].includes(b.status)) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() => download(b.uuid)}
-                                                            disabled={busy === b.uuid}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                        >
-                                                            <Download className='h-4 w-4 text-emerald-500' />
-                                                            <span className='font-bold'>
-                                                                {t('webSpaces.backups.download')}
-                                                            </span>
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                {canRestore &&
-                                                    (!b.status || ['completed', 'successful'].includes(b.status)) && (
-                                                        <DropdownMenuItem
-                                                            onClick={() => void restore(b.uuid)}
-                                                            disabled={busy === b.uuid}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                        >
-                                                            <RotateCcw className='h-4 w-4 text-sky-500' />
-                                                            <span className='font-bold'>
-                                                                {t('webSpaces.backups.restore')}
-                                                            </span>
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                {canRestore && (
-                                                    <DropdownMenuItem
-                                                        onClick={() => void openSelective(b.uuid)}
-                                                        disabled={busy === b.uuid}
-                                                        className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                            {canDownload && isDone(b) && (
+                                                <Button
+                                                    variant='ghost'
+                                                    size='icon'
+                                                    className='h-8 w-8'
+                                                    disabled={busy === b.uuid}
+                                                    onClick={() => download(b.uuid)}
+                                                    aria-label={t('webSpaces.backups.download')}
+                                                    title={t('webSpaces.backups.download')}
+                                                >
+                                                    <Download className='h-4 w-4' />
+                                                </Button>
+                                            )}
+                                            {(canRestore || canDelete) && (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        className='hover:bg-muted flex h-8 w-8 items-center justify-center rounded-md transition-colors outline-none'
+                                                        aria-label={t('common.more_actions')}
                                                     >
-                                                        <FolderOpen className='h-4 w-4 text-sky-500' />
-                                                        <span className='font-bold'>
-                                                            {t('webSpaces.backups.restoreSelected')}
-                                                        </span>
-                                                    </DropdownMenuItem>
-                                                )}
-                                                {canDelete && (
-                                                    <>
-                                                        <DropdownMenuSeparator className='bg-border/40 my-1' />
-                                                        <DropdownMenuItem
-                                                            onClick={() => void remove(b.uuid)}
-                                                            disabled={busy === b.uuid}
-                                                            className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                        >
-                                                            <Trash2 className='h-4 w-4' />
-                                                            <span className='font-bold'>{t('common.delete')}</span>
-                                                        </DropdownMenuItem>
-                                                    </>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    }
-                                />
-                            ))}
-                        </ResourceTable>
+                                                        <MoreVertical className='text-muted-foreground h-4 w-4' />
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        align='end'
+                                                        className='bg-card/90 border-border/40 w-56 rounded-lg p-2'
+                                                    >
+                                                        {canRestore && (
+                                                            <DropdownMenuItem
+                                                                onClick={() => void openSelective(b.uuid)}
+                                                                disabled={busy === b.uuid}
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
+                                                            >
+                                                                <FolderOpen className='h-4 w-4 text-sky-500' />
+                                                                <span className='font-semibold'>
+                                                                    {t('webSpaces.backups.restoreSelected')}
+                                                                </span>
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {canDelete && (
+                                                            <>
+                                                                {canRestore && (
+                                                                    <DropdownMenuSeparator className='bg-border/40 my-1' />
+                                                                )}
+                                                                <DropdownMenuItem
+                                                                    onClick={() => void remove(b.uuid)}
+                                                                    disabled={busy === b.uuid}
+                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-lg p-3'
+                                                                >
+                                                                    <Trash2 className='h-4 w-4' />
+                                                                    <span className='font-semibold'>
+                                                                        {t('common.delete')}
+                                                                    </span>
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        )}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
                         <ListPagination
                             page={pageBackups.page}
                             totalPages={pageBackups.totalPages}
@@ -449,7 +511,7 @@ export default function WebSpaceBackupsPage() {
                     </>
                 )}
                 {selectBackup && (
-                    <div className='fp-surface-solid space-y-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid space-y-3 rounded-lg border p-4'>
                         <div className='flex items-center justify-between gap-2'>
                             <p className='text-sm font-medium'>{t('webSpaces.backups.restoreSelected')}</p>
                             <Button variant='outline' size='sm' onClick={() => setSelectBackup(null)}>

@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode, ComponentType, MouseEvent, KeyboardEvent, HTMLAttributes } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { FallbackImg } from '@/components/ui/fallback-img';
 import { useTranslation } from '@/contexts/TranslationContext';
 import {
     DropdownMenu,
@@ -33,6 +34,8 @@ export interface DataTableColumn<T> {
     cell: (row: T) => ReactNode;
     /** Extra classes for the header and cells of this column (width, alignment, hiding below a breakpoint). */
     className?: string;
+    /** Extra classes for this column's cells only (e.g. a monospace font that the header should not get). */
+    cellClassName?: string;
 }
 
 interface DataTableProps<T> {
@@ -70,7 +73,7 @@ export function DataTable<T>({
     const focusRing = 'focus-visible:ring-ring/60 outline-none focus-visible:ring-2 focus-visible:ring-inset';
     return (
         <div className={className}>
-            <div className='fp-surface-solid animate-in fade-in hidden overflow-x-auto rounded-xl border duration-300 motion-reduce:animate-none lg:block'>
+            <div className='fp-surface-solid animate-in fade-in hidden overflow-x-auto rounded-lg border duration-300 motion-reduce:animate-none lg:block'>
                 <table className='w-full text-sm'>
                     <thead>
                         <tr className='border-b border-[var(--fp-surface-border)]'>
@@ -109,7 +112,10 @@ export function DataTable<T>({
                                 )}
                             >
                                 {columns.map((col) => (
-                                    <td key={col.key} className={cn('px-4 py-3 align-middle', col.className)}>
+                                    <td
+                                        key={col.key}
+                                        className={cn('px-4 py-3 align-middle', col.className, col.cellClassName)}
+                                    >
                                         {col.cell(row)}
                                     </td>
                                 ))}
@@ -127,31 +133,31 @@ export function DataTable<T>({
                 </table>
             </div>
             <ul className='space-y-2 lg:hidden'>
-                {rows.map((row, i) => (
+                {rows.map((row) => (
                     <li
                         key={rowKey(row)}
                         className={cn(
-                            'fp-surface-solid animate-in fade-in slide-in-from-bottom-1 fill-mode-both rounded-xl border p-3.5 duration-300 motion-reduce:animate-none',
-                            onRowClick &&
-                                cn(
-                                    'hover:border-primary/30 cursor-pointer transition-colors active:scale-[0.99] motion-reduce:active:scale-100',
-                                    focusRing,
-                                ),
+                            'fp-surface-solid rounded-lg border p-3.5 duration-300',
+                            onRowClick && cn('hover:border-foreground/20 cursor-pointer transition-colors', focusRing),
                         )}
-                        style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
                         onKeyDown={onRowClick ? rowKeyDown(row) : undefined}
                         tabIndex={onRowClick ? 0 : undefined}
                     >
-                        {mobileCard(row)}
                         {actions ? (
-                            <div
-                                className='mt-3 flex items-center justify-end gap-1 border-t border-[var(--fp-surface-border)] pt-2.5'
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                {actions(row)}
+                            // Actions sit in the top right corner, so a card is only as tall as its content.
+                            <div className='flex items-start gap-2'>
+                                <div className='min-w-0 flex-1'>{mobileCard(row)}</div>
+                                <div
+                                    className='-mt-1 -mr-1.5 flex shrink-0 items-center gap-0.5'
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    {actions(row)}
+                                </div>
                             </div>
-                        ) : null}
+                        ) : (
+                            mobileCard(row)
+                        )}
                     </li>
                 ))}
             </ul>
@@ -197,7 +203,7 @@ export function RowActionsMenu({ items }: { items: RowAction[] }) {
                 aria-label={t('common.more_actions')}
                 title={t('common.more_actions')}
                 onClick={(e: MouseEvent) => e.stopPropagation()}
-                className='text-muted-foreground hover:text-foreground hover:bg-primary/10 focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none lg:h-8 lg:w-8'
+                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-ring inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none lg:h-8 lg:w-8'
             >
                 <MoreHorizontal className='h-4 w-4' />
             </DropdownMenuTrigger>
@@ -246,7 +252,7 @@ export function TableIdentity({
     subtitle?: ReactNode;
     avatarUrl?: string | null;
     icon?: ComponentType<{ className?: string }>;
-    /** Initials shown when there is no avatar or icon. */
+    /** Initials shown when there is no icon and the avatar is missing or fails to load. */
     fallback?: string;
     rounded?: 'lg' | 'full';
 }) {
@@ -258,14 +264,17 @@ export function TableIdentity({
                     rounded === 'full' ? 'rounded-full' : 'rounded-lg',
                 )}
             >
-                {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt='' className='h-full w-full object-cover' />
-                ) : Icon ? (
-                    <Icon className='text-primary h-4 w-4' />
-                ) : (
-                    <span className='text-primary text-xs font-semibold uppercase'>{fallback?.slice(0, 2)}</span>
-                )}
+                <FallbackImg
+                    src={avatarUrl}
+                    className='h-full w-full object-cover'
+                    fallback={
+                        Icon ? (
+                            <Icon className='text-primary h-4 w-4' />
+                        ) : (
+                            <span className='text-primary text-xs font-medium uppercase'>{fallback?.slice(0, 2)}</span>
+                        )
+                    }
+                />
             </div>
             <div className='min-w-0'>
                 <div className='text-foreground truncate font-medium'>{title}</div>

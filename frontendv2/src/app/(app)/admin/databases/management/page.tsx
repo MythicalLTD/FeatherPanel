@@ -230,11 +230,11 @@ export default function DatabaseManagementPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-databases-management', 'after-header')} />
 
-            <section className='fp-surface relative overflow-hidden rounded-2xl border p-5 sm:p-6'>
+            <section className='fp-surface relative overflow-hidden rounded-lg border p-5 sm:p-6'>
                 <div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between'>
                     <div className='flex min-w-0 gap-4'>
-                        <div className='fp-icon-tile flex h-12 w-12 shrink-0 items-center justify-center rounded-xl'>
-                            <TableProperties className='h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                            <TableProperties className='h-4 w-4' />
                         </div>
                         <div className='min-w-0 space-y-2'>
                             <div className='flex flex-wrap items-center gap-2'>
@@ -306,7 +306,7 @@ export default function DatabaseManagementPage() {
             {loading && !status ? (
                 <div className='grid grid-cols-2 gap-3 xl:grid-cols-4' aria-busy='true'>
                     {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className='fp-surface h-24 animate-pulse rounded-xl border' />
+                        <div key={i} className='fp-surface h-24 animate-pulse rounded-lg border' />
                     ))}
                 </div>
             ) : null}
@@ -454,7 +454,7 @@ function MetricTile({
     hint?: string;
 }) {
     return (
-        <div className='fp-surface min-w-0 rounded-xl border p-4'>
+        <div className='fp-surface min-w-0 rounded-lg border p-4'>
             <div className='text-muted-foreground flex items-center gap-2 text-xs font-medium'>
                 <Icon className='text-primary h-4 w-4' />
                 {label}

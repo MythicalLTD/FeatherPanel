@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { test as base, expect } from '@playwright/test';
 import { MockApi, ok, fail } from './mock-api';
+import { ANALYTICS_CONSENT_COOKIE_NAME } from '../../src/lib/analytics-cookie';
 
 export const SERVER_UUID = '6f1c2b0e-3d4a-4f5b-9c8d-7e6f5a4b3c2d';
 export const SERVER_SHORT = '6f1c2b0e';
@@ -98,7 +99,11 @@ export const test = base.extend<Fixtures>({
     signIn: async ({ context, api, baseURL }, provide) => {
         await provide(async (permissions?: string[]) => {
             // The Next.js proxy only checks that the cookie exists; the session itself is mocked.
-            await context.addCookies([{ name: 'remember_token', value: 'e2e-session', url: baseURL! }]);
+            // The visitor has already answered the cookie prompt, so its fixed banner does not cover page actions.
+            await context.addCookies([
+                { name: 'remember_token', value: 'e2e-session', url: baseURL! },
+                { name: ANALYTICS_CONSENT_COOKIE_NAME, value: 'denied', url: baseURL! },
+            ]);
             signedInMocks(api, permissions);
         });
     },

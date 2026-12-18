@@ -42,8 +42,70 @@ class VdsAnalytics
             'instance_activities' => self::countIfExists($pdo, 'featherpanel_vm_instance_activities'),
         ];
 
+        $byStatus = [];
+        $byType = [];
+        $byNode = [];
+        $byTemplate = [];
+        $trend = [];
+        if (self::tableExists($pdo, 'featherpanel_vm_instances')) {
+            $byStatus = self::groupCounts($pdo, '
+                SELECT status AS name, COUNT(*) AS count
+                FROM featherpanel_vm_instances
+                GROUP BY status
+                ORDER BY count DESC
+            ');
+            $byType = self::groupCounts($pdo, '
+                SELECT vm_type AS name, COUNT(*) AS count
+                FROM featherpanel_vm_instances
+                GROUP BY vm_type
+                ORDER BY count DESC
+            ');
+            if (self::tableExists($pdo, 'featherpanel_vm_nodes')) {
+                $byNode = self::groupCounts($pdo, '
+                    SELECT n.name AS name, COUNT(i.id) AS count
+                    FROM featherpanel_vm_nodes n
+                    LEFT JOIN featherpanel_vm_instances i ON i.vm_node_id = n.id
+                    GROUP BY n.id, n.name
+                    ORDER BY count DESC
+                    LIMIT 10
+                ');
+            }
+            if (self::tableExists($pdo, 'featherpanel_vm_templates')) {
+                $byTemplate = self::groupCounts($pdo, '
+                    SELECT t.name AS name, COUNT(i.id) AS count
+                    FROM featherpanel_vm_instances i
+                    INNER JOIN featherpanel_vm_templates t ON t.id = i.template_id
+                    GROUP BY t.id, t.name
+                    ORDER BY count DESC
+                    LIMIT 10
+                ');
+            }
+
+            $counts = [];
+            foreach (
+                self::groupCounts($pdo, '
+                SELECT DATE(created_at) AS name, COUNT(*) AS count
+                FROM featherpanel_vm_instances
+                WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)
+                GROUP BY DATE(created_at)
+            ') as $row
+            ) {
+                $counts[$row['name']] = $row['count'];
+            }
+            $first = new \DateTimeImmutable((string) $pdo->query('SELECT DATE_SUB(CURDATE(), INTERVAL 29 DAY)')->fetchColumn());
+            for ($i = 0; $i < 30; ++$i) {
+                $date = $first->modify('+' . $i . ' days')->format('Y-m-d');
+                $trend[] = ['date' => $date, 'count' => $counts[$date] ?? 0];
+            }
+        }
+
         return [
             'vds' => $vds,
+            'instances_by_status' => $byStatus,
+            'instances_by_type' => $byType,
+            'instances_by_node' => $byNode,
+            'instances_by_template' => $byTemplate,
+            'instances_trend_30d' => $trend,
             'totals' => [
                 'vds_objects' => array_sum($vds),
             ],
@@ -95,9 +157,16 @@ class VdsAnalytics
                 GROUP BY DATE(created_at)
                 ORDER BY date ASC
             ');
-            $trend = $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
-            foreach ($trend as &$item) {
-                $item['count'] = (int) $item['count'];
+            $counts = [];
+            foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [] as $row) {
+                $counts[(string) $row['date']] = (int) $row['count'];
+            }
+
+            // One entry per day, zeros included, so the chart shows a continuous range.
+            $first = new \DateTimeImmutable((string) $pdo->query('SELECT DATE_SUB(CURDATE(), INTERVAL 42 DAY)')->fetchColumn());
+            for ($i = 0; $i <= 42; ++$i) {
+                $date = $first->modify('+' . $i . ' days')->format('Y-m-d');
+                $trend[] = ['date' => $date, 'count' => $counts[$date] ?? 0];
             }
 
             $stmt = $pdo->query('
@@ -117,7 +186,7 @@ class VdsAnalytics
             $stmt = $pdo->query('
                 SELECT COUNT(*)
                 FROM featherpanel_tickets
-                WHERE DATE(created_at) = CURDATE()
+                WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
             ');
             $today = (int) $stmt->fetchColumn();
         }
@@ -171,6 +240,25 @@ class VdsAnalytics
                 'plugin_objects' => array_sum($plugins),
             ],
         ];
+    }
+
+    /**
+     * Run a "name, count" grouping query; an error (such as a column an older install lacks) yields an empty list.
+     *
+     * @return array<int, array{name: string, count: int}>
+     */
+    private static function groupCounts(\PDO $pdo, string $sql): array
+    {
+        try {
+            $rows = $pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $row): array => ['name' => (string) $row['name'], 'count' => (int) $row['count']],
+            $rows,
+        );
     }
 
     /**

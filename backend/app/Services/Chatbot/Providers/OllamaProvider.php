@@ -52,38 +52,7 @@ class OllamaProvider implements ProviderInterface
     {
         try {
             $url = "{$this->baseUrl}/api/generate";
-
-            // Build conversation prompt from history
-            $promptParts = [];
-
-            // Add history messages (only last 10 to avoid token limits)
-            $recentHistory = array_slice($history, -10);
-            foreach ($recentHistory as $msg) {
-                $role = $msg['role'] === 'user' ? 'User' : 'Assistant';
-                $promptParts[] = "{$role}: {$msg['content']}";
-            }
-
-            // Add current message
-            $promptParts[] = "User: {$message}";
-            $promptParts[] = 'Assistant:';
-
-            // Combine into single prompt
-            $prompt = implode("\n\n", $promptParts);
-
-            $payload = [
-                'model' => $this->model,
-                'prompt' => $prompt,
-                'stream' => false,
-                'options' => [
-                    'temperature' => $this->temperature,
-                    'num_predict' => $this->maxTokens,
-                ],
-            ];
-
-            // Add system prompt if provided
-            if (!empty($systemPrompt)) {
-                $payload['system'] = $systemPrompt;
-            }
+            $payload = $this->buildPayload($message, $history, $systemPrompt);
 
             $client = new Client([
                 'timeout' => 60, // Ollama can be slower, especially for large models
@@ -101,31 +70,14 @@ class OllamaProvider implements ProviderInterface
             $responseBody = $response->getBody()->getContents();
 
             if ($httpCode !== 200) {
-                $errorDetails = '';
-                $errorData = json_decode($responseBody, true);
-                if (isset($errorData['error'])) {
-                    $errorDetails = ': ' . (is_string($errorData['error']) ? $errorData['error'] : json_encode($errorData['error']));
-                }
-
                 $this->app->getLogger()->error("Ollama API HTTP error: {$httpCode} - Model: {$this->model} - URL: {$url} - Response: {$responseBody}");
 
-                $errorMessage = "Error from Ollama API (HTTP {$httpCode})";
-                if ($httpCode === 404) {
-                    $errorMessage .= ". Model '{$this->model}' not found. Please ensure the model is pulled: ollama pull {$this->model}";
-                } elseif ($httpCode === 401 || $httpCode === 403) {
-                    $errorMessage .= '. Unauthorized access. Please check your Ollama configuration.';
-                } else {
-                    $errorMessage .= $errorDetails;
-                }
-
-                return [
-                    'response' => $errorMessage,
-                    'model' => 'Ollama (Error)',
-                ];
+                return $this->formatHttpError($httpCode, $responseBody);
             }
 
             $data = json_decode($responseBody, true);
-            if (!isset($data['response'])) {
+            $parsed = is_array($data) ? $this->parseCompletionResponse($data, (string) $payload['prompt']) : null;
+            if ($parsed === null) {
                 $this->app->getLogger()->error("Ollama API unexpected response: {$responseBody}");
 
                 return [
@@ -134,23 +86,7 @@ class OllamaProvider implements ProviderInterface
                 ];
             }
 
-            $responseText = $data['response'];
-            $usage = [
-                'input_tokens' => isset($data['prompt_eval_count']) ? (int) $data['prompt_eval_count'] : TokenUsage::estimateTextTokens($prompt),
-                'output_tokens' => isset($data['eval_count']) ? (int) $data['eval_count'] : TokenUsage::estimateTextTokens($responseText),
-                'source' => isset($data['prompt_eval_count'], $data['eval_count']) ? 'provider' : 'estimated',
-                'raw' => [
-                    'prompt_eval_count' => $data['prompt_eval_count'] ?? null,
-                    'eval_count' => $data['eval_count'] ?? null,
-                ],
-            ];
-            $usage['total_tokens'] = $usage['input_tokens'] + $usage['output_tokens'];
-
-            return [
-                'response' => $responseText,
-                'model' => "Ollama {$this->model}",
-                'usage' => $usage,
-            ];
+            return $parsed;
         } catch (GuzzleException $e) {
             $this->app->getLogger()->error('Ollama API exception: ' . $e->getMessage());
 
@@ -174,5 +110,106 @@ class OllamaProvider implements ProviderInterface
                 'model' => 'Ollama (Error)',
             ];
         }
+    }
+
+    /**
+     * Flatten history into Ollama /api/generate prompt text.
+     *
+     * @param array<int, array{role?: string, content?: string}> $history
+     */
+    public function buildPrompt(string $message, array $history): string
+    {
+        $promptParts = [];
+
+        $recentHistory = array_slice($history, -10);
+        foreach ($recentHistory as $msg) {
+            $role = ($msg['role'] ?? '') === 'user' ? 'User' : 'Assistant';
+            $promptParts[] = "{$role}: {$msg['content']}";
+        }
+
+        $promptParts[] = "User: {$message}";
+        $promptParts[] = 'Assistant:';
+
+        return implode("\n\n", $promptParts);
+    }
+
+    /**
+     * @param array<int, array{role?: string, content?: string}> $history
+     *
+     * @return array<string, mixed>
+     */
+    public function buildPayload(string $message, array $history, string $systemPrompt = ''): array
+    {
+        $payload = [
+            'model' => $this->model,
+            'prompt' => $this->buildPrompt($message, $history),
+            'stream' => false,
+            'options' => [
+                'temperature' => $this->temperature,
+                'num_predict' => $this->maxTokens,
+            ],
+        ];
+
+        if (!empty($systemPrompt)) {
+            $payload['system'] = $systemPrompt;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{response: string, model: string, usage: array}|null
+     */
+    public function parseCompletionResponse(array $data, string $prompt): ?array
+    {
+        if (!isset($data['response'])) {
+            return null;
+        }
+
+        $responseText = $data['response'];
+        $usage = [
+            'input_tokens' => isset($data['prompt_eval_count']) ? (int) $data['prompt_eval_count'] : TokenUsage::estimateTextTokens($prompt),
+            'output_tokens' => isset($data['eval_count']) ? (int) $data['eval_count'] : TokenUsage::estimateTextTokens($responseText),
+            'source' => isset($data['prompt_eval_count'], $data['eval_count']) ? 'provider' : 'estimated',
+            'raw' => [
+                'prompt_eval_count' => $data['prompt_eval_count'] ?? null,
+                'eval_count' => $data['eval_count'] ?? null,
+            ],
+        ];
+        $usage['total_tokens'] = $usage['input_tokens'] + $usage['output_tokens'];
+
+        return [
+            'response' => $responseText,
+            'model' => "Ollama {$this->model}",
+            'usage' => $usage,
+        ];
+    }
+
+    /**
+     * @return array{response: string, model: string}
+     */
+    public function formatHttpError(int $httpCode, string $responseBody): array
+    {
+        $errorDetails = '';
+        $errorData = json_decode($responseBody, true);
+        if (isset($errorData['error'])) {
+            $errorDetails = ': ' . (is_string($errorData['error']) ? $errorData['error'] : json_encode($errorData['error']));
+        }
+
+        $errorMessage = "Error from Ollama API (HTTP {$httpCode})";
+        if ($httpCode === 404) {
+            $errorMessage .= ". Model '{$this->model}' not found. Please ensure the model is pulled: ollama pull {$this->model}";
+        } elseif ($httpCode === 401 || $httpCode === 403) {
+            $errorMessage .= '. Unauthorized access. Please check your Ollama configuration.';
+        } else {
+            $errorMessage .= $errorDetails;
+        }
+
+        return [
+            'response' => $errorMessage,
+            'model' => 'Ollama (Error)',
+        ];
     }
 }

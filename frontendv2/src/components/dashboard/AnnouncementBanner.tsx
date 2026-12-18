@@ -65,15 +65,15 @@ export function AnnouncementBanner({
     const getTypeStyles = (type: Notification['type']) => {
         switch (type) {
             case 'success':
-                return 'bg-green-500/10 border-green-500/20 text-green-700 dark:text-green-400';
+                return 'border-emerald-500/25 [&_.fp-ann-icon]:text-emerald-500';
             case 'warning':
-                return 'bg-yellow-500/10 border-yellow-500/20 text-yellow-700 dark:text-yellow-400';
+                return 'border-amber-500/30 [&_.fp-ann-icon]:text-amber-500';
             case 'error':
             case 'danger':
-                return 'bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-400';
+                return 'border-red-500/30 [&_.fp-ann-icon]:text-red-500';
             case 'info':
             default:
-                return 'bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400';
+                return 'border-border [&_.fp-ann-icon]:text-sky-500';
         }
     };
 
@@ -102,7 +102,7 @@ export function AnnouncementBanner({
                     <div
                         key={notification.id}
                         className={cn(
-                            'relative overflow-hidden rounded-xl border shadow-sm transition-all',
+                            'fp-surface relative overflow-hidden rounded-lg border',
                             compact ? 'p-3' : 'p-4',
                             styles,
                         )}
@@ -110,17 +110,10 @@ export function AnnouncementBanner({
                         <div className='flex items-start justify-between gap-4'>
                             <div className='flex-1'>
                                 <div className='mb-1 flex items-center gap-2'>
-                                    <Icon className='h-5 w-5 opacity-80' />
-                                    <h3
-                                        className={cn(
-                                            'text-sm font-semibold opacity-90',
-                                            !compact && 'tracking-wide uppercase',
-                                        )}
-                                    >
-                                        {notification.title}
-                                    </h3>
+                                    <Icon className='fp-ann-icon h-4 w-4' />
+                                    <h3 className={cn('text-sm font-semibold')}>{notification.title}</h3>
                                 </div>
-                                <div className='prose prose-sm dark:prose-invert prose-p:my-0 prose-headings:my-1 prose-a:text-inherit prose-a:underline max-w-none pl-7 text-sm opacity-90'>
+                                <div className='prose prose-sm dark:prose-invert prose-p:my-0 prose-headings:my-1 prose-a:text-inherit prose-a:underline text-muted-foreground max-w-none pl-6 text-sm'>
                                     <AnnouncementMessage markdown={notification.message_markdown} />
                                 </div>
                             </div>
@@ -128,7 +121,7 @@ export function AnnouncementBanner({
                             {notification.is_dismissible && !notification.is_sticky && (
                                 <button
                                     onClick={() => dismissNotification(notification.id)}
-                                    className='shrink-0 rounded-lg p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/10'
+                                    className='dark:hover:bg-foreground/[0.04] shrink-0 rounded-lg p-1 transition-colors hover:bg-black/5'
                                     aria-label={t('common.dismiss')}
                                 >
                                     <X className='h-4 w-4 opacity-70' />

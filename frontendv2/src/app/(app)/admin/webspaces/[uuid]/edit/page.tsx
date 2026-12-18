@@ -312,7 +312,9 @@ export default function AdminWebSpaceEditPage() {
                 <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
                     <div className='space-y-4'>
                         <div className='space-y-2'>
-                            <Label>{t('admin.webSpaces.form.name')} *</Label>
+                            <Label>
+                                {t('admin.webSpaces.form.name')} <span className='font-semibold text-red-500'>*</span>
+                            </Label>
                             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                         </div>
                         <div className='space-y-2'>
@@ -440,7 +442,7 @@ export default function AdminWebSpaceEditPage() {
                         <div className='space-y-2'>
                             <Label>{t('admin.webSpaces.form.domains')}</Label>
                             <WebSpaceDomainsManager value={domainRoutes} onChange={setDomainRoutes} />
-                            <div className='border-border/50 mt-4 rounded-xl border p-4'>
+                            <div className='border-border/50 mt-4 rounded-lg border p-4'>
                                 <WebSpaceDnsZoneEditor apiBase={`/api/admin/webspaces/${uuid}`} canRead canManage />
                             </div>
                         </div>

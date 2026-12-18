@@ -77,7 +77,7 @@ export function NetworkTab({
                             return (
                                 <div
                                     key={n.key}
-                                    className='border-border/50 bg-muted/20 flex flex-wrap items-center gap-2 rounded-xl border p-3'
+                                    className='fp-surface-inset flex flex-wrap items-center gap-2 rounded-lg border p-3'
                                 >
                                     <div className='w-20 shrink-0'>
                                         <span className='font-mono text-sm'>{n.key}</span>
@@ -123,10 +123,11 @@ export function NetworkTab({
                                         buttonClassName='w-28 h-10'
                                     />
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         variant='ghost'
                                         size='icon'
-                                        className='h-10 w-10 shrink-0'
+                                        className='h-9 w-9 shrink-0'
                                         onClick={() => setRemovedNetKeys((prev) => new Set(prev).add(n.key))}
                                         disabled={
                                             n.key === 'net0' &&
@@ -139,7 +140,7 @@ export function NetworkTab({
                             );
                         })}
                     {newNetworkRow && (
-                        <div className='border-primary/30 bg-primary/5 flex flex-wrap items-center gap-2 rounded-xl border p-3'>
+                        <div className='border-primary/30 bg-primary/5 flex flex-wrap items-center gap-2 rounded-lg border p-3'>
                             <span className='w-12 shrink-0 font-mono text-sm'>{newNetworkRow.key}</span>
                             <div className='flex min-w-[180px] flex-col gap-1'>
                                 {newNetworkRow.vm_ip_id != null &&
@@ -175,7 +176,7 @@ export function NetworkTab({
                                 type='button'
                                 variant='ghost'
                                 size='icon'
-                                className='h-10 w-10 shrink-0'
+                                className='h-9 w-9 shrink-0'
                                 onClick={() => setNewNetworkRow(null)}
                             >
                                 ×

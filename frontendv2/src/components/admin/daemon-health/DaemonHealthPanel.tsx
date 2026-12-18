@@ -112,7 +112,7 @@ function Stat({
     tone?: 'ok' | 'warn' | 'bad';
 }) {
     return (
-        <div className='border-border/60 bg-muted/20 rounded-xl border p-4'>
+        <div className='fp-surface-inset rounded-lg border p-4'>
             <div className='text-muted-foreground flex items-center gap-2 text-xs font-medium'>
                 <Icon className='h-3.5 w-3.5' />
                 <span className='truncate'>{label}</span>
@@ -143,7 +143,7 @@ function Chips({ values, t, prefix }: { values: Record<string, number>; t: TFn; 
                 return (
                     <span
                         key={key}
-                        className='border-border/60 bg-background/60 text-muted-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]'
+                        className='border-border/60 bg-background/60 text-muted-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs'
                     >
                         <span className='text-foreground font-semibold tabular-nums'>{count}</span>
                         {label === tKey ? key : label}
@@ -164,7 +164,7 @@ function CheckRow({ check, t }: { check: DaemonHealthCheck; t: TFn }) {
               : 'text-red-600 dark:text-red-400';
     const dataEntries = Object.entries(check.data ?? {}).filter(([, v]) => v !== null && v !== '');
     return (
-        <div className='border-border/60 flex items-start gap-3 rounded-xl border p-3'>
+        <div className='border-border/60 flex items-start gap-3 rounded-lg border p-3'>
             <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', color)} />
             <div className='min-w-0 flex-1 space-y-1'>
                 <div className='flex flex-wrap items-center gap-2'>
@@ -173,12 +173,12 @@ function CheckRow({ check, t }: { check: DaemonHealthCheck; t: TFn }) {
                         {t(`admin.daemonHealth.check_status.${check.status}`)}
                     </span>
                     {check.critical === true ? (
-                        <span className='border-border/60 text-muted-foreground rounded border px-1 text-[10px] tracking-wide uppercase'>
+                        <span className='border-border/60 text-muted-foreground rounded border px-1 text-xs'>
                             {t('admin.daemonHealth.critical')}
                         </span>
                     ) : null}
                     {check.duration_ms !== null ? (
-                        <span className='text-muted-foreground ml-auto text-[11px] tabular-nums'>
+                        <span className='text-muted-foreground ml-auto text-xs tabular-nums'>
                             {check.duration_ms} ms
                         </span>
                     ) : null}
@@ -190,7 +190,7 @@ function CheckRow({ check, t }: { check: DaemonHealthCheck; t: TFn }) {
                 {dataEntries.length > 0 ? (
                     <div className='flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5'>
                         {dataEntries.map(([k, v]) => (
-                            <span key={k} className='text-muted-foreground font-mono text-[11px] break-all'>
+                            <span key={k} className='text-muted-foreground font-mono text-xs break-all'>
                                 {k}={typeof v === 'number' && /bytes$/.test(k) ? formatBytes(v) : String(v)}
                             </span>
                         ))}
@@ -404,7 +404,7 @@ function WingsMetrics({ summary, t, now }: { summary: WingsSummary; t: TFn; now:
                             />
                         </div>
                         {summary.top_servers.length > 0 ? (
-                            <div className='border-border/60 overflow-x-auto rounded-xl border'>
+                            <div className='border-border/60 overflow-x-auto rounded-lg border'>
                                 <table className='w-full text-sm'>
                                     <thead className='bg-muted/30 text-muted-foreground text-xs'>
                                         <tr>
@@ -528,7 +528,7 @@ function QuilldMetrics({ summary, t, now }: { summary: QuilldSummary; t: TFn; no
                             {summary.proxies.map((proxy) => {
                                 const healthy = proxy.running !== false && proxy.last_reload_success !== false;
                                 return (
-                                    <div key={proxy.provider} className='border-border/60 rounded-xl border p-3'>
+                                    <div key={proxy.provider} className='border-border/60 rounded-lg border p-3'>
                                         <div className='flex flex-wrap items-center gap-2'>
                                             <span className='text-sm font-semibold capitalize'>{proxy.provider}</span>
                                             <span
@@ -892,18 +892,18 @@ export function DaemonHealthPanel({ kind, nodeId }: DaemonHealthPanelProps) {
                     </div>
                 </div>
                 {error ? (
-                    <div className='mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400'>
+                    <div className='text-foreground fp-surface-inset mt-3 rounded-lg border p-3 text-xs [&_svg]:text-amber-500'>
                         {error}
                     </div>
                 ) : null}
                 {status === 'unsupported' ? (
-                    <div className='mt-4 flex items-start gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-sm text-sky-700 dark:text-sky-300'>
+                    <div className='mt-4 flex items-start gap-2 rounded-lg border border-sky-500/25 bg-sky-500/10 p-3 text-sm text-sky-700 dark:text-sky-400'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                         <span>{t(`admin.daemonHealth.unsupported_${kind}`)}</span>
                     </div>
                 ) : null}
                 {status === 'unreachable' && report.health.error ? (
-                    <div className='mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 font-mono text-xs break-all text-red-700 dark:text-red-400'>
+                    <div className='mt-4 rounded-lg border border-red-500/25 bg-red-500/10 p-3 font-mono text-xs break-all text-red-700 dark:text-red-400'>
                         {report.health.error}
                     </div>
                 ) : null}
@@ -919,7 +919,7 @@ export function DaemonHealthPanel({ kind, nodeId }: DaemonHealthPanelProps) {
                     }
                     icon={CheckCircle2}
                 >
-                    <div className='grid gap-3 md:grid-cols-2'>
+                    <div className='grid gap-3 md:grid-cols-2 xl:grid-cols-3'>
                         {checks.map((check) => (
                             <CheckRow key={check.name} check={check} t={t} />
                         ))}

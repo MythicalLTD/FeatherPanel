@@ -160,13 +160,32 @@ function UsageRow({
     );
 }
 
+/** Small allocation readout: label over a number, laid out as an inset grid. */
+function AllocGrid({ items }: { items: { label: string; value: string }[] }) {
+    return (
+        <dl
+            className={cn(
+                'fp-surface-inset grid divide-x divide-[var(--fp-surface-border)] rounded-md border',
+                items.length === 1 ? 'grid-cols-1' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-3',
+            )}
+        >
+            {items.map((item) => (
+                <div key={item.label} className='min-w-0 px-3 py-2'>
+                    <dt className='text-muted-foreground truncate text-[11px] font-medium'>{item.label}</dt>
+                    <dd className='mt-0.5 truncate text-sm font-semibold'>{item.value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
 function percentOf(used: number, limit: number): number | null {
     return limit > 0 ? (used / limit) * 100 : null;
 }
 
 export function WidgetSkeleton({ rows = 3 }: { rows?: number }) {
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-3 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-28 animate-pulse rounded' />
             {Array.from({ length: rows }, (_, i) => (
                 <div key={i} className='bg-muted/40 h-6 animate-pulse rounded' />
@@ -203,14 +222,15 @@ export function UsageWidget({
     const bwLimitedCount = webspaces.filter((ws) => (ws.bandwidth_limit_gb || 0) > 0).length;
     const bwLimit = webspaces.reduce((sum, ws) => sum + (ws.bandwidth_limit_gb || 0) * GIB, 0);
 
-    if (!usage && vms.length === 0 && webspaces.length === 0) return null;
+    const showWebspaces = webspaces.length > 0 && (bwLimitedCount > 0 || wsDisk > 0);
+    if (!usage && vms.length === 0 && !showWebspaces) return null;
 
     return (
         <DashboardPanel title={t('dashboard.widgets.usage.title')} icon={Gauge}>
-            <div className='space-y-4'>
+            <div className='space-y-5'>
                 {usage && (
                     <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.game_servers', { count: String(overview?.servers.total ?? 0) })}
                         </p>
                         <UsageRow
@@ -257,9 +277,9 @@ export function UsageWidget({
                         )}
                     </div>
                 )}
-                {webspaces.length > 0 && (
-                    <div className='space-y-3'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                {showWebspaces && (
+                    <div className='space-y-2'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.webspaces', { count: String(webspaces.length) })}
                         </p>
                         {bwLimitedCount > 0 ? (
@@ -271,24 +291,26 @@ export function UsageWidget({
                             />
                         ) : null}
                         {wsDisk > 0 && (
-                            <p className='text-muted-foreground text-xs'>
-                                {t('dashboard.widgets.usage.allocated_disk', { disk: formatDisk(wsDisk) })}
-                            </p>
+                            <AllocGrid
+                                items={[
+                                    { label: t('dashboard.widgets.usage.disk_allocated'), value: formatDisk(wsDisk) },
+                                ]}
+                            />
                         )}
                     </div>
                 )}
                 {vms.length > 0 && (
-                    <div className='space-y-1.5'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                    <div className='space-y-2'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('dashboard.widgets.usage.vds', { count: String(vms.length) })}
                         </p>
-                        <p className='text-xs tabular-nums'>
-                            {t('dashboard.widgets.usage.allocated_vds', {
-                                cpu: String(vmCpu),
-                                ram: formatMemory(vmRam),
-                                disk: formatDisk(vmDisk),
-                            })}
-                        </p>
+                        <AllocGrid
+                            items={[
+                                { label: t('dashboard.widgets.usage.vcpu'), value: String(vmCpu) },
+                                { label: t('dashboard.home.meters.ram'), value: formatMemory(vmRam) },
+                                { label: t('dashboard.home.meters.disk'), value: formatDisk(vmDisk) },
+                            ]}
+                        />
                     </div>
                 )}
             </div>
@@ -434,7 +456,7 @@ export function NetworkWidget({
                 <>
                     <div className='grid grid-cols-2 gap-3'>
                         <div className='fp-surface-inset rounded-lg px-3 py-2'>
-                            <p className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                            <p className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
                                 <ArrowDown className='h-3 w-3' aria-hidden />
                                 {t('dashboard.widgets.network.inbound')}
                             </p>
@@ -443,7 +465,7 @@ export function NetworkWidget({
                             </p>
                         </div>
                         <div className='fp-surface-inset rounded-lg px-3 py-2'>
-                            <p className='text-muted-foreground flex items-center gap-1 text-[11px] font-medium'>
+                            <p className='text-muted-foreground flex items-center gap-1 text-xs font-medium'>
                                 <ArrowUp className='h-3 w-3' aria-hidden />
                                 {t('dashboard.widgets.network.outbound')}
                             </p>

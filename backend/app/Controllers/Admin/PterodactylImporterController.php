@@ -893,7 +893,7 @@ class PterodactylImporterController
             }
 
             // Map Pterodactyl fields to FeatherPanel fields
-            // Determine role_id: root_admin = 4 (admin), otherwise 1 (user)
+            // Determine role_id: root_admin = root admin role, otherwise the default registration role
             $isRootAdmin = false;
             if (isset($user['root_admin'])) {
                 // Handle boolean, integer (1/0), or string ('1'/'0', 'true'/'false')
@@ -905,7 +905,9 @@ class PterodactylImporterController
                     $isRootAdmin = in_array(strtolower($user['root_admin']), ['1', 'true', 'yes'], true);
                 }
             }
-            $roleId = $isRootAdmin ? 4 : 1; // 4 = admin, 1 = user
+            $roleId = $isRootAdmin
+                ? (\App\Helpers\RoleSafeguards::rootRoleId() ?? 4)
+                : (\App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1);
             $userData = [
                 'uuid' => $user['uuid'],
                 'username' => $user['username'],
@@ -914,7 +916,7 @@ class PterodactylImporterController
                 'last_name' => $user['name_last'] ?? '', // Empty string if not provided
                 'password' => $user['password'], // Bcrypt password from Pterodactyl (compatible)
                 'remember_token' => $user['remember_token'] ?? User::generateAccountToken(),
-                'role_id' => $roleId, // Map root_admin to role_id (4 = admin, 1 = user)
+                'role_id' => $roleId, // root_admin maps to the root admin role
                 'external_id' => $user['external_id'] ?? null,
                 'two_fa_enabled' => 'false', // Don't import 2FA - always set to false
             ];

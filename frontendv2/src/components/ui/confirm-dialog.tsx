@@ -27,6 +27,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reportPanelInteraction } from '@/lib/panel-analytics';
 
@@ -80,14 +81,12 @@ export function ConfirmDialog({
                 if (!loading) onOpenChange(next);
             }}
         >
-            <AlertDialogContent className={cn(dangerFrame && 'border-red-500/20 bg-red-950/10', className)}>
+            <AlertDialogContent className={cn(dangerFrame && 'border-red-500/40', className)}>
                 <AlertDialogHeader>
-                    <AlertDialogTitle className={cn(dangerFrame && 'text-red-500')}>{title}</AlertDialogTitle>
-                    {description ? (
-                        <AlertDialogDescription className={cn(dangerFrame && 'text-red-400/80')}>
-                            {description}
-                        </AlertDialogDescription>
-                    ) : null}
+                    <AlertDialogTitle className={cn(dangerFrame && 'text-red-600 dark:text-red-400')}>
+                        {title}
+                    </AlertDialogTitle>
+                    {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
                 </AlertDialogHeader>
                 {children}
                 <AlertDialogFooter>
@@ -103,12 +102,18 @@ export function ConfirmDialog({
                         <Button
                             variant='destructive'
                             onClick={() => void handleConfirm()}
-                            disabled={loading || disabled}
+                            loading={loading}
+                            disabled={disabled}
                         >
                             {confirmLabel}
                         </Button>
                     ) : (
-                        <AlertDialogAction onClick={() => void handleConfirm()} disabled={loading || disabled}>
+                        <AlertDialogAction
+                            onClick={() => void handleConfirm()}
+                            disabled={loading || disabled}
+                            aria-busy={loading || undefined}
+                        >
+                            {loading ? <Loader2 className='mr-2 h-4 w-4 animate-spin' aria-hidden /> : null}
                             {confirmLabel}
                         </AlertDialogAction>
                     )}

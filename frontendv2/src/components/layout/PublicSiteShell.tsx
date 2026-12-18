@@ -82,7 +82,7 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
 
     return (
         <div className={cn('flex flex-col', useFillViewport ? 'h-svh max-h-svh overflow-hidden' : 'min-h-screen')}>
-            <header className='border-border/60 bg-background/85 sticky top-0 z-30 shrink-0 border-b backdrop-blur-xl'>
+            <header className='border-border/60 bg-background sticky top-0 z-30 shrink-0 border-b'>
                 <div className='mx-auto w-full max-w-7xl px-4 md:px-8'>
                     <div className='flex h-16 items-center justify-between gap-4'>
                         {isExternalUrl(homeHref) ? (
@@ -96,10 +96,8 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
                                     className='h-8 w-8 rounded-md object-cover'
                                 />
                                 <div className='leading-tight'>
-                                    <p className='font-bold tracking-tight'>{appName}</p>
-                                    <p className='text-muted-foreground text-[11px] tracking-[0.18em] uppercase'>
-                                        {t('public_portal.label')}
-                                    </p>
+                                    <p className='font-semibold tracking-tight'>{appName}</p>
+                                    <p className='text-muted-foreground text-xs'>{t('public_portal.label')}</p>
                                 </div>
                             </a>
                         ) : (
@@ -113,15 +111,13 @@ export default function PublicSiteShell({ children, fillViewport = false }: Publ
                                     className='h-8 w-8 rounded-md object-cover'
                                 />
                                 <div className='leading-tight'>
-                                    <p className='font-bold tracking-tight'>{appName}</p>
-                                    <p className='text-muted-foreground text-[11px] tracking-[0.18em] uppercase'>
-                                        {t('public_portal.label')}
-                                    </p>
+                                    <p className='font-semibold tracking-tight'>{appName}</p>
+                                    <p className='text-muted-foreground text-xs'>{t('public_portal.label')}</p>
                                 </div>
                             </Link>
                         )}
 
-                        <nav className='border-border/50 bg-card/50 flex items-center gap-2 rounded-xl border p-1'>
+                        <nav className='border-border/50 bg-card/50 flex items-center gap-2 rounded-lg border p-1'>
                             {navItems.map((item) => {
                                 return (
                                     <Link

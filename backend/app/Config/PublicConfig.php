@@ -59,6 +59,8 @@ class PublicConfig extends ConfigFactory
             // Optional global background image URL and a lock flag to force it for all users.
             ConfigInterface::APP_BACKGROUND_IMAGE_URL => '',
             ConfigInterface::APP_BACKGROUND_LOCK => 'false',
+            // Source code offer shown to every user (AGPL-3.0 section 13). Empty falls back to the upstream repository.
+            ConfigInterface::APP_SOURCE_CODE_URL => '',
             // Optional admin default/lock for panel language (locale).
             ConfigInterface::APP_LOCALE_DEFAULT => 'en',
             ConfigInterface::APP_LOCALE_LOCK => 'false',
@@ -191,8 +193,21 @@ class PublicConfig extends ConfigFactory
             ConfigInterface::SERVER_ALLOW_USER_AUTO_START => 'false',
             ConfigInterface::SERVER_HIDE_IPS => 'false',
             ConfigInterface::FILE_TRASH_ENABLED => 'false',
+            ConfigInterface::NODE_VIEWER_ENABLED => 'true',
+            ConfigInterface::NODE_DAEMON_HEALTH_ENABLED => 'true',
+            ConfigInterface::NODE_DIAGNOSTICS_ENABLED => 'true',
+            ConfigInterface::NODE_SYSTEM_LOGS_ENABLED => 'true',
+            ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED => 'true',
+            ConfigInterface::SERVER_FILE_HISTORY_ENABLED => 'true',
+            ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED => 'true',
+            ConfigInterface::USER_NODE_VIEWER_ENABLED => 'true',
+            ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED => 'true',
+            ConfigInterface::SERVER_CRASH_HISTORY_ENABLED => 'true',
+            ConfigInterface::TEAMS_ENABLED => 'true',
+            ConfigInterface::SERVER_GROUPS_ENABLED => 'true',
             ConfigInterface::FILE_TRASH_MAX_SIZE_MB => '512',
             ConfigInterface::FILE_TRASH_RETENTION_DAYS => '30',
+            ConfigInterface::SERVER_BANDWIDTH_ENABLED => 'true',
 
             // User related settings
             ConfigInterface::AVATAR_PROVIDER => 'gravatar',

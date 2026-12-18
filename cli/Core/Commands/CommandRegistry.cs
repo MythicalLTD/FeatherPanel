@@ -8,6 +8,8 @@ using FeatherCli.Commands.Config;
 using FeatherCli.Commands.Migrate;
 using FeatherCli.Commands.OAuth2;
 using FeatherCli.Commands.Account;
+using FeatherCli.Commands.Update;
+using FeatherCli.Commands.Install;
 
 namespace FeatherCli.Core.Commands;
 
@@ -38,6 +40,8 @@ public class CommandRegistry
         _modules.Add(new ConfigCommandModule());
         _modules.Add(new MigrateCommandModule());
         _modules.Add(new OAuth2CommandModule());
+        _modules.Add(new UpdateCommandModule());
+        _modules.Add(new InstallCommandModule());
     }
 
     public RootCommand CreateRootCommand()

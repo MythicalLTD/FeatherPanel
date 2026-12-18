@@ -34,17 +34,47 @@ use App\Services\Wings\Wings;
 class WingsSuspensionSync
 {
     /**
+     * Whether $server has the fields needed to talk to Wings (uuid + node_id).
+     *
+     * @param array<string, mixed> $server
+     */
+    public static function hasSyncTarget(array $server): bool
+    {
+        return trim((string) ($server['uuid'] ?? '')) !== ''
+            && (int) ($server['node_id'] ?? 0) >= 1;
+    }
+
+    /**
+     * Normalized Wings target from a server row, or null when incomplete.
+     *
+     * @param array<string, mixed> $server
+     *
+     * @return array{uuid: string, node_id: int}|null
+     */
+    public static function syncTarget(array $server): ?array
+    {
+        $uuid = trim((string) ($server['uuid'] ?? ''));
+        $nodeId = (int) ($server['node_id'] ?? 0);
+        if ($uuid === '' || $nodeId < 1) {
+            return null;
+        }
+
+        return ['uuid' => $uuid, 'node_id' => $nodeId];
+    }
+
+    /**
      * Ask Wings to re-fetch this server's configuration from the panel.
      *
      * @param array<string, mixed> $server Must include uuid and node_id
      */
     public static function sync(array $server, int $timeout = 30): bool
     {
-        $uuid = trim((string) ($server['uuid'] ?? ''));
-        $nodeId = (int) ($server['node_id'] ?? 0);
-        if ($uuid === '' || $nodeId < 1) {
+        $target = self::syncTarget($server);
+        if ($target === null) {
             return false;
         }
+        $uuid = $target['uuid'];
+        $nodeId = $target['node_id'];
 
         $node = Node::getNodeById($nodeId);
         if (!$node) {
@@ -103,11 +133,12 @@ class WingsSuspensionSync
      */
     public static function kill(array $server, int $timeout = 30): bool
     {
-        $uuid = trim((string) ($server['uuid'] ?? ''));
-        $nodeId = (int) ($server['node_id'] ?? 0);
-        if ($uuid === '' || $nodeId < 1) {
+        $target = self::syncTarget($server);
+        if ($target === null) {
             return false;
         }
+        $uuid = $target['uuid'];
+        $nodeId = $target['node_id'];
 
         $node = Node::getNodeById($nodeId);
         if (!$node) {

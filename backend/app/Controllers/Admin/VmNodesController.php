@@ -30,6 +30,7 @@ use App\Services\Vm\IsoLibrary;
 use App\Helpers\FeatherTailClient;
 use App\Services\Vm\VmInstanceUtil;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Helpers\FeatherTailCapabilities;
 use App\Plugins\Events\Events\VdsNodeEvent;
 use Symfony\Component\HttpFoundation\Request;
@@ -222,9 +223,10 @@ class VmNodesController
             }
         }
 
-        $vmNodes = VmNode::searchVmNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $vmNodes = VmNode::searchVmNodes(page: $page, limit: $limit, search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
         $vmNodes = array_map(static fn (array $row): array => VmNode::sanitizeForAdminResponse($row), $vmNodes);
-        $total = VmNode::getVmNodesCount(search: (string) $search, locationId: $locationId);
+        $total = VmNode::getVmNodesCount(search: (string) $search, locationId: $locationId, allowedNodeIds: $allowedNodeIds);
 
         $totalPages = (int) ceil($total / $limit);
         $from = ($page - 1) * $limit + 1;
@@ -594,6 +596,7 @@ class VmNodesController
             return ApiResponse::error('Failed to delete VM node', 'VM_NODE_DELETE_FAILED', 400);
         }
 
+        NodeVisibilityService::removeNodeFromPolicies('vm', $id);
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'delete_vm_node',
@@ -1463,7 +1466,7 @@ class VmNodesController
     {
         $admin = $request->attributes->get('user');
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        if (!$template || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
         $content = $request->getContent();
@@ -1496,7 +1499,7 @@ class VmNodesController
     {
         $admin = $request->attributes->get('user');
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        if (!$template || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($template['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
         $deleted = VmTemplate::delete($templateId);

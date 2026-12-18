@@ -38,6 +38,9 @@ class Database
     /** @var array<string, list<string>> Column names per table, cached for the process lifetime. */
     private static array $columnCache = [];
 
+    /** @var array<string, list<array<string, mixed>>> SHOW COLUMNS rows by table */
+    private static array $columnDefinitionCache = [];
+
     /**
      * Database constructor.
      *
@@ -224,6 +227,23 @@ class Database
         $columns = $stmt === false ? [] : array_map(static fn ($c) => (string) $c['Field'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
 
         return self::$columnCache[$table] = $columns;
+    }
+
+    /**
+     * Get the SHOW COLUMNS rows (Field, Type, Null, Key, Default, Extra) of a table (cached per process).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function getTableColumnDefinitions(string $table): array
+    {
+        if (isset(self::$columnDefinitionCache[$table])) {
+            return self::$columnDefinitionCache[$table];
+        }
+
+        $stmt = self::getPdoConnection()->query('SHOW COLUMNS FROM ' . self::quoteIdentifier($table));
+        $rows = $stmt === false ? [] : $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        return self::$columnDefinitionCache[$table] = $rows;
     }
 
     /**
@@ -603,6 +623,8 @@ class Database
      */
     private function connect(): \PDO
     {
+        self::assertTestDatabase((string) $this->dbName);
+
         $dsn = "mysql:host={$this->host};port={$this->port};dbname={$this->dbName}";
         try {
             $pdo = new \PDO($dsn, $this->username, $this->password);
@@ -626,5 +648,26 @@ class Database
         }
 
         return $pdo;
+    }
+
+    /**
+     * Under PHPUnit, refuse to connect to anything but a test database. The tests create and delete
+     * users, roles, nodes and servers, so pointed at a panel's own database they leave their data behind
+     * in it. A test database has "test" in its name (CI uses "testing"); another one can be allowed by
+     * naming it in FEATHERPANEL_TEST_DATABASE.
+     *
+     * @throws \RuntimeException when PHPUnit runs against a database that is not a test database
+     */
+    private static function assertTestDatabase(string $dbName): void
+    {
+        if (!defined('PHPUNIT_RUNNING') || !PHPUNIT_RUNNING || stripos($dbName, 'test') !== false) {
+            return;
+        }
+        $allowed = getenv('FEATHERPANEL_TEST_DATABASE');
+        if (is_string($allowed) && $allowed !== '' && $allowed === $dbName) {
+            return;
+        }
+
+        throw new \RuntimeException(sprintf('The tests refuse to run against the database "%s": it is not a test database and the tests write to it. Point storage/config/.env at a database with "test" in its name, or set FEATHERPANEL_TEST_DATABASE=%s if this one is meant for tests.', $dbName, $dbName));
     }
 }

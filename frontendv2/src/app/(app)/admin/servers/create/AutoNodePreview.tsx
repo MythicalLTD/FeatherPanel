@@ -127,7 +127,7 @@ export function AutoNodePreview({ state, detailed = false }: AutoNodePreviewProp
     return (
         <div className='space-y-4'>
             {node ? (
-                <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
+                <div className='fp-surface-inset rounded-lg border p-4'>
                     <div className='flex flex-wrap items-center justify-between gap-2'>
                         <div className='flex items-center gap-2'>
                             <Server className='text-primary h-4 w-4' />
@@ -150,7 +150,7 @@ export function AutoNodePreview({ state, detailed = false }: AutoNodePreviewProp
                     </p>
                 </div>
             ) : (
-                <div className='flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm'>
+                <div className='fp-surface-inset flex items-start gap-2 rounded-lg border p-4 text-sm'>
                     <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                     <p>{t('admin.servers.form.auto_node.none')}</p>
                 </div>
@@ -158,7 +158,7 @@ export function AutoNodePreview({ state, detailed = false }: AutoNodePreviewProp
 
             {detailed && ranked.length > 0 ? (
                 <div className='space-y-2'>
-                    <p className='text-muted-foreground flex items-center gap-1.5 text-xs font-medium uppercase'>
+                    <p className='text-muted-foreground flex items-center gap-1.5 text-xs font-medium'>
                         <Gauge className='h-3.5 w-3.5' />
                         {t('admin.servers.form.auto_node.ranking')}
                     </p>
@@ -204,7 +204,7 @@ export function AutoNodePreview({ state, detailed = false }: AutoNodePreviewProp
 
             {detailed && excluded.length > 0 ? (
                 <div className='space-y-1'>
-                    <p className='text-muted-foreground text-xs font-medium uppercase'>
+                    <p className='text-muted-foreground text-xs font-medium'>
                         {t('admin.servers.form.auto_node.skipped')}
                     </p>
                     {excluded.map((row) => (

@@ -34,7 +34,7 @@ export default function MaintenancePage() {
     return (
         <div className='bg-background relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 text-center'>
             <div className='relative z-10 mx-auto w-full max-w-lg space-y-8 p-6'>
-                <div className='bg-muted/40 border-border relative mx-auto flex h-32 w-32 items-center justify-center rounded-3xl border'>
+                <div className='bg-muted/40 border-border relative mx-auto flex h-32 w-32 items-center justify-center rounded-lg border'>
                     <svg
                         xmlns='http://www.w3.org/2000/svg'
                         viewBox='0 0 24 24'
@@ -50,7 +50,7 @@ export default function MaintenancePage() {
                 </div>
 
                 <div className='space-y-4'>
-                    <h1 className='text-foreground text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl'>
+                    <h1 className='text-foreground text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl'>
                         {t('maintenance.title')}
                     </h1>
                     <p className='text-muted-foreground mx-auto max-w-[400px] text-lg leading-relaxed'>

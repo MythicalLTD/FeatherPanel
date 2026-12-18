@@ -16,7 +16,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -28,8 +27,10 @@ import { Textarea } from '@/components/featherui/Textarea';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Captcha } from '@/components/Captcha';
-import { cn, isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
+import { isEnabled, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { FallbackImg } from '@/components/ui/fallback-img';
+import { AnalyticsConsentToggle } from '@/components/account/AnalyticsConsentToggle';
 
 interface FormData {
     username: string;
@@ -85,6 +86,7 @@ export default function ProfileTab() {
     }, [user]);
 
     const formRef = useRef<HTMLFormElement>(null);
+    const avatarInputRef = useRef<HTMLInputElement>(null);
     const unsaved =
         Boolean(user) &&
         !loading &&
@@ -236,8 +238,8 @@ export default function ProfileTab() {
 
     return (
         <div className='space-y-6'>
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
-                <h3 className='text-foreground text-lg font-semibold'>{t('account.editProfile')}</h3>
+            <div className='border-border border-b pb-4'>
+                <h3 className='text-foreground text-base font-semibold'>{t('account.editProfile')}</h3>
                 <p className='text-muted-foreground mt-1 text-sm'>{t('account.editProfileDescription')}</p>
             </div>
 
@@ -301,34 +303,37 @@ export default function ProfileTab() {
                         {allowAvatarChange && (
                             <Field>
                                 <Label className='text-foreground text-sm font-medium'>{t('account.avatar')}</Label>
-                                <input
-                                    type='file'
-                                    accept='image/*'
-                                    onChange={handleAvatarChange}
-                                    disabled={isSubmitting || isUploadingAvatar}
-                                    className={cn(
-                                        'text-foreground mt-2 block w-full text-sm',
-                                        'file:mr-4 file:px-4 file:py-2',
-                                        'file:rounded-lg file:border-0',
-                                        'file:text-sm file:font-semibold',
-                                        'file:bg-primary file:text-primary-foreground',
-                                        'hover:file:bg-primary/90',
-                                        'cursor-pointer file:cursor-pointer',
-                                        'disabled:cursor-not-allowed disabled:opacity-50',
-                                    )}
-                                />
-                                {formData.avatar && (
-                                    <div className='mt-3'>
-                                        <Image
-                                            src={formData.avatar}
-                                            alt={t('ui.components.account.profileTab.avatarPreview')}
-                                            width={80}
-                                            height={80}
-                                            className='border-primary/20 h-20 w-20 rounded-full border-2 object-cover'
-                                            unoptimized
-                                        />
-                                    </div>
-                                )}
+                                <div className='mt-2 flex items-center gap-3'>
+                                    <FallbackImg
+                                        src={formData.avatar}
+                                        alt={t('ui.components.account.profileTab.avatarPreview')}
+                                        width={40}
+                                        height={40}
+                                        className='border-border h-10 w-10 shrink-0 rounded-full border object-cover'
+                                        fallback={
+                                            <span className='bg-muted border-border h-10 w-10 shrink-0 rounded-full border' />
+                                        }
+                                    />
+                                    <Button
+                                        type='button'
+                                        variant='outline'
+                                        size='sm'
+                                        onClick={() => avatarInputRef.current?.click()}
+                                        disabled={isSubmitting || isUploadingAvatar}
+                                    >
+                                        {t('account.avatarUpload')}
+                                    </Button>
+                                    <input
+                                        ref={avatarInputRef}
+                                        type='file'
+                                        accept='image/*'
+                                        onChange={handleAvatarChange}
+                                        disabled={isSubmitting || isUploadingAvatar}
+                                        className='sr-only'
+                                        tabIndex={-1}
+                                        aria-label={t('account.avatar')}
+                                    />
+                                </div>
                             </Field>
                         )}
 
@@ -365,11 +370,12 @@ export default function ProfileTab() {
                         </Description>
                     </Field>
 
-                    <div className='border-border/50 bg-muted/30 space-y-3 rounded-xl border p-4'>
+                    <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                         <div>
                             <Label className='text-foreground text-sm font-medium'>{t('account.analytics')}</Label>
                             <p className='text-muted-foreground mt-0.5 text-xs'>{t('account.analyticsDescription')}</p>
                         </div>
+                        <AnalyticsConsentToggle />
                     </div>
                 </Fieldset>
 

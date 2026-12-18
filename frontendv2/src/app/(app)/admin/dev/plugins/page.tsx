@@ -29,6 +29,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { Badge } from '@/components/ui/badge';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
     DropdownMenu,
@@ -93,7 +94,8 @@ interface ConfigField {
     type: 'text' | 'email' | 'url' | 'password' | 'number' | 'boolean';
     description: string;
     required: boolean;
-    validation: {
+    /** Missing when a plugin's conf.yml leaves it out. */
+    validation?: {
         regex?: string;
         message?: string;
         min?: number;
@@ -124,6 +126,7 @@ export default function PluginManagerPage() {
     const router = useRouter();
     const { isDeveloperModeEnabled, loading: developerModeLoading } = useDeveloperMode();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [plugins, setPlugins] = useState<Plugin[]>([]);
     const [selectedPlugin, setSelectedPlugin] = useState<Plugin | null>(null);
     const [showDetailsSheet, setShowDetailsSheet] = useState(false);
@@ -146,6 +149,7 @@ export default function PluginManagerPage() {
     const fetchPlugins = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const response = await axios.get<{ success: boolean; data: Plugin[]; message?: string }>(
                 '/api/admin/plugin-manager',
             );
@@ -156,7 +160,7 @@ export default function PluginManagerPage() {
             }
         } catch (error) {
             console.error('Failed to fetch plugins:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.dev.plugins.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.dev.plugins.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -237,15 +241,15 @@ export default function PluginManagerPage() {
     const getStatusColor = (status: string): string => {
         switch (status) {
             case 'installed':
-                return 'bg-green-500';
+                return 'bg-emerald-500';
             case 'enabled':
-                return 'bg-blue-500';
+                return 'bg-sky-500';
             case 'disabled':
-                return 'bg-gray-500';
+                return 'bg-zinc-500';
             case 'error':
                 return 'bg-red-500';
             default:
-                return 'bg-gray-500';
+                return 'bg-zinc-500';
         }
     };
 
@@ -475,27 +479,26 @@ export default function PluginManagerPage() {
                 description={t('admin.dev.plugins.sdk.update_message')}
                 icon={AlertCircle}
             >
-                <div className='bg-primary/10 border-primary/20 flex items-center gap-3 rounded-2xl border px-4 py-2'>
-                    <div className='bg-primary/20 rounded-xl p-2'>
+                <div className='bg-primary/10 border-primary/20 flex items-center gap-3 rounded-lg border px-4 py-2'>
+                    <div className='bg-primary/20 rounded-lg p-2'>
                         <Code className='text-primary h-5 w-5' />
                     </div>
                     <div>
-                        <div className='text-primary/70 text-[10px] font-bold tracking-wider uppercase'>
-                            SDK Version
-                        </div>
-                        <div className='text-primary text-lg leading-tight font-black'>v3.5 (Aurora) 04.12.2025</div>
+                        <div className='text-primary/70 text-xs font-semibold'>SDK Version</div>
+                        <div className='text-primary text-lg leading-tight font-semibold'>v3.5 (Aurora) 04.12.2025</div>
                     </div>
                 </div>
             </PageCard>
 
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins', 'before-list')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.dev.plugins.search_placeholder')}
-                        className='h-11 pl-10'
+                        aria-label={t('admin.dev.plugins.search_placeholder')}
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -508,6 +511,8 @@ export default function PluginManagerPage() {
                     description={t('admin.dev.plugins.loading')}
                     icon={RefreshCw}
                 />
+            ) : loadError && filteredPlugins.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchPlugins()} />
             ) : filteredPlugins.length === 0 ? (
                 <EmptyState
                     icon={searchQuery ? Package : Code}
@@ -540,20 +545,23 @@ export default function PluginManagerPage() {
                             plugin.dependencies_met
                                 ? {
                                       label: t('admin.dev.plugins.dependencies_ok'),
-                                      className: 'bg-green-500/10 text-green-600 border-green-500/20',
+                                      className:
+                                          'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                                   }
                                 : {
                                       label: t('admin.dev.plugins.dependencies_missing'),
-                                      className: 'bg-red-500/10 text-red-600 border-red-500/20',
+                                      className: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                   },
                             plugin.required_configs_set
                                 ? {
                                       label: t('admin.dev.plugins.configured'),
-                                      className: 'bg-green-500/10 text-green-600 border-green-500/20',
+                                      className:
+                                          'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                                   }
                                 : {
                                       label: t('admin.dev.plugins.needs_config'),
-                                      className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+                                      className:
+                                          'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                   },
                         ];
 
@@ -587,13 +595,13 @@ export default function PluginManagerPage() {
                                                     <Badge
                                                         key={flag}
                                                         variant='secondary'
-                                                        className='bg-muted/50 hover:bg-primary/10 hover:text-primary h-6 cursor-default rounded-lg border-transparent px-2 py-0 text-[10px] transition-all'
+                                                        className='bg-muted/50 hover:bg-primary/10 hover:text-primary h-6 cursor-default rounded-lg border-transparent px-2 py-0 text-xs transition-all'
                                                     >
                                                         {flag}
                                                     </Badge>
                                                 ))}
                                                 {plugin.flags.length > 3 && (
-                                                    <span className='text-muted-foreground flex h-6 items-center text-[10px] font-medium'>
+                                                    <span className='text-muted-foreground flex h-6 items-center text-xs font-medium'>
                                                         +{plugin.flags.length - 3}
                                                     </span>
                                                 )}
@@ -627,6 +635,7 @@ export default function PluginManagerPage() {
                                             </Button>
                                         )}
                                         <Button
+                                            aria-label={t('common.edit')}
                                             variant='outline'
                                             size='sm'
                                             onClick={(e) => {
@@ -638,6 +647,7 @@ export default function PluginManagerPage() {
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.download')}
                                             variant='outline'
                                             size='sm'
                                             onClick={(e) => {
@@ -667,6 +677,7 @@ export default function PluginManagerPage() {
                                             />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             variant='destructive'
                                             size='sm'
                                             onClick={(e) => {
@@ -738,11 +749,13 @@ export default function PluginManagerPage() {
                         {selectedPlugin && (
                             <div className='space-y-8 pb-4'>
                                 <div className='flex items-start gap-6'>
-                                    <div className='bg-muted border-border relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl border-2'>
+                                    <div className='bg-muted border-border relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-lg border-2'>
                                         <Code className='text-primary/60 h-12 w-12' />
                                     </div>
                                     <div className='flex-1 space-y-2'>
-                                        <h3 className='text-3xl font-bold tracking-tight'>{selectedPlugin.name}</h3>
+                                        <h3 className='text-base font-semibold tracking-tight'>
+                                            {selectedPlugin.name}
+                                        </h3>
                                         <div className='flex flex-wrap gap-2'>
                                             <Badge
                                                 variant='outline'
@@ -766,41 +779,41 @@ export default function PluginManagerPage() {
                                 </div>
 
                                 <div className='space-y-4'>
-                                    <h4 className='flex items-center gap-2 text-lg font-bold'>
+                                    <h4 className='flex items-center gap-2 text-base font-semibold'>
                                         <Info className='text-primary h-5 w-5' />
                                         {t('admin.dev.plugins.details.info')}
                                     </h4>
-                                    <p className='text-muted-foreground bg-muted/30 border-border/50 rounded-2xl border p-5 text-sm leading-relaxed whitespace-pre-wrap'>
+                                    <p className='fp-surface-inset text-muted-foreground rounded-lg border p-5 text-sm leading-relaxed whitespace-pre-wrap'>
                                         {selectedPlugin.description || t('admin.dev.plugins.no_description')}
                                     </p>
                                 </div>
 
                                 <div className='grid grid-cols-2 gap-4'>
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='fp-surface-inset space-y-1 rounded-lg border p-5'>
+                                        <p className='text-muted-foreground text-xs font-semibold'>
                                             {t('admin.dev.plugins.details.author')}
                                         </p>
                                         <p className='font-semibold'>{selectedPlugin.author.join(', ')}</p>
                                     </div>
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='fp-surface-inset space-y-1 rounded-lg border p-5'>
+                                        <p className='text-muted-foreground text-xs font-semibold'>
                                             {t('admin.dev.plugins.details.version')}
                                         </p>
                                         <p className='font-semibold'>{selectedPlugin.version}</p>
                                     </div>
                                     {selectedPlugin.target && (
-                                        <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                            <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                        <div className='fp-surface-inset space-y-1 rounded-lg border p-5'>
+                                            <p className='text-muted-foreground text-xs font-semibold'>
                                                 {t('ui.admin.dev.plugins.target')}
                                             </p>
                                             <p className='font-semibold'>{selectedPlugin.target}</p>
                                         </div>
                                     )}
-                                    <div className='bg-muted/30 border-border/50 space-y-1 rounded-2xl border p-5'>
-                                        <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                    <div className='fp-surface-inset space-y-1 rounded-lg border p-5'>
+                                        <p className='text-muted-foreground text-xs font-semibold'>
                                             {t('admin.dev.plugins.details.status')}
                                         </p>
-                                        <p className={cn('font-bold', getStatusColor(selectedPlugin.status))}>
+                                        <p className={cn('font-semibold', getStatusColor(selectedPlugin.status))}>
                                             {selectedPlugin.status}
                                         </p>
                                     </div>
@@ -808,7 +821,9 @@ export default function PluginManagerPage() {
 
                                 {selectedPlugin.flags.length > 0 && (
                                     <div className='space-y-4'>
-                                        <h4 className='text-lg font-bold'>{t('admin.dev.plugins.details.flags')}</h4>
+                                        <h4 className='text-base font-semibold'>
+                                            {t('admin.dev.plugins.details.flags')}
+                                        </h4>
                                         <div className='flex flex-wrap gap-2'>
                                             {selectedPlugin.flags.map((flag) => (
                                                 <Badge key={flag} variant='outline' className='px-3 py-1'>
@@ -821,14 +836,14 @@ export default function PluginManagerPage() {
 
                                 {selectedPlugin.dependencies.length > 0 && (
                                     <div className='space-y-4'>
-                                        <h4 className='text-lg font-bold'>
+                                        <h4 className='text-base font-semibold'>
                                             {t('admin.dev.plugins.details.dependencies')}
                                         </h4>
                                         <div className='space-y-2'>
                                             {selectedPlugin.dependencies.map((dep, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className='bg-muted/30 border-border/50 rounded-xl border p-3 text-sm'
+                                                    className='fp-surface-inset rounded-lg border p-3 text-sm'
                                                 >
                                                     {dep}
                                                 </div>
@@ -838,7 +853,7 @@ export default function PluginManagerPage() {
                                 )}
 
                                 <div className='space-y-4'>
-                                    <h4 className='flex items-center gap-2 text-lg font-bold'>
+                                    <h4 className='flex items-center gap-2 text-base font-semibold'>
                                         <Info className='text-primary h-5 w-5' />
                                         {t('admin.dev.plugins.details.configuration')}
                                     </h4>
@@ -857,7 +872,7 @@ export default function PluginManagerPage() {
                                                         )}
                                                     </div>
                                                     {field.type === 'boolean' ? (
-                                                        <div className='bg-muted/30 border-border/50 flex items-center gap-2 rounded-xl border p-3'>
+                                                        <div className='fp-surface-inset flex items-center gap-2 rounded-lg border p-3'>
                                                             <input
                                                                 type='checkbox'
                                                                 checked={settingsForm[field.name] === 'true'}
@@ -894,12 +909,11 @@ export default function PluginManagerPage() {
                                                                 field.default ||
                                                                 `Enter ${field.display_name.toLowerCase()}`
                                                             }
-                                                            className='rounded-xl'
                                                         />
                                                     )}
                                                     <p className='text-muted-foreground text-xs'>{field.description}</p>
-                                                    {field.validation.message && (
-                                                        <p className='text-xs text-orange-600'>
+                                                    {field.validation?.message && (
+                                                        <p className='text-xs text-amber-600'>
                                                             {field.validation.message}
                                                         </p>
                                                     )}
@@ -907,7 +921,7 @@ export default function PluginManagerPage() {
                                             ))}
                                         </div>
                                     ) : (
-                                        <div className='text-muted-foreground bg-muted/30 border-border/50 rounded-2xl border py-8 text-center'>
+                                        <div className='text-muted-foreground bg-muted/30 border-border/50 rounded-lg border py-8 text-center'>
                                             <div className='bg-muted mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full'>
                                                 <span className='text-xl'>⚙️</span>
                                             </div>
@@ -922,14 +936,14 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             onClick={() => setShowDetailsSheet(false)}
                         >
                             {t('common.close')}
                         </Button>
                         {selectedPlugin && configFields.length > 0 && (
                             <Button
-                                className='h-14 flex-2 rounded-xl text-sm font-bold'
+                                className='h-9 flex-2 rounded-md text-sm font-medium'
                                 disabled={loading}
                                 onClick={updatePluginSettings}
                             >
@@ -977,8 +991,8 @@ export default function PluginManagerPage() {
                                         </Label>
                                         {field.type === 'file' && (
                                             <div className='mb-2'>
-                                                <div className='mb-2 flex items-center gap-2 rounded-xl border border-yellow-500/25 bg-yellow-500/[0.06] p-3 text-xs text-yellow-800 dark:text-yellow-200'>
-                                                    <AlertCircle className='h-4 w-4 shrink-0 font-bold' />
+                                                <div className='text-foreground fp-surface-inset mb-2 flex items-center gap-2 rounded-lg border p-3 text-xs [&_svg]:text-amber-500'>
+                                                    <AlertCircle className='h-4 w-4 shrink-0 font-semibold' />
                                                     <span>{t('admin.dev.plugins.create_action.file_warning')}</span>
                                                 </div>
                                             </div>
@@ -990,7 +1004,6 @@ export default function PluginManagerPage() {
                                                 required={field.required}
                                                 accept='.txt,.html,.css,.js,.json,.xml,.md,.pdf,.png,.jpg,.jpeg,.gif,.svg'
                                                 onChange={(e) => handleFileUpload(e, key)}
-                                                className='rounded-xl'
                                             />
                                         ) : field.type === 'textarea' ? (
                                             <Textarea
@@ -1004,7 +1017,7 @@ export default function PluginManagerPage() {
                                                 }
                                                 placeholder={field.placeholder}
                                                 required={field.required}
-                                                className='min-h-[80px] rounded-xl'
+                                                className='min-h-[80px] rounded-lg'
                                             />
                                         ) : (
                                             <Input
@@ -1019,7 +1032,6 @@ export default function PluginManagerPage() {
                                                 }
                                                 placeholder={field.placeholder}
                                                 required={field.required}
-                                                className='rounded-xl'
                                             />
                                         )}
                                     </div>
@@ -1031,14 +1043,14 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             disabled={isCreatingAction}
                             onClick={closeCreateActionDialog}
                         >
                             {t('common.cancel')}
                         </Button>
                         <Button
-                            className='h-14 flex-2 rounded-xl text-sm font-bold'
+                            className='h-9 flex-2 rounded-md text-sm font-medium'
                             disabled={isCreatingAction}
                             onClick={createActionItem}
                         >
@@ -1069,7 +1081,7 @@ export default function PluginManagerPage() {
                     <SheetFooter className='mt-8'>
                         <Button
                             variant='outline'
-                            className='h-14 flex-1 rounded-xl text-sm font-bold'
+                            className='h-9 flex-1 rounded-md text-sm font-medium'
                             disabled={isUninstalling}
                             onClick={() => setConfirmUninstallOpen(false)}
                         >
@@ -1077,7 +1089,7 @@ export default function PluginManagerPage() {
                         </Button>
                         <Button
                             variant='destructive'
-                            className='h-14 flex-2 rounded-xl text-sm font-bold'
+                            className='h-9 flex-2 rounded-md text-sm font-medium'
                             disabled={isUninstalling}
                             onClick={() => selectedPluginForUninstall && onUninstall(selectedPluginForUninstall)}
                         >

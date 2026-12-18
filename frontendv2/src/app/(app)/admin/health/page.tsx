@@ -17,7 +17,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { toast } from 'sonner';
 import {
     HeartPulse,
     Database,
@@ -36,6 +35,8 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { formatFileSize, cn } from '@/lib/utils';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { Button } from '@/components/featherui/Button';
 
 type Status = 'ok' | 'warn' | 'down';
@@ -55,9 +56,12 @@ interface HealthData {
 }
 
 const STATUS_STYLE: Record<Status, { icon: typeof CheckCircle2; className: string }> = {
-    ok: { icon: CheckCircle2, className: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30' },
-    warn: { icon: AlertTriangle, className: 'text-amber-500 bg-amber-500/10 border-amber-500/30' },
-    down: { icon: XCircle, className: 'text-red-500 bg-red-500/10 border-red-500/30' },
+    ok: {
+        icon: CheckCircle2,
+        className: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    },
+    warn: { icon: AlertTriangle, className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400' },
+    down: { icon: XCircle, className: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400' },
 };
 
 function StatusPill({ status, label }: { status: Status; label: string }) {
@@ -83,17 +87,19 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export default function AdminHealthPage() {
     const { t, locale } = useTranslation();
     const [data, setData] = useState<HealthData | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const res = await axios.get('/api/admin/health');
             setData(res.data.data);
+            setLoadError(null);
         } catch (error) {
             setData(null);
             // A 5xx here usually means the database itself is down.
-            toast.error(getApiErrorMessage(error, t, 'adminHealth.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminHealth.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -117,7 +123,7 @@ export default function AdminHealthPage() {
         const check = data?.checks[key];
         const Icon = icon;
         return (
-            <section key={key} className='fp-surface rounded-2xl border p-5'>
+            <section key={key} className='fp-surface rounded-lg border p-5'>
                 <div className='mb-3 flex items-center justify-between gap-3'>
                     <div className='flex items-center gap-2'>
                         <Icon className='text-primary h-4 w-4' />
@@ -128,7 +134,7 @@ export default function AdminHealthPage() {
                 {check?.message && <p className='mb-2 text-sm break-words text-red-500'>{check.message}</p>}
                 {check?.details && body(check.details)}
                 {check && (
-                    <p className='text-muted-foreground mt-2 text-[11px]'>
+                    <p className='text-muted-foreground mt-2 text-xs'>
                         {t('adminHealth.took', { ms: String(check.took_ms) })}
                     </p>
                 )}
@@ -155,17 +161,21 @@ export default function AdminHealthPage() {
             {data && (
                 <div
                     className={cn(
-                        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4',
+                        'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-5 py-4',
                         STATUS_STYLE[data.status].className,
                     )}
                 >
                     <p className='font-semibold'>{t(`adminHealth.overall.${data.status}`)}</p>
-                    <p className='text-xs opacity-80'>{t('adminHealth.checkedAt', { time: time(data.checked_at) })}</p>
+                    <p className='text-muted-foreground text-xs'>
+                        {t('adminHealth.checkedAt', { time: time(data.checked_at) })}
+                    </p>
                 </div>
             )}
 
+            {!data && loading && <PageLoading />}
+
             {!data && !loading && (
-                <p className='text-muted-foreground py-12 text-center text-sm'>{t('adminHealth.loadFailed')}</p>
+                <ErrorState message={loadError ?? t('adminHealth.loadFailed')} onRetry={() => void load()} />
             )}
 
             {data && (
@@ -266,7 +276,7 @@ export default function AdminHealthPage() {
                             </div>
                         );
                     })}
-                    <section className='fp-surface rounded-2xl border p-5'>
+                    <section className='fp-surface rounded-lg border p-5'>
                         <div className='mb-3 flex items-center gap-2'>
                             <Info className='text-primary h-4 w-4' />
                             <h2 className='font-semibold'>{t('adminHealth.versions')}</h2>

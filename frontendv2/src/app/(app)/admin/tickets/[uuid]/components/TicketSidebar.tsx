@@ -13,21 +13,21 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/featherui/Button';
-import { Card } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Clock, Eye, Info, Mail, RefreshCw, Server, Settings, TicketIcon, User } from 'lucide-react';
+import { HeadlessSelect } from '@/components/ui/headless-select';
+import { ChevronRight, ExternalLink, Mail, RefreshCw, Server, ShieldCheck, ShieldOff, User } from 'lucide-react';
 import Link from 'next/link';
 import { RoleBadge } from '@/components/RoleBadge';
-import { cn } from '@/lib/utils';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateInTz } from '@/lib/dateUtils';
-import { Ticket, UserData, UserMail } from '../page';
+import { formatDateInTz, formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import type { Meta, Ticket, UserData, UserMail } from '../page';
 import React from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Sensitive } from '@/components/common/Sensitive';
+import { cn } from '@/lib/utils';
+
+type QuickPatch = Partial<{ category_id: string; priority_id: string; status_id: string }>;
 
 interface TicketSidebarProps {
     ticket: Ticket;
@@ -38,6 +38,10 @@ interface TicketSidebarProps {
     userTickets: Ticket[];
     loadingSidebar: boolean;
     onOpenMailPreview: (mail: UserMail) => void;
+    statuses: Meta[];
+    priorities: Meta[];
+    categories: Meta[];
+    onQuickUpdate: (patch: QuickPatch) => void;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     widgets?: any[];
@@ -46,390 +50,303 @@ interface TicketSidebarProps {
     WidgetRenderer?: React.ComponentType<any>;
 }
 
+function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+    return (
+        <section className='fp-surface overflow-hidden rounded-lg border'>
+            <h2 className='border-border/60 flex items-center justify-between border-b px-4 py-3 text-sm font-medium'>
+                {title}
+                {typeof count === 'number' && <span className='text-muted-foreground text-xs'>{count}</span>}
+            </h2>
+            {children}
+        </section>
+    );
+}
+
+function QuickSelect({
+    label,
+    value,
+    options,
+    onChange,
+}: {
+    label: string;
+    value?: number | null;
+    options: Meta[];
+    onChange: (id: string) => void;
+}) {
+    return (
+        <div className='grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3'>
+            <span className='text-muted-foreground text-sm'>{label}</span>
+            <HeadlessSelect
+                value={value ? String(value) : ''}
+                onChange={(next) => {
+                    if (String(next) !== String(value ?? '')) onChange(String(next));
+                }}
+                options={options.map((o) => ({ id: String(o.id), name: o.name }))}
+                placeholder='—'
+            />
+        </div>
+    );
+}
+
 export function TicketSidebar({
     ticket,
     userDetails,
-
     userServers,
     userTickets,
     loadingSidebar,
     onOpenMailPreview,
+    statuses,
+    priorities,
+    categories,
+    onQuickUpdate,
     widgets,
     WidgetRenderer,
 }: TicketSidebarProps) {
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
-    const formatDateSafe = (value?: string | null, fallback = 'N/A') => {
-        const formatted = formatDateInTz(value, dateOpts);
-        return formatted === '-' ? fallback : formatted;
-    };
-
-    if (loadingSidebar) {
-        return (
-            <div className='flex justify-center p-8'>
-                <RefreshCw className='text-primary h-8 w-8 animate-spin' />
-            </div>
-        );
-    }
+    const otherTickets = userTickets.filter((other) => other.uuid !== ticket.uuid);
+    const mails = userDetails?.mails ?? [];
 
     return (
-        <div className='h-full space-y-6 overflow-y-auto pr-1 pb-20'>
-            {userDetails ? (
+        <div className='custom-scrollbar h-full space-y-4 overflow-y-auto pr-1 pb-6'>
+            <Panel title={t('admin.tickets.sidebar.ticket_info')}>
+                <div className='space-y-2.5 px-4 py-3.5'>
+                    <QuickSelect
+                        label={t('admin.tickets.sidebar.meta.status')}
+                        value={ticket.status_id ?? ticket.status?.id}
+                        options={statuses}
+                        onChange={(id) => onQuickUpdate({ status_id: id })}
+                    />
+                    <QuickSelect
+                        label={t('admin.tickets.sidebar.meta.priority')}
+                        value={ticket.priority_id ?? ticket.priority?.id}
+                        options={priorities}
+                        onChange={(id) => onQuickUpdate({ priority_id: id })}
+                    />
+                    <QuickSelect
+                        label={t('admin.tickets.sidebar.meta.category')}
+                        value={ticket.category_id ?? ticket.category?.id}
+                        options={categories}
+                        onChange={(id) => onQuickUpdate({ category_id: id })}
+                    />
+                </div>
+                {ticket.server && (
+                    <Link
+                        href={`/admin/servers/${ticket.server.id}/edit`}
+                        className='border-border/60 hover:bg-muted/40 flex items-center gap-2.5 border-t px-4 py-3 text-sm transition-colors'
+                    >
+                        <Server className='text-muted-foreground h-4 w-4 shrink-0' />
+                        <span className='min-w-0 flex-1 truncate font-medium'>{ticket.server.name}</span>
+                        <ChevronRight className='text-muted-foreground h-4 w-4 shrink-0' />
+                    </Link>
+                )}
+                <dl className='border-border/60 grid grid-cols-2 border-t text-sm'>
+                    <div className='border-border/60 border-r px-4 py-3'>
+                        <dt className='text-muted-foreground text-xs'>{t('admin.tickets.sidebar.meta.created')}</dt>
+                        <dd
+                            className='mt-0.5 truncate font-medium'
+                            title={formatDateTimeInTz(ticket.created_at, dateOpts)}
+                        >
+                            {formatDateInTz(ticket.created_at, dateOpts)}
+                        </dd>
+                    </div>
+                    <div className='px-4 py-3'>
+                        <dt className='text-muted-foreground text-xs'>{t('admin.tickets.sidebar.meta.updated')}</dt>
+                        <dd
+                            className='mt-0.5 truncate font-medium'
+                            title={formatDateTimeInTz(ticket.updated_at || ticket.created_at, dateOpts)}
+                        >
+                            {formatRelativeTime(ticket.updated_at || ticket.created_at, dateOpts)}
+                        </dd>
+                    </div>
+                </dl>
+            </Panel>
+
+            {loadingSidebar ? (
+                <div className='fp-surface flex justify-center rounded-lg border p-8'>
+                    <RefreshCw className='text-muted-foreground h-5 w-5 animate-spin' />
+                </div>
+            ) : userDetails ? (
                 <>
-                    <Card className='fp-surface overflow-hidden border'>
-                        <div className='group/avatar relative overflow-hidden border-b p-6 text-center'>
-                            <div className='relative space-y-3'>
-                                <div className='relative inline-block'>
-                                    <Avatar className='border-background mx-auto h-20 w-20 border-4 transition-all duration-500 group-hover/avatar:scale-105'>
-                                        <AvatarImage src={userDetails.avatar} />
-                                    </Avatar>
-                                    <div className='bg-background border-border/50 absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-lg border'>
-                                        <div className='h-2.5 w-2.5 animate-pulse rounded-full bg-green-500' />
-                                    </div>
+                    <Panel title={t('admin.tickets.sidebar.customer')}>
+                        <div className='flex items-center gap-3 px-4 py-3.5'>
+                            <Avatar className='h-10 w-10 shrink-0'>
+                                <AvatarFallback name={userDetails.username} />
+                                {userDetails.avatar ? <AvatarImage src={userDetails.avatar} /> : null}
+                            </Avatar>
+                            <div className='min-w-0 flex-1'>
+                                <div className='flex min-w-0 items-center gap-1.5'>
+                                    <span className='truncate text-sm font-semibold'>{userDetails.username}</span>
+                                    {userDetails.role && <RoleBadge role={userDetails.role} size='xs' />}
                                 </div>
-                                <div className='space-y-0.5'>
-                                    <h3 className='text-foreground text-lg font-black tracking-tighter uppercase'>
-                                        {userDetails.username}
-                                    </h3>
-                                    <p className='text-muted-foreground text-[10px] font-black tracking-widest uppercase opacity-60'>
-                                        <Sensitive>{userDetails.email}</Sensitive>
-                                    </p>
-                                </div>
-                                <div className='flex justify-center gap-2 pt-1'>
-                                    {userDetails.role && (
-                                        <RoleBadge
-                                            role={userDetails.role}
-                                            variant='solid'
-                                            size='sm'
-                                            className='px-2 py-0.5 text-[9px] font-black tracking-widest uppercase shadow-sm'
-                                        />
-                                    )}
-                                    {userDetails.banned === 'true' && (
-                                        <Badge variant='destructive' className='px-2 py-0.5 text-[9px] uppercase'>
-                                            {t('common.banned')}
-                                        </Badge>
-                                    )}
-                                </div>
+                                <p className='text-muted-foreground truncate text-xs'>
+                                    <Sensitive>{userDetails.email}</Sensitive>
+                                </p>
                             </div>
                         </div>
+                        {userDetails.banned === 'true' && (
+                            <p className='mx-4 mb-3 rounded-md border border-red-500/25 bg-red-500/10 px-2.5 py-1.5 text-xs font-medium text-red-600 dark:text-red-400'>
+                                {t('admin.tickets.sidebar.banned')}
+                            </p>
+                        )}
+                        <dl className='border-border/60 divide-border/60 grid grid-cols-3 divide-x border-t text-center'>
+                            <div className='px-2 py-3'>
+                                <dd className='text-base font-semibold'>{userServers.length}</dd>
+                                <dt className='text-muted-foreground text-xs'>
+                                    {t('admin.tickets.sidebar.stat_servers')}
+                                </dt>
+                            </div>
+                            <div className='px-2 py-3'>
+                                <dd className='text-base font-semibold'>{userTickets.length}</dd>
+                                <dt className='text-muted-foreground text-xs'>
+                                    {t('admin.tickets.sidebar.stat_tickets')}
+                                </dt>
+                            </div>
+                            <div className='px-2 py-3'>
+                                <dd className='text-base font-semibold'>
+                                    {userDetails.two_fa_enabled === 'true' ? (
+                                        <ShieldCheck className='mx-auto h-5 w-5 text-emerald-500' />
+                                    ) : (
+                                        <ShieldOff className='text-muted-foreground mx-auto h-5 w-5' />
+                                    )}
+                                </dd>
+                                <dt className='text-muted-foreground text-xs'>{t('admin.tickets.sidebar.stat_2fa')}</dt>
+                            </div>
+                        </dl>
+                        <dl className='border-border/60 space-y-2 border-t px-4 py-3 text-sm'>
+                            <div className='flex items-center justify-between gap-3'>
+                                <dt className='text-muted-foreground'>
+                                    {t('admin.tickets.sidebar.labels.registered')}
+                                </dt>
+                                <dd className='font-medium'>{formatDateInTz(userDetails.first_seen, dateOpts)}</dd>
+                            </div>
+                            <div className='flex items-center justify-between gap-3'>
+                                <dt className='text-muted-foreground'>{t('admin.tickets.sidebar.last_seen')}</dt>
+                                <dd className='font-medium' title={formatDateTimeInTz(userDetails.last_seen, dateOpts)}>
+                                    {formatRelativeTime(userDetails.last_seen, dateOpts)}
+                                </dd>
+                            </div>
+                            {userDetails.last_ip && (
+                                <div className='flex items-center justify-between gap-3'>
+                                    <dt className='text-muted-foreground'>{t('admin.tickets.sidebar.labels.ip')}</dt>
+                                    <dd className='min-w-0 truncate font-mono text-xs'>
+                                        <Sensitive>{userDetails.last_ip}</Sensitive>
+                                    </dd>
+                                </div>
+                            )}
+                        </dl>
+                        <div className='border-border/60 grid grid-cols-2 gap-2 border-t p-3'>
+                            <Button asChild variant='outline' size='sm'>
+                                <Link href={`/admin/users/${userDetails.uuid}/edit`}>
+                                    <User className='mr-1.5 h-3.5 w-3.5' />
+                                    {t('admin.tickets.sidebar.labels.profile')}
+                                </Link>
+                            </Button>
+                            <Button asChild variant='outline' size='sm'>
+                                <Link href={`/admin/tickets?user_uuid=${userDetails.uuid}`}>
+                                    <ExternalLink className='mr-1.5 h-3.5 w-3.5' />
+                                    {t('admin.tickets.sidebar.all_tickets')}
+                                </Link>
+                            </Button>
+                        </div>
+                    </Panel>
 
-                        <Tabs defaultValue='details' className='p-4'>
-                            <TabsList className='bg-accent/20 border-border/5 grid h-10 grid-cols-4 gap-1 rounded-xl border p-1'>
-                                <TabsTrigger
-                                    value='details'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
-                                    <User className='h-3.5 w-3.5' />
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value='servers'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
-                                    <Server className='h-3.5 w-3.5' />
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value='tickets'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
-                                    <TicketIcon className='h-3.5 w-3.5' />
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    value='emails'
-                                    className='data-[state=active]:bg-primary data-[state=active]:text-primary-foreground rounded-lg text-xs'
-                                >
-                                    <Mail className='h-3.5 w-3.5' />
-                                </TabsTrigger>
-                            </TabsList>
-
-                            <TabsContent value='details' className='space-y-3 pt-4'>
-                                <div className='space-y-1'>
-                                    {[
-                                        {
-                                            label: t('admin.tickets.sidebar.meta.status'),
-                                            value: ticket.status?.name,
-                                            color: ticket.status?.color,
-                                        },
-                                        {
-                                            label: t('admin.tickets.sidebar.meta.priority'),
-                                            value: ticket.priority?.name,
-                                            color: ticket.priority?.color,
-                                        },
-                                        {
-                                            label: t('admin.tickets.sidebar.meta.category'),
-                                            value: ticket.category?.name,
-                                        },
-                                    ].map((item, i) => (
-                                        <div
-                                            key={i}
-                                            className='hover:bg-accent/50 flex items-center justify-between rounded-lg p-2 transition-colors'
+                    <Panel title={t('admin.tickets.sidebar.other_tickets')} count={otherTickets.length}>
+                        {otherTickets.length === 0 ? (
+                            <p className='text-muted-foreground px-4 py-3 text-xs'>
+                                {t('admin.tickets.sidebar.empty.tickets')}
+                            </p>
+                        ) : (
+                            <ul className='divide-border/60 divide-y'>
+                                {otherTickets.slice(0, 6).map((other) => (
+                                    <li key={other.uuid}>
+                                        <Link
+                                            href={`/admin/tickets/${other.uuid}`}
+                                            className='hover:bg-muted/40 flex items-center gap-2.5 px-4 py-2.5 transition-colors'
                                         >
-                                            <div className='flex items-center gap-2'>
-                                                <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
-                                                    <Info className='h-3 w-3' />
-                                                </div>
-                                                <span className='text-muted-foreground text-[10px] font-bold tracking-tight uppercase'>
-                                                    {item.label}
+                                            <span
+                                                aria-hidden
+                                                className='h-1.5 w-1.5 shrink-0 rounded-full'
+                                                style={{ backgroundColor: other.status?.color || 'currentColor' }}
+                                            />
+                                            <span className='min-w-0 flex-1 truncate text-sm'>{other.title}</span>
+                                            <span className='text-muted-foreground shrink-0 text-xs'>
+                                                {formatRelativeTime(other.updated_at || other.created_at, dateOpts)}
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+
+                    <Panel title={t('admin.tickets.sidebar.servers')} count={userServers.length}>
+                        {userServers.length === 0 ? (
+                            <p className='text-muted-foreground px-4 py-3 text-xs'>
+                                {t('admin.tickets.sidebar.empty.servers')}
+                            </p>
+                        ) : (
+                            <ul className='divide-border/60 divide-y'>
+                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                                {userServers.slice(0, 6).map((srv: any) => (
+                                    <li key={srv.uuid ?? srv.id}>
+                                        <Link
+                                            href={`/server/${srv.uuid_short || srv.uuidShort || srv.identifier || srv.uuid}`}
+                                            className='hover:bg-muted/40 flex items-center gap-2.5 px-4 py-2.5 transition-colors'
+                                        >
+                                            <Server className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
+                                            <span className='min-w-0 flex-1 truncate text-sm'>{srv.name}</span>
+                                            {srv.status && (
+                                                <span className='text-muted-foreground shrink-0 text-xs'>
+                                                    {srv.status}
                                                 </span>
-                                            </div>
+                                            )}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
+
+                    <Panel title={t('admin.tickets.sidebar.emails')} count={mails.length}>
+                        {mails.length === 0 ? (
+                            <p className='text-muted-foreground px-4 py-3 text-xs'>
+                                {t('admin.tickets.sidebar.empty.emails')}
+                            </p>
+                        ) : (
+                            <ul className='divide-border/60 divide-y'>
+                                {mails.slice(0, 6).map((mail) => (
+                                    <li key={mail.id}>
+                                        <button
+                                            type='button'
+                                            onClick={() => onOpenMailPreview(mail)}
+                                            className='hover:bg-muted/40 flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors'
+                                        >
+                                            <Mail className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
+                                            <span className='min-w-0 flex-1 truncate text-sm'>{mail.subject}</span>
                                             <span
                                                 className={cn(
-                                                    'max-w-[100px] truncate text-xs font-bold',
-                                                    item.color && 'text-current',
+                                                    'shrink-0 text-xs',
+                                                    mail.status === 'sent'
+                                                        ? 'text-muted-foreground'
+                                                        : 'text-red-600 dark:text-red-400',
                                                 )}
-                                                style={{ color: item.color }}
                                             >
-                                                {item.value}
+                                                {mail.status}
                                             </span>
-                                        </div>
-                                    ))}
-                                    <div className='bg-primary/5 border-primary/10 space-y-2 rounded-lg border p-3'>
-                                        <div className='text-muted-foreground flex items-center justify-between text-[10px]'>
-                                            <span>{t('admin.tickets.sidebar.meta.created')}</span>
-                                            <span className='text-foreground font-mono font-bold'>
-                                                {formatDateSafe(ticket.created_at)}
-                                            </span>
-                                        </div>
-                                        <div className='text-muted-foreground flex items-center justify-between text-[10px]'>
-                                            <span>{t('admin.tickets.sidebar.meta.updated')}</span>
-                                            <span className='text-foreground font-mono font-bold'>
-                                                {formatDateSafe(ticket.updated_at, formatDateSafe(ticket.created_at))}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    {[
-                                        {
-                                            label: t('admin.tickets.sidebar.labels.id'),
-                                            value: userDetails.id ? `#${userDetails.id}` : null,
-                                            icon: Info,
-                                        },
-                                        {
-                                            label: t('admin.tickets.sidebar.labels.uuid'),
-                                            value: userDetails.uuid,
-                                            icon: Info,
-                                            mono: true,
-                                        },
-                                        {
-                                            label: t('admin.tickets.sidebar.labels.ip'),
-                                            value: userDetails.last_ip || 'N/A',
-                                            icon: Server,
-                                            mono: true,
-                                        },
-                                        {
-                                            label: t('admin.tickets.sidebar.labels.registered'),
-                                            value: formatDateInTz(userDetails.first_seen, dateOpts),
-                                            icon: Clock,
-                                        },
-                                    ]
-                                        .filter((item) => item.value)
-                                        .map((item, i) => (
-                                            <div
-                                                key={i}
-                                                className='hover:bg-accent/50 flex items-center justify-between rounded-lg p-2 transition-colors'
-                                            >
-                                                <div className='flex items-center gap-2'>
-                                                    <div className='bg-primary/5 text-primary flex h-6 w-6 items-center justify-center rounded-md'>
-                                                        <item.icon className='h-3 w-3' />
-                                                    </div>
-                                                    <span className='text-muted-foreground text-[10px] font-bold tracking-tight uppercase'>
-                                                        {item.label}
-                                                    </span>
-                                                </div>
-                                                <span
-                                                    className={cn(
-                                                        'max-w-[100px] truncate text-xs font-bold',
-                                                        item.mono && 'font-mono text-[10px]',
-                                                    )}
-                                                >
-                                                    {item.value}
-                                                </span>
-                                            </div>
-                                        ))}
-                                </div>
-                                <Link href={`/admin/users/${userDetails.uuid}/edit`}>
-                                    <Button
-                                        variant='outline'
-                                        size='sm'
-                                        className='h-9 w-full rounded-xl text-xs font-semibold'
-                                    >
-                                        <Eye className='mr-2 h-3 w-3' />
-                                        {t('admin.tickets.sidebar.labels.profile')}
-                                    </Button>
-                                </Link>
-                            </TabsContent>
-
-                            <TabsContent value='servers' className='pt-3'>
-                                <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
-                                    {userServers.length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
-                                            {t('admin.tickets.sidebar.empty.servers')}
-                                        </p>
-                                    ) : (
-                                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                        userServers.map((s: any) => (
-                                            <Link
-                                                key={s.uuid}
-                                                href={`/server/${s.uuid_short || s.uuidShort || s.identifier || s.uuid}`}
-                                            >
-                                                <div className='bg-background/50 border-border/5 hover:bg-accent/50 rounded-lg border p-2 transition-colors'>
-                                                    <div className='flex items-center justify-between'>
-                                                        <span className='truncate pr-2 text-xs font-bold'>
-                                                            {s.name}
-                                                        </span>
-                                                        <Badge variant='outline' className='h-4 px-1 text-[9px]'>
-                                                            {s.status}
-                                                        </Badge>
-                                                    </div>
-                                                </div>
-                                            </Link>
-                                        ))
-                                    )}
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value='tickets' className='pt-3'>
-                                <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
-                                    {userTickets.filter((t) => t.uuid !== ticket.uuid).length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
-                                            {t('admin.tickets.sidebar.empty.tickets')}
-                                        </p>
-                                    ) : (
-                                        userTickets
-                                            .filter((t) => t.uuid !== ticket.uuid)
-                                            .map((ut) => (
-                                                <Link key={ut.uuid} href={`/admin/tickets/${ut.uuid}`}>
-                                                    <div className='bg-background/50 border-border/5 hover:bg-accent/50 rounded-lg border p-2 transition-colors'>
-                                                        <div className='flex items-center justify-between gap-2'>
-                                                            <span className='truncate text-xs font-bold'>
-                                                                {ut.title}
-                                                            </span>
-                                                            <Badge variant='outline' className='h-4 px-1 text-[9px]'>
-                                                                {ut.status?.name}
-                                                            </Badge>
-                                                        </div>
-                                                    </div>
-                                                </Link>
-                                            ))
-                                    )}
-                                </div>
-                            </TabsContent>
-
-                            <TabsContent value='emails' className='pt-3'>
-                                <div className='scrollbar-hide max-h-50 space-y-2 overflow-y-auto'>
-                                    {!userDetails.mails || userDetails.mails.length === 0 ? (
-                                        <p className='text-muted-foreground py-4 text-center text-xs italic'>
-                                            {t('admin.tickets.sidebar.empty.emails')}
-                                        </p>
-                                    ) : (
-                                        userDetails.mails.map((email, idx: number) => (
-                                            <div
-                                                key={idx}
-                                                className='bg-background/50 border-border/5 hover:bg-accent/50 cursor-pointer rounded-lg border p-2'
-                                                onClick={() => onOpenMailPreview(email)}
-                                            >
-                                                <div className='flex items-center justify-between'>
-                                                    <span className='truncate text-xs font-bold'>{email.subject}</span>
-                                                    <Badge
-                                                        variant={email.status === 'sent' ? 'secondary' : 'destructive'}
-                                                        className='h-4 px-1 text-[9px] uppercase'
-                                                    >
-                                                        {email.status}
-                                                    </Badge>
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </TabsContent>
-                        </Tabs>
-                    </Card>
-
-                    <Card className='fp-surface space-y-3 border p-5'>
-                        <div className='border-border/5 flex items-center gap-2 border-b pb-2'>
-                            <Settings className='text-primary h-4 w-4' />
-                            <h4 className='text-foreground text-[10px] font-black tracking-widest uppercase'>
-                                {t('admin.tickets.sidebar.ticket_info')}
-                            </h4>
-                        </div>
-                        <div className='grid grid-cols-1 gap-2'>
-                            <Link href={`/admin/tickets?user_uuid=${userDetails.uuid}`}>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    className='h-8 w-full justify-start text-xs font-bold'
-                                >
-                                    <TicketIcon className='mr-2 h-3 w-3' />{' '}
-                                    {t('admin.tickets.sidebar.actions.view_all_tickets')}
-                                </Button>
-                            </Link>
-                            <Link href={`/admin/users/${userDetails.uuid}/edit`}>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    className='h-8 w-full justify-start text-xs font-bold'
-                                >
-                                    <User className='mr-2 h-3 w-3' /> {t('admin.tickets.sidebar.actions.view_user')}
-                                </Button>
-                            </Link>
-                        </div>
-                    </Card>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Panel>
                 </>
             ) : (
-                <Card className='text-muted-foreground border-border/10 bg-card/30 p-8 text-center'>
-                    <User className='mx-auto mb-3 h-10 w-10 opacity-20' />
+                <div className='fp-surface text-muted-foreground rounded-lg border p-6 text-center'>
+                    <User className='mx-auto mb-2 h-5 w-5' />
                     <p className='text-sm'>{t('admin.tickets.sidebar.user_info_unavailable')}</p>
-                </Card>
+                </div>
             )}
-
-            <Card className='fp-surface space-y-3 border p-4'>
-                <div className='border-border/5 flex items-center gap-2 border-b pb-2'>
-                    <Info className='text-primary h-3.5 w-3.5' />
-                    <h4 className='text-foreground text-[10px] font-black tracking-widest uppercase'>
-                        {t('admin.tickets.sidebar.ticket_info')}
-                    </h4>
-                </div>
-                <div className='space-y-3'>
-                    <div className='flex items-center justify-between'>
-                        <span className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.tickets.sidebar.meta.status')}
-                        </span>
-                        <div className='flex items-center gap-2'>
-                            <div
-                                className='h-2 w-2 animate-pulse rounded-full'
-                                style={{ backgroundColor: ticket.status?.color }}
-                            />
-                            <span className='text-xs font-bold' style={{ color: ticket.status?.color }}>
-                                {ticket.status?.name}
-                            </span>
-                        </div>
-                    </div>
-                    <div className='flex items-center justify-between'>
-                        <span className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.tickets.sidebar.meta.priority')}
-                        </span>
-                        <div className='flex items-center gap-2'>
-                            <div
-                                className='h-2 w-2 rotate-45 rounded-full'
-                                style={{ backgroundColor: ticket.priority?.color }}
-                            />
-                            <span className='text-xs font-bold' style={{ color: ticket.priority?.color }}>
-                                {ticket.priority?.name}
-                            </span>
-                        </div>
-                    </div>
-                    <div className='flex items-center justify-between'>
-                        <span className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.tickets.sidebar.meta.category')}
-                        </span>
-                        <span className='text-xs font-bold'>{ticket.category?.name}</span>
-                    </div>
-                    <div className='flex items-center justify-between'>
-                        <span className='text-muted-foreground text-xs font-medium'>
-                            {t('admin.tickets.sidebar.meta.created')}
-                        </span>
-                        <span className='text-xs font-bold'>{formatDateInTz(ticket.created_at, dateOpts)}</span>
-                    </div>
-                </div>
-            </Card>
 
             {WidgetRenderer && widgets && <WidgetRenderer widgets={widgets} />}
         </div>

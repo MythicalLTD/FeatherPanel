@@ -335,6 +335,57 @@ class SpellVersionService
     }
 
     /**
+     * Apply egg file content from another source (for example a custom Git repository) to an
+     * existing spell the same way an update does: variables are merged, server values kept and
+     * a revision recorded.
+     *
+     * @param array{removed_variables?: string, notify_servers?: bool} $options
+     *
+     * @return array<string, mixed>
+     */
+    public static function applyContent(array $spell, string $content, string $source, string $changelog, array $options = [], ?string $userUuid = null): array
+    {
+        $spellId = (int) $spell['id'];
+        if ((int) ($spell['update_pinned'] ?? 0) === 1) {
+            throw new SpellVersionException('This spell is pinned to its current version. Unpin it to update.', 'SPELL_PINNED', 409);
+        }
+        $upstream = self::snapshotFromContent($content, (int) ($spell['realm_id'] ?? 0));
+
+        $versionLock = self::lockSpell($spellId);
+        self::ensureBaseline($spellId, $userUuid);
+        $current = self::currentSnapshot($spellId) ?? ['spell' => [], 'variables' => []];
+        $target = self::targetSnapshot($current, $upstream);
+        $diff = SpellSnapshot::diff($current, $target, true);
+
+        $pdo = Database::getPdoConnection();
+        $pdo->beginTransaction();
+        try {
+            $result = self::applySnapshot($spell, $target, SpellSnapshot::UPDATE_FIELDS, $options);
+            $revision = self::record(
+                $spellId,
+                $source,
+                $changelog . ': ' . SpellSnapshot::summarize($diff),
+                self::versionFromContent($content),
+                $userUuid,
+                ['source' => $source, 'content_hash' => hash('sha256', $content)] + $result['metadata'],
+                true,
+                true
+            );
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            self::rollbackTransaction($pdo);
+            throw $e;
+        }
+        unset($versionLock);
+
+        if (!empty($options['notify_servers'])) {
+            self::notifyServers($spellId, $revision, SpellSnapshot::summarize($diff));
+        }
+
+        return ['revision' => $revision, 'diff' => $diff] + $result;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function previewRollback(array $spell, int $revisionNumber): array

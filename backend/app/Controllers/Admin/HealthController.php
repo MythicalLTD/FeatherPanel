@@ -22,6 +22,7 @@ use App\Chat\Database;
 use App\FastChat\Redis;
 use App\Helpers\ApiResponse;
 use App\Helpers\NodeStatusHelper;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,7 +43,7 @@ class HealthController
         $checks = [
             'database' => $this->check(fn () => $this->database()),
             'redis' => $this->check(fn () => $this->redis()),
-            'nodes' => $this->check(fn () => $this->nodes()),
+            'nodes' => $this->check(fn () => $this->nodes($request)),
             'crons' => $this->check(fn () => $this->crons()),
             'queue' => $this->check(fn () => $this->queue()),
             'disk' => $this->check(fn () => $this->disk()),
@@ -116,9 +117,17 @@ class HealthController
         ];
     }
 
-    private function nodes(): array
+    private function nodes(Request $request): array
     {
         $nodes = Node::getAllNodes();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $nodes = array_values(array_filter(
+                $nodes,
+                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
         $probes = NodeStatusHelper::probeNodesUtilization($nodes);
         $list = [];
         $down = 0;

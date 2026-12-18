@@ -51,26 +51,6 @@ export function analyticsPage(pathname: string): string {
     return routes.find((route) => route.pattern.test(path))?.template || '/other';
 }
 
-/** Apply to every tracker payload, including automatic page views and custom events. */
-export function sanitizeAnalyticsPayload(payload: Record<string, unknown>, origin: string): Record<string, unknown> {
-    let page = '/other';
-    try {
-        page = analyticsPage(new URL(String(payload.url || '/'), origin).pathname);
-    } catch {
-        /* Ignore malformed URLs. */
-    }
-    let referrer = '';
-    if (typeof payload.referrer === 'string' && payload.referrer) {
-        try {
-            const url = new URL(payload.referrer, origin);
-            referrer = url.origin === origin ? analyticsPage(url.pathname) : url.origin;
-        } catch {
-            /* Ignore malformed referrers. */
-        }
-    }
-    return { ...payload, url: page, title: `Panel ${page}`, referrer };
-}
-
 const resources = new Set([
     'servers',
     'webspaces',
@@ -112,6 +92,7 @@ const resources = new Set([
     'blocked-email-domains',
     'translations',
     'oidc-providers',
+    'oauth-role-mappings',
     'ldap-providers',
     'passkeys',
     'cache',
@@ -366,20 +347,6 @@ export function analyticsListChanges(keys: string[]): string[] {
         else if (!/^page$/i.test(key)) result.add('filter');
     }
     return [...result];
-}
-
-/** Web Vitals values are grouped using their standard good/poor thresholds. */
-export function analyticsVital(name: string, value: number): { metric: string; rating: string } | null {
-    const thresholds: Record<string, [number, number]> = {
-        CLS: [0.1, 0.25],
-        FCP: [1800, 3000],
-        INP: [200, 500],
-        LCP: [2500, 4000],
-        TTFB: [800, 1800],
-    };
-    const bounds = thresholds[name];
-    if (!bounds || !Number.isFinite(value) || value < 0) return null;
-    return { metric: name, rating: value <= bounds[0] ? 'good' : value <= bounds[1] ? 'needs-improvement' : 'poor' };
 }
 
 export function analyticsCategory(value: string): string {

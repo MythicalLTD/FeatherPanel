@@ -1,20 +1,43 @@
-name: Docker Build & Publish (OCI Release)
+name: Docker Build & Publish (OCI)
 
-# Stable images: version tag + latest. Matches backend docker-release semantics.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [develop]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag to build (e.g., v1.0.3). Required for manual runs."
-        required: true
+        description: "Stable version tag (leave empty to publish dev from the selected ref)"
+        required: false
         type: string
 
+concurrency:
+  group: docker-oci-${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'dev' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.version.outputs.image }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Choose image and channel
+        id: version
+        env:
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "image=ghcr.io/${OWNER,,}/featherpanel-oci" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/tags/* && -z "$VERSION" ]]; then
+            echo "tag=dev" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${VERSION:-$GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
   build-oci:
-    name: Build & Push OCI Image (Release) - ${{ matrix.platform }}
+    name: Build & Test OCI Image (${{ matrix.platform }})
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -25,52 +48,57 @@ jobs:
         include:
           - platform: linux/amd64
             runner: ubuntu-latest
-            cache-key: amd64
+            arch: amd64
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
-            cache-key: arm64
-
+            arch: arm64
+          - platform: linux/386
+            runner: ubuntu-latest
+            arch: "386"
+          - platform: linux/arm/v7
+            runner: ubuntu-latest
+            arch: arm-v7
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      IMAGE: ${{ needs.prepare.outputs.image }}
+      PLATFORM_TAG: ${{ needs.prepare.outputs.tag }}-linux-${{ matrix.arch }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version || github.ref }}
+          ref: ${{ inputs.version || github.sha }}
 
-      - name: Set lowercase repository owner
-        id: repo-owner
-        run: |
-          REPO_OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "owner=$REPO_OWNER_LOWER" >> $GITHUB_OUTPUT
+      # The hosted runner's Docker 29.4.2 blocks networking in native i386 containers.
+      - name: Set up Docker Engine for 32-bit x86
+        if: matrix.arch == '386'
+        uses: docker/setup-docker-action@v4
+        with:
+          version: v29.10.0
+          set-host: true
 
-      - name: Set version tag
-        id: version
+      - name: Check native x86 support
+        if: matrix.arch == '386'
+        id: x86
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "tag=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          else
-            echo "tag=latest" >> $GITHUB_OUTPUT
+          if docker run --rm --platform linux/386 debian:trixie-slim /bin/true; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Set up QEMU
+        if: matrix.arch == 'arm-v7' || (matrix.arch == '386' && steps.x86.outputs.native != 'true')
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: ${{ matrix.arch == '386' && '386' || 'arm' }}
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set platform tag
-        id: platform-tag
-        run: |
-          PLATFORM_TAG=$(echo "${{ matrix.platform }}" | sed 's/\//-/g')
-          echo "tag=$PLATFORM_TAG" >> $GITHUB_OUTPUT
-
-      - name: Build & Push OCI Image
-        uses: docker/build-push-action@v5
+      - name: Build and push platform image
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: ./deploy/oci/Dockerfile
@@ -78,67 +106,73 @@ jobs:
           push: true
           pull: true
           cache-from: |
-            type=registry,ref=ghcr.io/${{ steps.repo-owner.outputs.owner }}/featherpanel-oci:buildcache-${{ matrix.cache-key }}
-            type=gha
+            type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+            type=gha,scope=oci-${{ matrix.arch }}
           cache-to: |
-            type=registry,ref=ghcr.io/${{ steps.repo-owner.outputs.owner }}/featherpanel-oci:buildcache-${{ matrix.cache-key }},mode=max
-            type=gha,mode=max
-          tags: |
-            ghcr.io/${{ steps.repo-owner.outputs.owner }}/featherpanel-oci:${{ steps.version.outputs.tag }}-${{ steps.platform-tag.outputs.tag }}
+            type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }},mode=max
+            type=gha,mode=max,scope=oci-${{ matrix.arch }}
+          tags: ${{ env.IMAGE }}:${{ env.PLATFORM_TAG }}
+
+      - name: Smoke-test the panel, MCP, and async runner
+        run: |
+          container="$(docker run -d --platform "$PLATFORM" -p 127.0.0.1::80 "$IMAGE:$PLATFORM_TAG")"
+          trap 'if [[ $? != 0 ]]; then docker logs "$container"; fi; docker rm -fv "$container" >/dev/null' EXIT
+          address="$(docker port "$container" 80/tcp)"
+          ready=false
+          for _ in {1..90}; do
+            if curl --max-time 5 -fsS "http://$address/api/system/health" 2>/dev/null; then
+              ready=true
+              break
+            fi
+            if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]]; then
+              echo "OCI container exited before the backend became healthy." >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          if [[ "$ready" != true ]]; then
+            echo "OCI backend did not become healthy." >&2
+            exit 1
+          fi
+          curl --retry 20 --retry-delay 5 --retry-all-errors --max-time 15 --max-redirs 5 -fsSL "http://$address/" -o /dev/null
+          base_url="http://$address"
+          curl --retry 20 --retry-delay 5 --retry-all-errors --max-time 15 -fsS "$base_url/mcp/health" \
+            | jq -e '.ok and .service == "featherpanel-mcp"'
+          curl --max-time 15 -fsS "$base_url/.well-known/oauth-protected-resource" \
+            | jq -e --arg resource "$base_url/mcp" '.resource == $resource'
+          for _ in {1..60}; do
+            if docker exec "$container" supervisorctl -c /etc/supervisor/conf.d/supervisord.conf status async-runner \
+              | grep -E '^async-runner[[:space:]]+RUNNING[[:space:]]'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
 
   manifest-oci:
-    name: Create Multi-Arch Manifest - OCI (Release)
+    name: Publish multi-arch OCI manifest
     runs-on: ubuntu-latest
-    needs: build-oci
+    needs: [prepare, build-oci]
     permissions:
       contents: read
       packages: write
+    env:
+      IMAGE: ${{ needs.prepare.outputs.image }}
+      TAG: ${{ needs.prepare.outputs.tag }}
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.version || github.ref }}
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Set lowercase repository owner
-        id: repo-owner
-        run: |
-          REPO_OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "owner=$REPO_OWNER_LOWER" >> $GITHUB_OUTPUT
-
-      - name: Set version tag
-        id: version
-        run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "tag=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          else
-            echo "tag=latest" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Wait for platform-specific images
+      - name: Publish channel tag
         run: |
-          echo "Waiting for platform-specific images to be available..."
-          sleep 10
-
-      - name: Create and push manifest (version + latest)
-        run: |
-          OWNER="${{ steps.repo-owner.outputs.owner }}"
-          TAG="${{ steps.version.outputs.tag }}"
-          docker buildx imagetools create --tag "ghcr.io/${OWNER}/featherpanel-oci:${TAG}" \
-            "ghcr.io/${OWNER}/featherpanel-oci:${TAG}-linux-amd64" \
-            "ghcr.io/${OWNER}/featherpanel-oci:${TAG}-linux-arm64"
-          docker buildx imagetools create --tag "ghcr.io/${OWNER}/featherpanel-oci:latest" \
-            "ghcr.io/${OWNER}/featherpanel-oci:${TAG}-linux-amd64" \
-            "ghcr.io/${OWNER}/featherpanel-oci:${TAG}-linux-arm64"
+          source="$IMAGE:$TAG"
+          tags=(--tag "$source")
+          if [[ "$TAG" != dev && "$TAG" != latest ]]; then tags+=(--tag "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" \
+            "$source-linux-amd64" "$source-linux-arm64" "$source-linux-386" "$source-linux-arm-v7"

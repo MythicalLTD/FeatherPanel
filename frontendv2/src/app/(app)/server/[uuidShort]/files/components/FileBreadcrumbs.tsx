@@ -14,7 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { Button } from '@/components/featherui/Button';
-import { Check, ChevronRight, Copy, Folder, Home, Search, Settings2, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Folder, Home, ListFilter, Pin, PinOff, Search, X } from 'lucide-react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { toast } from 'sonner';
 import { Input } from '@/components/featherui/Input';
@@ -33,6 +33,11 @@ interface FileBreadcrumbsProps {
     activeFiltersCount?: number;
     /** Lists sibling folders behind each separator when set. */
     listFolders?: (path: string) => Promise<string[]>;
+    /** Whether the current folder is pinned to quick access; with onTogglePin a pin button shows. */
+    pinned?: boolean;
+    onTogglePin?: () => void;
+    /** Folder actions shown after the search field (refresh, new, upload, more). */
+    trailing?: React.ReactNode;
 }
 
 const DRAG_MIME = 'application/x-featherpanel-files';
@@ -137,7 +142,7 @@ function SiblingFolders({
             <MenuItems
                 transition
                 anchor='bottom start'
-                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border p-1 shadow-xl focus:outline-none'
+                className='fp-menu-surface fp-menu-anim z-50 mt-1 max-h-72 w-56 overflow-y-auto rounded-lg border p-1 shadow-sm focus:outline-none'
             >
                 {folders === null ? (
                     <div className='text-muted-foreground px-3 py-2 text-xs'>{t('common.loading')}</div>
@@ -174,6 +179,9 @@ export function FileBreadcrumbs({
     onToggleFilters,
     activeFiltersCount = 0,
     listFolders,
+    pinned = false,
+    onTogglePin,
+    trailing,
 }: FileBreadcrumbsProps) {
     const { t } = useTranslation();
     const segments = (currentDirectory || '').split('/').filter(Boolean);
@@ -193,78 +201,96 @@ export function FileBreadcrumbs({
     const [copied, setCopied] = useState(false);
 
     return (
-        <div className='flex flex-col gap-2 p-1 md:flex-row md:items-center'>
-            <div ref={crumbsRef} className='no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'>
-                <CrumbButton
-                    path='/'
-                    isCurrent={normalizedCurrent === '/'}
-                    onDropFilesToPath={onDropFilesToPath}
-                    className={cn(
-                        'h-8 shrink-0 gap-1.5 px-2 transition-colors',
-                        normalizedCurrent === '/'
-                            ? 'bg-primary/10 text-primary ring-primary/20 font-semibold ring-1'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
-                    onClick={() => onNavigate('/')}
-                    title={t('files.breadcrumbs.home')}
-                >
-                    <Home className='h-4 w-4 shrink-0' />
-                    {normalizedCurrent === '/' ? <span>{t('files.breadcrumbs.home')}</span> : null}
-                </CrumbButton>
+        <div className='flex flex-col gap-1.5 md:flex-row md:items-center md:gap-2'>
+            <div className='flex min-w-0 flex-1 items-center gap-1'>
+                <div ref={crumbsRef} className='no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'>
+                    <CrumbButton
+                        path='/'
+                        isCurrent={normalizedCurrent === '/'}
+                        onDropFilesToPath={onDropFilesToPath}
+                        className={cn(
+                            'h-8 shrink-0 gap-1.5 px-2 transition-colors',
+                            normalizedCurrent === '/'
+                                ? 'text-foreground font-medium'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                        onClick={() => onNavigate('/')}
+                        title={t('files.breadcrumbs.home')}
+                    >
+                        <Home className='h-4 w-4 shrink-0' />
+                        {normalizedCurrent === '/' ? <span>{t('files.breadcrumbs.home')}</span> : null}
+                    </CrumbButton>
 
-                {segments.map((segment, index) => {
-                    const path = getPath(index);
-                    const isCurrent = index === segments.length - 1;
-                    return (
-                        <div key={index} className='flex shrink-0 items-center gap-1'>
-                            {listFolders ? (
-                                <SiblingFolders
-                                    parent={index === 0 ? '/' : getPath(index - 1)}
-                                    current={segment}
-                                    listFolders={listFolders}
-                                    onNavigate={onNavigate}
-                                />
-                            ) : (
-                                <ChevronRight className='text-muted-foreground/40 h-4 w-4' />
-                            )}
-                            <CrumbButton
-                                path={path}
-                                isCurrent={isCurrent}
-                                onDropFilesToPath={onDropFilesToPath}
-                                className={cn(
-                                    'h-8 px-2 whitespace-nowrap transition-colors',
-                                    isCurrent
-                                        ? 'bg-primary/10 text-primary ring-primary/20 cursor-default font-semibold ring-1'
-                                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                    {segments.map((segment, index) => {
+                        const path = getPath(index);
+                        const isCurrent = index === segments.length - 1;
+                        return (
+                            <div key={index} className='flex shrink-0 items-center gap-1'>
+                                {listFolders ? (
+                                    <SiblingFolders
+                                        parent={index === 0 ? '/' : getPath(index - 1)}
+                                        current={segment}
+                                        listFolders={listFolders}
+                                        onNavigate={onNavigate}
+                                    />
+                                ) : (
+                                    <ChevronRight className='text-muted-foreground/40 h-4 w-4' />
                                 )}
-                                onClick={() => onNavigate(path)}
-                            >
-                                {segment}
-                            </CrumbButton>
-                        </div>
-                    );
-                })}
+                                <CrumbButton
+                                    path={path}
+                                    isCurrent={isCurrent}
+                                    onDropFilesToPath={onDropFilesToPath}
+                                    className={cn(
+                                        'h-8 px-2 whitespace-nowrap transition-colors',
+                                        isCurrent
+                                            ? 'text-foreground cursor-default font-medium hover:bg-transparent'
+                                            : 'text-muted-foreground hover:text-foreground hover:bg-muted/50',
+                                    )}
+                                    onClick={() => onNavigate(path)}
+                                >
+                                    {segment}
+                                </CrumbButton>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {onTogglePin && (
+                    <Button
+                        variant='ghost'
+                        size='sm'
+                        className={cn(
+                            'h-8 w-8 shrink-0 px-0',
+                            pinned ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                        title={pinned ? t('files.quick.unpin') : t('files.quick.pin')}
+                        aria-label={pinned ? t('files.quick.unpin') : t('files.quick.pin')}
+                        aria-pressed={pinned}
+                        onClick={onTogglePin}
+                    >
+                        {pinned ? <PinOff className='h-4 w-4' /> : <Pin className='h-4 w-4' />}
+                    </Button>
+                )}
+                <Button
+                    variant='ghost'
+                    size='sm'
+                    className='text-muted-foreground hover:text-foreground hidden h-8 w-8 shrink-0 px-0 md:inline-flex'
+                    title={t('files.breadcrumbs.copy_path')}
+                    aria-label={t('files.breadcrumbs.copy_path')}
+                    onClick={() => {
+                        void navigator.clipboard?.writeText(normalizedCurrent).then(() => {
+                            setCopied(true);
+                            toast.success(t('files.breadcrumbs.path_copied'));
+                            setTimeout(() => setCopied(false), 1500);
+                        });
+                    }}
+                >
+                    {copied ? <Check className='h-4 w-4 text-emerald-500' /> : <Copy className='h-4 w-4' />}
+                </Button>
             </div>
 
-            <Button
-                variant='ghost'
-                size='sm'
-                className='hidden h-8 shrink-0 rounded-lg px-2 md:inline-flex'
-                title={t('files.breadcrumbs.copy_path')}
-                aria-label={t('files.breadcrumbs.copy_path')}
-                onClick={() => {
-                    void navigator.clipboard?.writeText(normalizedCurrent).then(() => {
-                        setCopied(true);
-                        toast.success(t('files.breadcrumbs.path_copied'));
-                        setTimeout(() => setCopied(false), 1500);
-                    });
-                }}
-            >
-                {copied ? <Check className='h-4 w-4 text-emerald-500' /> : <Copy className='h-4 w-4' />}
-            </Button>
-
-            <div className='flex w-full shrink-0 items-center gap-2 md:w-auto'>
-                <div className='group relative min-w-0 flex-1 md:w-64 md:flex-none'>
+            <div className='flex w-full shrink-0 items-center gap-1 md:w-auto'>
+                <div className='group relative min-w-0 flex-1 md:w-52 md:flex-none xl:w-64'>
                     <div className='pointer-events-none absolute inset-y-0 left-3 flex items-center'>
                         <Search className='text-muted-foreground group-focus-within:text-primary h-4 w-4 transition-colors' />
                     </div>
@@ -273,7 +299,7 @@ export function FileBreadcrumbs({
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder={t('files.breadcrumbs.search_placeholder')}
-                        className='focus:border-primary/50 focus:ring-primary/10 border-border/60 bg-background/60 h-10 rounded-2xl pr-10 pl-10 text-sm font-medium transition-all focus:ring-4'
+                        className='focus:ring-primary/15 border-border h-8 bg-transparent pr-8 pl-9 text-sm transition-colors focus:ring-2'
                     />
                     {searchQuery && (
                         <button
@@ -288,17 +314,28 @@ export function FileBreadcrumbs({
                     <Button
                         variant='ghost'
                         size='sm'
-                        className='h-10 shrink-0 rounded-xl px-3'
+                        className={cn(
+                            'h-8 shrink-0',
+                            activeFiltersCount > 0 ? 'px-2' : 'w-8 px-0',
+                            activeFiltersCount > 0 ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+                        )}
                         onClick={onToggleFilters}
                         title={t('files.search.advanced.show_filters')}
+                        aria-label={t('files.search.advanced.show_filters')}
                     >
-                        <Settings2 className='h-4 w-4' />
+                        <ListFilter className='h-4 w-4' />
                         {activeFiltersCount > 0 && (
-                            <span className='bg-primary/20 text-primary ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold'>
+                            <span className='bg-foreground/10 ml-1.5 rounded-full px-1.5 text-xs font-medium'>
                                 {activeFiltersCount}
                             </span>
                         )}
                     </Button>
+                )}
+                {trailing && (
+                    <>
+                        <div className='bg-border mx-1 hidden h-5 w-px shrink-0 md:block' aria-hidden />
+                        {trailing}
+                    </>
                 )}
             </div>
         </div>

@@ -68,7 +68,7 @@ function SmallButton({
                 tone === 'primary'
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                     : tone === 'danger'
-                      ? 'text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500'
+                      ? 'text-muted-foreground hover:bg-red-500/10 hover:text-red-500'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
         >
@@ -184,7 +184,7 @@ export function NotesWidget({ value, onChange }: { value: string; onChange: (val
     };
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <NotebookPen className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -213,7 +213,7 @@ export function NotesWidget({ value, onChange }: { value: string; onChange: (val
                             className='border-border bg-background/60 focus:border-primary/60 focus:ring-primary/20 w-full resize-y rounded-lg border px-3 py-2 font-mono text-sm outline-none focus:ring-2'
                         />
                         <div className='flex items-center justify-between gap-2'>
-                            <span className='text-muted-foreground text-[11px] tabular-nums'>
+                            <span className='text-muted-foreground text-xs tabular-nums'>
                                 {t('dashboard.widgets.notes.counter', {
                                     used: String(draft.length),
                                     max: String(NOTES_MAX_LENGTH),
@@ -273,7 +273,7 @@ export function QuickLinksWidget({
     };
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Link2 className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -318,7 +318,7 @@ export function QuickLinksWidget({
                                         <a
                                             href={link.url}
                                             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                            className='border-border bg-background/40 hover:border-primary/40 hover:text-primary inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors'
+                                            className='fp-surface-inset hover:border-primary/40 hover:text-primary inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors'
                                             title={link.url}
                                         >
                                             <span className='truncate'>{link.label}</span>
@@ -362,7 +362,7 @@ export function QuickLinksWidget({
                             />
                         </div>
                         <div className='flex items-center justify-between gap-2'>
-                            <span className='text-xs text-rose-500' role={error ? 'alert' : undefined}>
+                            <span className='text-xs text-red-500' role={error ? 'alert' : undefined}>
                                 {error}
                             </span>
                             <SmallButton type='submit' tone='primary'>
@@ -383,7 +383,7 @@ export function ClockWidget() {
     const now = useNow(1000);
     return (
         <DashboardPanel title={t('dashboard.widgets.names.clock')} icon={Clock3}>
-            <p className='text-3xl font-semibold tracking-tight tabular-nums'>
+            <p className='text-2xl font-semibold tracking-tight tabular-nums'>
                 {now ? formatClock(now, locale, timeZone, true) : '\u00a0'}
             </p>
             <p className='text-muted-foreground mt-1 text-sm'>
@@ -461,7 +461,7 @@ const METRIC_LABEL_KEYS: Record<HeatmapMetric, string> = {
 
 function heatTone(percent: number | null): string {
     if (percent === null) return 'bg-muted/50 text-muted-foreground';
-    if (percent >= 90) return 'bg-rose-500/80 text-white';
+    if (percent >= 90) return 'bg-red-500/80 text-white';
     if (percent >= 70) return 'bg-amber-500/80 text-black';
     if (percent >= 40) return 'bg-emerald-500/70 text-black';
     if (percent >= 10) return 'bg-emerald-500/35 text-foreground';
@@ -474,7 +474,7 @@ export function HeatmapWidget({ cells, loading }: { cells: HeatmapCell[]; loadin
     const [metric, setMetric] = useState<HeatmapMetric>('cpu');
     if (loading && cells.length === 0) return <WidgetSkeleton rows={2} />;
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Flame className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -520,7 +520,7 @@ export function HeatmapWidget({ cells, loading }: { cells: HeatmapCell[]; loadin
                                             href={`/server/${cell.uuidShort}`}
                                             title={`${cell.name}: ${label}`}
                                             className={cn(
-                                                'flex aspect-square min-w-0 flex-col justify-between rounded-lg p-1.5 text-[10px] leading-tight transition-transform hover:scale-[1.04]',
+                                                'flex aspect-square min-w-0 flex-col justify-between rounded-lg p-1.5 text-[11px] leading-tight transition-transform',
                                                 heatTone(value),
                                             )}
                                         >
@@ -539,7 +539,7 @@ export function HeatmapWidget({ cells, loading }: { cells: HeatmapCell[]; loadin
                                 );
                             })}
                         </ul>
-                        <p className='text-muted-foreground mt-3 flex items-center gap-2 text-[11px]'>
+                        <p className='text-muted-foreground mt-3 flex items-center gap-2 text-xs'>
                             <span>{t('dashboard.widgets.heatmap.legend_low')}</span>
                             <span className='flex gap-0.5' aria-hidden>
                                 {[5, 20, 50, 80, 95].map((p) => (

@@ -13,9 +13,12 @@ it under the terms of the GNU Affero General Public License as published
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-/** Canonical monospace stack for editors, terminals, and code surfaces. */
+/**
+ * Canonical monospace stack for editors, terminals, and code surfaces. "FP Mono" is JetBrains Mono
+ * with the slashed zero baked in (registered in globals.css), so 0 and O never look alike.
+ */
 export const APP_MONO_FONT_STACK =
-    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+    '"FP Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
 /**
  * Resolve monospace font for xterm / CodeMirror.

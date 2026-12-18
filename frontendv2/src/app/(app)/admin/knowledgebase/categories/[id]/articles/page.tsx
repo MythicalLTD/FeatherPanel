@@ -40,13 +40,15 @@ import {
     ArrowUp,
     ArrowDown,
     GripVertical,
+    Pin,
     Save,
     X,
 } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
-import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { PageCard } from '@/components/featherui/PageCard';
@@ -57,6 +59,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Category {
     id: number;
@@ -97,6 +100,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
     const [category, setCategory] = useState<Category | null>(null);
     const [articles, setArticles] = useState<Article[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-knowledgebase-category-articles');
@@ -165,6 +169,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                     category_id: id,
                 },
             });
+            setLoadError(null);
 
             if (data?.success) {
                 setArticles(data.data.articles || []);
@@ -181,7 +186,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 toast.error(t('admin.knowledgebase.articles.messages.fetch_failed'));
             }
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.knowledgebase.articles.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.knowledgebase.articles.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -450,12 +455,13 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
             <WidgetRenderer widgets={getWidgets('admin-knowledgebase-category-articles', 'after-header')} />
 
             {!isReorderMode && (
-                <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+                <div className='flex flex-col items-center gap-4 sm:flex-row'>
                     <div className='group relative w-full flex-1'>
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('admin.knowledgebase.articles.search_placeholder')}
-                            className='h-11 pl-10'
+                            aria-label={t('admin.knowledgebase.articles.search_placeholder')}
+                            className='pl-9'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -476,6 +482,8 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && articles.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchArticles()} />
             ) : articles.length === 0 ? (
                 <EmptyState
                     title={t('admin.knowledgebase.articles.no_results')}
@@ -491,7 +499,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 // Reorder Mode UI - Improved styling
                 <div className='space-y-6'>
                     {hasOrderChanges && (
-                        <div className='flex items-center gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 text-sm text-amber-600'>
+                        <div className='text-foreground fp-surface-inset flex items-center gap-2 rounded-lg border p-4 text-sm [&_svg]:text-amber-500'>
                             <AlertCircle className='h-4 w-4' />
                             {t('admin.knowledgebase.order.unsaved_changes')}
                         </div>
@@ -516,6 +524,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                     {/* Move Buttons */}
                                     <div className='flex flex-col gap-0.5'>
                                         <Button
+                                            aria-label={t('common.moveUp')}
                                             variant='ghost'
                                             size='icon'
                                             className='h-6 w-6'
@@ -525,6 +534,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                             <ArrowUp className='h-3 w-3' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.moveDown')}
                                             variant='ghost'
                                             size='icon'
                                             className='h-6 w-6'
@@ -536,7 +546,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                     </div>
 
                                     {/* Article Icon */}
-                                    <div className='bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl'>
+                                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                                         {article.icon ? (
                                             <Image
                                                 src={article.icon}
@@ -547,7 +557,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                                 unoptimized
                                             />
                                         ) : (
-                                            <FileText className='text-primary h-6 w-6' />
+                                            <FileText className='text-muted-foreground h-4 w-4' />
                                         )}
                                     </div>
 
@@ -556,20 +566,22 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                         <div className='truncate font-medium'>{article.title}</div>
                                         <div className='text-muted-foreground mt-1 flex items-center gap-2 text-xs'>
                                             {article.pinned === 'true' && (
-                                                <span className='text-primary inline-flex items-center gap-1'>
-                                                    <Save className='h-3 w-3' />
+                                                <span className='inline-flex items-center gap-1'>
+                                                    <Pin className='h-3 w-3' aria-hidden />
                                                     {t('admin.knowledgebase.articles.form.pinned')}
                                                 </span>
                                             )}
-                                            <span
-                                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-                                                    article.status === 'published'
-                                                        ? 'bg-green-500/10 text-green-600'
-                                                        : article.status === 'draft'
-                                                          ? 'bg-yellow-500/10 text-yellow-600'
-                                                          : 'bg-gray-500/10 text-gray-600'
-                                                }`}
-                                            >
+                                            <span className='inline-flex items-center gap-1.5'>
+                                                <span
+                                                    aria-hidden
+                                                    className={`h-1.5 w-1.5 rounded-full ${
+                                                        article.status === 'published'
+                                                            ? 'bg-emerald-500'
+                                                            : article.status === 'draft'
+                                                              ? 'bg-amber-500'
+                                                              : 'bg-muted-foreground/50'
+                                                    }`}
+                                                />
                                                 {t(`admin.knowledgebase.articles.status.${article.status}`)}
                                             </span>
                                         </div>
@@ -584,9 +596,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                 <ResourceTable>
                     {articles.map((article) => {
                         const IconComponent = ({ className }: { className?: string }) => (
-                            <div
-                                className={`bg-primary/10 flex items-center justify-center overflow-hidden rounded-xl ${className}`}
-                            >
+                            <div className={`flex items-center justify-center overflow-hidden rounded-lg ${className}`}>
                                 {article.icon ? (
                                     <Image
                                         src={article.icon}
@@ -597,40 +607,46 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                         unoptimized
                                     />
                                 ) : (
-                                    <FileText className='text-primary h-1/2 w-1/2' />
+                                    <FileText className='text-muted-foreground h-4 w-4' />
                                 )}
                             </div>
                         );
 
-                        const badges: ResourceBadge[] = [
-                            {
-                                label: t(`admin.knowledgebase.articles.status.${article.status}`),
-                                className:
-                                    article.status === 'published'
-                                        ? 'bg-green-500/10 text-green-600 border-green-500/20'
-                                        : 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
-                            },
-                        ];
-
-                        if (article.pinned === 'true') {
-                            badges.push({
-                                label: t('admin.knowledgebase.articles.badges.pinned'),
-                                className: 'bg-primary/10 text-primary border-primary/20',
-                            });
-                        }
+                        const isPublished = article.status === 'published';
+                        const subtitle = (
+                            <span className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
+                                <span className='inline-flex items-center gap-1.5'>
+                                    <span
+                                        aria-hidden
+                                        className={`h-1.5 w-1.5 rounded-full ${isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                                    />
+                                    {t(`admin.knowledgebase.articles.status.${article.status}`)}
+                                </span>
+                                {article.pinned === 'true' && (
+                                    <span className='inline-flex items-center gap-1'>
+                                        <Pin className='h-3 w-3' aria-hidden />
+                                        {t('admin.knowledgebase.articles.badges.pinned')}
+                                    </span>
+                                )}
+                                <span className='text-muted-foreground/70 truncate font-mono text-xs'>
+                                    {article.slug}
+                                </span>
+                            </span>
+                        );
 
                         return (
                             <ResourceCard
                                 key={article.id}
                                 icon={IconComponent}
                                 title={article.title}
-                                subtitle={article.slug}
-                                badges={badges}
+                                subtitle={subtitle}
                                 actions={
-                                    <div className='flex items-center gap-2'>
+                                    <div className='flex items-center gap-0.5'>
                                         <Button
-                                            variant='outline'
-                                            size='sm'
+                                            aria-label={t('common.edit')}
+                                            title={t('common.edit')}
+                                            variant='ghost'
+                                            size='icon'
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 router.push(`/admin/knowledgebase/articles/${article.id}/edit`);
@@ -639,8 +655,10 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
-                                            variant='outline'
-                                            size='sm'
+                                            aria-label={t('common.view')}
+                                            title={t('common.view')}
+                                            variant='ghost'
+                                            size='icon'
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 setSelectedArticle(article);
@@ -650,8 +668,11 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                                             <Eye className='h-4 w-4' />
                                         </Button>
                                         <Button
-                                            variant='destructive'
-                                            size='sm'
+                                            aria-label={t('common.delete')}
+                                            title={t('common.delete')}
+                                            variant='ghost'
+                                            size='icon'
+                                            className='hover:bg-destructive/10 hover:text-destructive'
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 handleDelete(article);
@@ -671,6 +692,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
             {pagination.totalPages > 1 && !isReorderMode && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasPrev}
@@ -684,6 +706,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         </span>
                     </div>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasNext}
@@ -735,7 +758,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                         <div className='space-y-2'>
                             <Label htmlFor='create-icon'>{t('admin.knowledgebase.articles.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/10 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border'>
+                                <div className='bg-muted/40 border-border/50 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -782,7 +805,7 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
                             </Select>
                         </div>
 
-                        <div className='bg-muted/30 flex items-center gap-2 rounded-xl p-4'>
+                        <div className='bg-muted/30 flex items-center gap-2 rounded-lg p-4'>
                             <Checkbox
                                 id='create-pinned'
                                 checked={form.pinned}
@@ -817,47 +840,45 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
 
                     <div className='mt-8 flex-1 space-y-6'>
                         <div className='flex justify-center'>
-                            <div className='bg-primary/5 border-border/50 flex h-32 w-32 items-center justify-center overflow-hidden rounded-3xl border'>
+                            <div className='bg-muted/40 border-border/50 flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border'>
                                 {selectedArticle?.icon ? (
                                     <Image
                                         src={selectedArticle?.icon}
                                         alt={selectedArticle?.title}
-                                        width={128}
-                                        height={128}
+                                        width={80}
+                                        height={80}
                                         className='h-full w-full object-cover'
                                         unoptimized
                                     />
                                 ) : (
-                                    <FileText className='text-primary/40 h-1/2 w-1/2' />
+                                    <FileText className='text-muted-foreground h-7 w-7' />
                                 )}
                             </div>
                         </div>
 
                         <div className='grid grid-cols-2 gap-4'>
-                            <div className='bg-muted/50 rounded-2xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.knowledgebase.articles.form.status')}
                                 </p>
-                                <p className='text-sm font-bold'>
+                                <p className='text-sm font-semibold'>
                                     {selectedArticle?.status
                                         ? t(`admin.knowledgebase.articles.status.${selectedArticle.status}`)
                                         : '-'}
                                 </p>
                             </div>
-                            <div className='bg-muted/50 rounded-2xl p-4'>
-                                <p className='text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase'>
+                            <div className='bg-muted/50 rounded-lg p-4'>
+                                <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                     {t('admin.roles.labels.created')}
                                 </p>
                                 <p className='text-sm font-medium'>
-                                    {selectedArticle?.created_at
-                                        ? new Date(selectedArticle.created_at).toLocaleDateString()
-                                        : '-'}
+                                    {selectedArticle?.created_at ? formatApiDate(selectedArticle.created_at) : '-'}
                                 </p>
                             </div>
                         </div>
 
                         <div className='space-y-2'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('admin.knowledgebase.articles.form.pinned')}
                             </p>
                             <p className='text-sm font-medium'>

@@ -155,7 +155,7 @@ export default function OAuth2DeviceAuthorizePage() {
     if (denied) {
         return (
             <div className='flex min-h-[70vh] items-center justify-center p-6'>
-                <div className='fp-surface w-full max-w-xl space-y-4 rounded-xl border p-6'>
+                <div className='fp-surface w-full max-w-xl space-y-4 rounded-lg border p-6'>
                     <h1 className='text-foreground text-xl font-semibold'>
                         {t('account.apiKeys.oauth2.deviceDeniedTitle')}
                     </h1>
@@ -168,7 +168,7 @@ export default function OAuth2DeviceAuthorizePage() {
     if (claiming) {
         return (
             <div className='flex min-h-[50vh] items-center justify-center'>
-                <div className='fp-surface text-muted-foreground flex items-center gap-3 rounded-xl border px-6 py-5'>
+                <div className='fp-surface text-muted-foreground flex items-center gap-3 rounded-lg border px-6 py-5'>
                     <Loader2 className='text-primary h-5 w-5 animate-spin' />
                     <span>{t('account.apiKeys.oauth2.deviceClaimLoading')}</span>
                 </div>
@@ -179,13 +179,13 @@ export default function OAuth2DeviceAuthorizePage() {
     if (!payload) {
         return (
             <div className='mx-auto w-full max-w-2xl space-y-5'>
-                <div className='fp-surface rounded-xl border p-6 sm:p-8'>
+                <div className='fp-surface rounded-lg border p-6 sm:p-8'>
                     <div className='flex items-start gap-4'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border'>
-                            <KeyRound className='h-6 w-6' />
+                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                            <KeyRound className='h-4 w-4' />
                         </div>
                         <div className='min-w-0 flex-1'>
-                            <h1 className='text-foreground text-xl font-bold sm:text-2xl'>
+                            <h1 className='text-foreground text-xl font-semibold sm:text-2xl'>
                                 {t('account.apiKeys.oauth2.deviceEnterTitle')}
                             </h1>
                             <p className='text-muted-foreground mt-1 text-sm leading-6'>
@@ -195,7 +195,7 @@ export default function OAuth2DeviceAuthorizePage() {
                     </div>
                 </div>
 
-                <div className='fp-surface overflow-hidden rounded-xl border p-5 sm:p-6'>
+                <div className='fp-surface overflow-hidden rounded-lg border p-5 sm:p-6'>
                     <form
                         data-fp-save-shortcut
                         className='space-y-5'
@@ -210,7 +210,7 @@ export default function OAuth2DeviceAuthorizePage() {
                             value={userCode}
                             onChange={(e) => setUserCode(formatUserCodeInput(e.target.value))}
                             placeholder='ABCD-EFGH'
-                            className='font-mono text-base tracking-widest'
+                            className='font-mono tracking-wide'
                             autoComplete='one-time-code'
                             inputMode='text'
                             spellCheck={false}
@@ -253,7 +253,7 @@ export default function OAuth2DeviceAuthorizePage() {
                             text: (
                                 <>
                                     {t('account.apiKeys.oauth2.deviceUserCode')}:{' '}
-                                    <span className='text-foreground font-mono tracking-widest'>
+                                    <span className='text-foreground font-mono tracking-wide'>
                                         {payload.request.user_code || userCode}
                                     </span>
                                 </>

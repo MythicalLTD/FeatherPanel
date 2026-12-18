@@ -22,15 +22,14 @@ import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
-import { FileActionToolbar } from './components/FileActionToolbar';
+import { FileSelectionBar, FileToolbarActions } from './components/FileActionToolbar';
 import { FileBreadcrumbs } from './components/FileBreadcrumbs';
 import { FileList } from './components/FileList';
-import { FileListControls } from './components/FileListControls';
+import { FileViewOptions, nextSort } from './components/FileListControls';
 import { FileTransferDialog } from './components/FileTransferDialog';
 import { FileTransfersPanel } from './components/FileTransfersPanel';
 import { FileInfoSheet } from './components/FileInfoSheet';
 import { FileQuickAccess, FileQuickAccessPanel } from './components/FileQuickAccess';
-import { PanelRightOpen } from 'lucide-react';
 import { useFilesViewPrefs, useFilesQuickAccess, sortAndFilterFiles } from '@/lib/files-view-prefs';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import {
@@ -1424,44 +1423,73 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
     return (
         <div className='relative flex flex-col gap-6 pb-12'>
             <WidgetRenderer widgets={getWidgets('server-files', 'top-of-page')} />
-            <ServerPageHeader
-                title={t('files.title')}
-                description={t('files.manage_description', { directory: currentDirectory || '/' })}
-            />
+            <ServerPageHeader title={t('files.title')} />
             <WidgetRenderer widgets={getWidgets('server-files', 'after-header')} />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
-                    <FileBreadcrumbs
-                        currentDirectory={currentDirectory || '/'}
-                        onNavigate={navigate}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                        onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
-                        onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
-                        activeFiltersCount={activeAdvancedFiltersCount}
-                        listFolders={async (path) => {
-                            const res = await filesApi.getFiles(uuidShort, path);
-                            return res.contents
-                                .filter((f) => !f.isFile)
-                                .map((f) => f.name)
-                                .sort((a, b) => a.localeCompare(b));
-                        }}
-                    />
+                <div className='sticky top-0 z-20'>
+                    <div className='fp-surface rounded-lg border p-1.5'>
+                        <FileBreadcrumbs
+                            currentDirectory={currentDirectory || '/'}
+                            onNavigate={navigate}
+                            searchQuery={searchQuery}
+                            onSearchChange={setSearchQuery}
+                            onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
+                            onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
+                            activeFiltersCount={activeAdvancedFiltersCount}
+                            pinned={quickAccess.pins.includes(currentDirectory || '/')}
+                            onTogglePin={() => quickAccess.togglePin(currentDirectory || '/')}
+                            listFolders={async (path) => {
+                                const res = await filesApi.getFiles(uuidShort, path);
+                                return res.contents
+                                    .filter((f) => !f.isFile)
+                                    .map((f) => f.name)
+                                    .sort((a, b) => a.localeCompare(b));
+                            }}
+                            trailing={
+                                error ? undefined : (
+                                    <FileToolbarActions
+                                        loading={
+                                            loading ||
+                                            uploadQueue.some((u) => u.status === 'uploading' || u.status === 'pending')
+                                        }
+                                        onRefresh={refresh}
+                                        onCreateFile={() => setCreateFileOpen(true)}
+                                        onCreateFolder={() => setCreateFolderOpen(true)}
+                                        onUploadFiles={handleUploadFiles}
+                                        onUploadFolders={handleUploadFolders}
+                                        onPullFile={() => setPullFileOpen(true)}
+                                        onWipeAll={() => setWipeAllOpen(true)}
+                                        onIgnoredContent={() => setIgnoredOpen(true)}
+                                        onOpenInIDE={() => {
+                                            const idePath = `/server/${uuidShort}/files/ide?directory=${encodeURIComponent(
+                                                currentDirectory || '/',
+                                            )}`;
+                                            window.open(idePath, '_blank', 'noopener');
+                                        }}
+                                        onOpenInCalagopus={() => setCalagopusOpen(true)}
+                                        canCreate={canCreate}
+                                        canDelete={canDelete}
+                                        currentDirectory={currentDirectory || '/'}
+                                    />
+                                )
+                            }
+                        />
+                    </div>
                 </div>
                 <WidgetRenderer widgets={getWidgets('server-files', 'after-search-bar')} />
 
                 {error ? (
-                    <div className='border-destructive/30 bg-destructive/10 rounded-2xl border p-6'>
-                        <div className='mb-2 flex items-center gap-2'>
-                            <AlertCircle className='text-destructive h-5 w-5' />
+                    <div className='fp-surface rounded-lg border p-5'>
+                        <div className='mb-1.5 flex items-center gap-2'>
+                            <AlertCircle className='text-muted-foreground h-4 w-4' />
                             <h3 className='text-base font-semibold'>
                                 {t('files.messages.wings_connection_unavailable')}
                             </h3>
                         </div>
                         <p className='text-muted-foreground mb-4 text-sm'>{error}</p>
                         <div className='flex items-center gap-2'>
-                            <Button variant='default' onClick={refresh}>
+                            <Button variant='outline' size='sm' onClick={refresh}>
                                 {t('files.toolbar.refresh')}
                             </Button>
                             <span className='text-muted-foreground text-xs'>{t('files.messages.contact_support')}</span>
@@ -1469,85 +1497,22 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                     </div>
                 ) : (
                     <>
-                        <FileActionToolbar
-                            loading={
-                                loading || uploadQueue.some((u) => u.status === 'uploading' || u.status === 'pending')
-                            }
-                            selectedCount={selectedFiles.length}
-                            onRefresh={refresh}
-                            onCreateFile={() => setCreateFileOpen(true)}
-                            onCreateFolder={() => setCreateFolderOpen(true)}
-                            onUploadFiles={handleUploadFiles}
-                            onUploadFolders={handleUploadFolders}
-                            onDeleteSelected={() => {
-                                setActionFile(null);
-                                setDeleteOpen(true);
-                            }}
-                            onArchiveSelected={() => handleCompress(selectedFiles)}
-                            onDownloadSelected={canRead ? handleDownloadSelected : undefined}
-                            onTransferSelected={canRead && canArchive ? () => setTransferOpen(true) : undefined}
-                            onClearSelection={() => setSelectedFiles([])}
-                            onPullFile={() => setPullFileOpen(true)}
-                            onWipeAll={() => setWipeAllOpen(true)}
-                            onIgnoredContent={() => setIgnoredOpen(true)}
-                            onMoveSelected={() => {
-                                setActionFile(null);
-                                setMoveCopyAction('move');
-                                setMoveCopyOpen(true);
-                            }}
-                            onCopySelected={() => {
-                                setActionFile(null);
-                                setMoveCopyAction('copy');
-                                setMoveCopyOpen(true);
-                            }}
-                            onPermissionsSelected={() => {
-                                setActionFile(null);
-                                setPermissionsOpen(true);
-                            }}
-                            onOpenInIDE={() => {
-                                const idePath = `/server/${uuidShort}/files/ide?directory=${encodeURIComponent(
-                                    currentDirectory || '/',
-                                )}`;
-                                window.open(idePath, '_blank', 'noopener');
-                            }}
-                            onOpenInCalagopus={() => setCalagopusOpen(true)}
-                            canCreate={canCreate}
-                            canDelete={canDelete}
-                            currentDirectory={currentDirectory || '/'}
-                            secondary={
-                                <div className='flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end'>
-                                    <div className='lg:hidden'>
-                                        <FileQuickAccess
-                                            currentDirectory={currentDirectory || '/'}
-                                            pins={quickAccess.pins}
-                                            recent={quickAccess.recent}
-                                            onTogglePin={quickAccess.togglePin}
-                                            onClearRecent={quickAccess.clearRecent}
-                                            onNavigate={(path) => navigateAndCloseArchive(path)}
-                                        />
-                                    </div>
-                                    <div className='flex flex-wrap items-center justify-end gap-2'>
-                                        <FileListControls prefs={viewPrefs} onChange={updateViewPrefs} />
-                                        {!viewPrefs.sidePanel && (
-                                            <button
-                                                type='button'
-                                                onClick={() => updateViewPrefs({ sidePanel: true })}
-                                                className='fp-surface-inset text-muted-foreground hover:text-foreground hidden h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs lg:inline-flex'
-                                                title={t('files.quick.expand')}
-                                            >
-                                                <PanelRightOpen className='h-3.5 w-3.5' />
-                                                {t('files.quick.title')}
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            }
-                        />
+                        {(quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                            <div className='lg:hidden'>
+                                <FileQuickAccess
+                                    currentDirectory={currentDirectory || '/'}
+                                    pins={quickAccess.pins}
+                                    recent={quickAccess.recent}
+                                    onClearRecent={quickAccess.clearRecent}
+                                    onNavigate={(path) => navigateAndCloseArchive(path)}
+                                />
+                            </div>
+                        )}
 
                         {uploadQueue.length > 0 && (
-                            <div className='animate-in slide-in-from-top-4 mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
+                            <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
                                 <div className='flex items-center justify-between md:col-span-2 lg:col-span-3'>
-                                    <span className='text-primary/80 text-xs font-bold'>
+                                    <span className='text-primary/80 text-xs font-semibold'>
                                         {uploadQueue.length === 1
                                             ? t('files.toolbar.upload')
                                             : t('files.messages.uploading_files_progress', {
@@ -1585,14 +1550,14 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                         return (
                                             <div
                                                 key={batchKey}
-                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                                className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                             >
                                                 <div className='relative flex flex-col gap-3 text-left'>
                                                     <div className='flex items-center justify-between'>
                                                         <div className='flex min-w-0 items-center gap-2'>
                                                             <div className='bg-primary/20 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg'>
                                                                 {allDone && (
-                                                                    <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                                    <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                                                 )}
                                                                 {hasError && !allDone && (
                                                                     <AlertCircle className='text-destructive h-4 w-4' />
@@ -1624,7 +1589,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     </div>
                                                     {!allDone && !hasError && (
                                                         <div className='space-y-1.5'>
-                                                            <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                            <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                                 <span>
                                                                     {t('files.messages.uploading_folder_progress', {
                                                                         current: String(currentLabel),
@@ -1635,7 +1600,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                             </div>
                                                             <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                                 <div
-                                                                    className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                                    className='bg-primary h-full transition-all duration-300'
                                                                     style={{ width: `${batchProgress}%` }}
                                                                 />
                                                             </div>
@@ -1662,7 +1627,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     return (
                                         <div
                                             key={item.id}
-                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                            className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                         >
                                             <div className='relative flex flex-col gap-3 text-left'>
                                                 <div className='flex items-center justify-between'>
@@ -1672,7 +1637,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                                 <Upload className='h-4 w-4 animate-pulse' />
                                                             )}
                                                             {item.status === 'done' && (
-                                                                <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                                <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                                             )}
                                                             {item.status === 'error' && (
                                                                 <AlertCircle className='text-destructive h-4 w-4' />
@@ -1740,7 +1705,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     item.status === 'pending' ||
                                                     item.status === 'paused') && (
                                                     <div className='space-y-1.5'>
-                                                        <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                        <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                             <span>
                                                                 {item.status === 'uploading'
                                                                     ? t('files.messages.uploading', {
@@ -1754,12 +1719,12 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                         </div>
                                                         <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                             <div
-                                                                className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                                className='bg-primary h-full transition-all duration-300'
                                                                 style={{ width: `${item.progress}%` }}
                                                             />
                                                         </div>
                                                         {item.status === 'uploading' && (item.speed ?? 0) > 0 && (
-                                                            <div className='text-muted-foreground flex justify-between text-[10px] tabular-nums'>
+                                                            <div className='text-muted-foreground flex justify-between text-xs tabular-nums'>
                                                                 <span>
                                                                     {formatUploadSpeed(item.speed ?? 0)}
                                                                     {item.resumed
@@ -1778,7 +1743,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                     </div>
                                                 )}
                                                 {item.status === 'done' && (
-                                                    <p className='text-xs text-green-600 dark:text-green-400'>
+                                                    <p className='text-xs text-emerald-600 dark:text-emerald-400'>
                                                         {t('files.messages.upload_complete')}
                                                     </p>
                                                 )}
@@ -1795,19 +1760,19 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         )}
 
                         {activePulls.length > 0 && (
-                            <div className='animate-in slide-in-from-top-4 mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
+                            <div className='mb-6 grid grid-cols-1 gap-4 duration-500 md:grid-cols-2 lg:grid-cols-3'>
                                 {activePulls.map((pull) => (
                                     <div
                                         key={pull.Identifier}
-                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-2xl border p-4 text-left transition-all'
+                                        className='group border-primary/20 bg-primary/5 hover:border-primary/40 relative overflow-hidden rounded-lg border p-4 text-left transition-all'
                                     >
                                         <div className='relative flex flex-col gap-3 text-left'>
                                             <div className='flex items-center justify-between'>
                                                 <div className='flex items-center gap-2'>
                                                     <div className='bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-lg'>
-                                                        <Download className='h-4 w-4 animate-bounce' />
+                                                        <Download className='h-4 w-4' />
                                                     </div>
-                                                    <span className='text-primary/80 text-xs font-bold'>
+                                                    <span className='text-primary/80 text-xs font-semibold'>
                                                         {t('files.messages.active_pull')}
                                                     </span>
                                                 </div>
@@ -1824,7 +1789,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                 </Button>
                                             </div>
                                             <div className='space-y-1.5'>
-                                                <div className='text-muted-foreground flex justify-between text-[10px] font-bold'>
+                                                <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                     <span>
                                                         {t('files.messages.task_id', {
                                                             id: pull.Identifier.slice(0, 8),
@@ -1835,7 +1800,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                                 </div>
                                                 <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                     <div
-                                                        className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-500'
+                                                        className='bg-primary h-full transition-all duration-500'
                                                         style={{ width: `${pull.Progress}%` }}
                                                     />
                                                 </div>
@@ -1849,7 +1814,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                         <WidgetRenderer widgets={getWidgets('server-files', 'before-files-list')} />
 
                         {listLimited && searchResults === null ? (
-                            <div className='flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100'>
+                            <div className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3 text-sm'>
                                 <Info className='mt-0.5 h-4 w-4 shrink-0 text-amber-400' />
                                 <p>
                                     {t('files.list.truncated', {
@@ -1889,6 +1854,16 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <div className='min-w-0 flex-1'>
                                 <FileList
                                     view={viewPrefs.view}
+                                    sortKey={viewPrefs.sortKey}
+                                    sortDir={viewPrefs.sortDir}
+                                    onSort={(key) => updateViewPrefs(nextSort(viewPrefs, key))}
+                                    headerEnd={
+                                        <FileViewOptions
+                                            prefs={viewPrefs}
+                                            onChange={updateViewPrefs}
+                                            showQuickPanelToggle
+                                        />
+                                    }
                                     emptyActions={
                                         canCreate ? (
                                             <>
@@ -1941,7 +1916,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     currentDirectory={currentDirectory || '/'}
                                 />
                             </div>
-                            {viewPrefs.sidePanel && (
+                            {viewPrefs.sidePanel && (quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
                                 <div className='hidden lg:block'>
                                     <FileQuickAccessPanel
                                         currentDirectory={currentDirectory || '/'}
@@ -1956,6 +1931,33 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             )}
                         </div>
 
+                        <FileSelectionBar
+                            selectedCount={selectedFiles.length}
+                            onClearSelection={() => setSelectedFiles([])}
+                            onDeleteSelected={() => {
+                                setActionFile(null);
+                                setDeleteOpen(true);
+                            }}
+                            onArchiveSelected={() => handleCompress(selectedFiles)}
+                            onDownloadSelected={canRead ? handleDownloadSelected : undefined}
+                            onTransferSelected={canRead && canArchive ? () => setTransferOpen(true) : undefined}
+                            onMoveSelected={() => {
+                                setActionFile(null);
+                                setMoveCopyAction('move');
+                                setMoveCopyOpen(true);
+                            }}
+                            onCopySelected={() => {
+                                setActionFile(null);
+                                setMoveCopyAction('copy');
+                                setMoveCopyOpen(true);
+                            }}
+                            onPermissionsSelected={() => {
+                                setActionFile(null);
+                                setPermissionsOpen(true);
+                            }}
+                            canDelete={canDelete}
+                        />
+
                         <WidgetRenderer widgets={getWidgets('server-files', 'after-files-list')} />
                     </>
                 )}
@@ -1965,19 +1967,17 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
             <input type='file' ref={folderInputRef} className='hidden' onChange={handleFileChange} />
 
             {isDragging && (
-                <div className='bg-primary/10 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 backdrop-blur-md duration-200 sm:p-6'>
+                <div className='bg-background/80 animate-in fade-in pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 duration-150 sm:p-6'>
                     <div
                         aria-hidden
-                        className='border-primary/70 absolute inset-3 rounded-3xl border-2 border-dashed sm:inset-6'
+                        className='border-primary/60 absolute inset-3 rounded-lg border-2 border-dashed sm:inset-6'
                     />
-                    <div className='bg-background/85 border-primary/25 animate-in zoom-in-95 relative flex max-w-md flex-col items-center gap-6 rounded-3xl border p-8 shadow-2xl duration-200 sm:p-12'>
-                        <div className='bg-primary text-primary-foreground shadow-primary/40 fp-empty-icon flex h-20 w-20 items-center justify-center rounded-3xl shadow-xl sm:h-24 sm:w-24'>
-                            <Upload className='h-12 w-12' />
+                    <div className='bg-popover relative flex max-w-md flex-col items-center gap-3 rounded-lg border p-6 sm:p-8'>
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-md'>
+                            <Upload className='h-4 w-4' />
                         </div>
                         <div className='text-center'>
-                            <h2 className='mb-2 text-2xl font-bold sm:text-3xl'>
-                                {t('files.messages.drop_to_upload')}
-                            </h2>
+                            <h2 className='mb-2 text-lg font-semibold'>{t('files.messages.drop_to_upload')}</h2>
                             <p className='text-muted-foreground'>
                                 {t('files.messages.drop_description')}{' '}
                                 <span className='text-primary font-mono'>{currentDirectory || '/'}</span>
@@ -2133,9 +2133,9 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                     </DialogHeader>
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.include_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.include_label')}</label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.include_placeholder')}
                                 value={includePattern}
                                 onChange={(e) => setIncludePattern(e.target.value)}
@@ -2143,9 +2143,9 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <p className='text-muted-foreground text-xs'>{t('files.search.advanced.include_help')}</p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.exclude_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.exclude_label')}</label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.exclude_placeholder')}
                                 value={excludePattern}
                                 onChange={(e) => setExcludePattern(e.target.value)}
@@ -2153,11 +2153,11 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             <p className='text-muted-foreground text-xs'>{t('files.search.advanced.exclude_help')}</p>
                         </div>
                         <div className='space-y-1 md:col-span-2'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.search_text_label')}
                             </label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.search_text_placeholder')}
                                 value={contentQuery}
                                 onChange={(e) => setContentQuery(e.target.value)}
@@ -2167,11 +2167,11 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             </p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.max_file_size_label')}
                             </label>
                             <input
-                                className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                 type='number'
                                 min={0}
                                 placeholder={t('files.search.advanced.max_file_size')}
@@ -2183,12 +2183,10 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                             </p>
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
-                                {t('files.search.advanced.file_size_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.file_size_label')}</label>
                             <div className='grid grid-cols-2 gap-2'>
                                 <input
-                                    className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                    className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                     type='number'
                                     min={0}
                                     placeholder={t('files.search.advanced.minimum_placeholder')}
@@ -2196,7 +2194,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     onChange={(e) => setMinSizeBytes(Number(e.target.value || 0))}
                                 />
                                 <input
-                                    className='bg-background/50 w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
+                                    className='fp-surface-inset w-full rounded-md border border-[var(--fp-surface-border)] px-3 py-2 text-sm'
                                     type='number'
                                     min={0}
                                     placeholder={t('files.search.advanced.maximum_placeholder')}

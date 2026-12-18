@@ -39,6 +39,8 @@ import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { useQuilldWebSocket } from '@/hooks/useQuilldWebSocket';
 import { copyToClipboard, cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
+import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
 
 type LogTab = 'access' | 'error' | 'runtime' | 'install';
 
@@ -54,6 +56,9 @@ export default function WebSpaceLogsPage() {
     const { t } = useTranslation();
     const params = useParams();
     const uuidShort = String(params.uuidShort || '');
+    // Rotating proxy logs needs settings.update on the backend.
+    const { hasPermission } = useWebSpacePermissions(uuidShort);
+    const canRotate = hasPermission(WebSpaceSubuserPermissions['settings.update']);
     const [tab, setTab] = useState<LogTab>('access');
     const [lines, setLines] = useState('500');
     const [autoRefresh, setAutoRefresh] = useState(true);
@@ -252,7 +257,7 @@ export default function WebSpaceLogsPage() {
                                 {t('common.refresh')}
                             </Button>
                             <Button
-                                variant={autoRefresh && !liveTail ? 'default' : 'outline'}
+                                variant={autoRefresh && !liveTail ? 'selected' : 'outline'}
                                 size='sm'
                                 onClick={() => setAutoRefresh((v) => !v)}
                                 disabled={liveTail}
@@ -261,7 +266,7 @@ export default function WebSpaceLogsPage() {
                             </Button>
                             {tab === 'runtime' && (
                                 <Button
-                                    variant={liveTail ? 'default' : 'outline'}
+                                    variant={liveTail ? 'selected' : 'outline'}
                                     size='sm'
                                     onClick={() => {
                                         setLiveTail((v) => !v);
@@ -281,7 +286,7 @@ export default function WebSpaceLogsPage() {
                                     )}
                                 </Button>
                             )}
-                            {(tab === 'access' || tab === 'error') && (
+                            {canRotate && (tab === 'access' || tab === 'error') && (
                                 <Button variant='outline' size='sm' onClick={() => setRotateOpen(true)}>
                                     <RotateCcw className='mr-2 h-4 w-4' />
                                     {t('webSpaces.logs.rotate')}
@@ -291,7 +296,7 @@ export default function WebSpaceLogsPage() {
                     }
                 />
 
-                <div className='fp-surface flex flex-wrap gap-2 rounded-xl border p-2'>
+                <div className='fp-surface flex flex-wrap gap-2 rounded-lg border p-2'>
                     {tabs.map((item) => (
                         <button
                             key={item.id}
@@ -303,7 +308,7 @@ export default function WebSpaceLogsPage() {
                             className={cn(
                                 'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                                 tab === item.id
-                                    ? 'bg-primary text-primary-foreground'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'text-muted-foreground hover:bg-muted',
                             )}
                         >
@@ -377,9 +382,9 @@ export default function WebSpaceLogsPage() {
                     )}
                 </div>
 
-                <div className='fp-surface rounded-xl border'>
+                <div className='fp-surface rounded-lg border'>
                     <div className='border-border/50 flex items-center justify-between border-b px-4 py-2'>
-                        <p className='text-muted-foreground text-xs font-medium uppercase'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {tabs.find((x) => x.id === tab)?.label}
                         </p>
                         <Button

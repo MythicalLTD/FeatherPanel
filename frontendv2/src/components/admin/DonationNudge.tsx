@@ -100,7 +100,7 @@ export function DonationNudge() {
     };
 
     return (
-        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-xl border p-4'>
+        <div className='border-primary/20 bg-primary/5 flex items-start gap-3 rounded-lg border p-4'>
             <Heart className='text-primary mt-0.5 h-5 w-5 shrink-0' />
             <div className='min-w-0 flex-1 space-y-1'>
                 <p className='text-foreground text-sm font-semibold'>{t('admin.donation_nudge.title')}</p>

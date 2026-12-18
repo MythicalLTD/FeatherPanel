@@ -148,7 +148,7 @@ export function LogicCanvas({
         >
             {!hideGraphChrome ? (
                 <>
-                    <div className='fp-surface space-y-3 rounded-2xl border p-3'>
+                    <div className='fp-surface space-y-3 rounded-lg border p-3'>
                         <div>
                             <p className='text-sm font-semibold'>
                                 {t('admin.dev.plugin_builder.logic.board_help_title')}
@@ -515,7 +515,7 @@ function GraphEditor({
         >
             <div
                 className={cn(
-                    'border-border bg-card/40 space-y-3 overflow-auto rounded-xl border p-3',
+                    'fp-surface-inset space-y-3 overflow-auto rounded-lg border p-3',
                     fullscreen ? 'max-h-none' : 'max-h-[640px]',
                 )}
             >
@@ -538,12 +538,12 @@ function GraphEditor({
                             : t('admin.dev.plugin_builder.logic.fullscreen')}
                     </Button>
                 </div>
-                <p className='text-muted-foreground text-[11px] leading-snug'>
+                <p className='text-muted-foreground text-xs leading-snug'>
                     {t('admin.dev.plugin_builder.logic.palette_hint')}
                 </p>
                 {Array.from(groups.entries()).map(([group, items]) => (
                     <div key={group} className='space-y-1'>
-                        <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>{group}</p>
+                        <p className='text-muted-foreground text-xs font-medium'>{group}</p>
                         {items.map((item) => (
                             <button
                                 key={item.id}
@@ -567,7 +567,7 @@ function GraphEditor({
             </div>
             <div
                 className={cn(
-                    'border-border bg-background overflow-hidden rounded-xl border',
+                    'border-border bg-background overflow-hidden rounded-lg border',
                     fullscreen ? 'h-full min-h-0' : 'h-[640px]',
                 )}
                 data-testid='plugin-builder-logic-canvas'
@@ -599,7 +599,7 @@ function GraphEditor({
             </div>
             <div
                 className={cn(
-                    'border-border bg-card/40 space-y-3 overflow-auto rounded-xl border p-3',
+                    'fp-surface-inset space-y-3 overflow-auto rounded-lg border p-3',
                     fullscreen ? 'max-h-none' : '',
                 )}
             >
@@ -718,7 +718,7 @@ function NodeInspector({
         <div className='space-y-2'>
             <p className='text-sm font-medium'>{item.name}</p>
             {item.id === 'panel_event' ? (
-                <p className='text-muted-foreground text-[11px] leading-snug'>
+                <p className='text-muted-foreground text-xs leading-snug'>
                     {t('admin.dev.plugin_builder.logic.panel_event_hint')}
                 </p>
             ) : null}
@@ -730,7 +730,7 @@ function NodeInspector({
                                 {t('admin.dev.plugin_builder.logic.fields.graph_id')}
                             </span>
                             <select
-                                className='border-border bg-background w-full rounded-md border px-2 py-1.5 text-xs'
+                                className='fp-field w-full'
                                 value={String(fields.graph_id ?? '')}
                                 onChange={(event) => onChange({ ...fields, graph_id: event.target.value })}
                                 data-testid='plugin-builder-call-graph-id'
@@ -759,7 +759,7 @@ function NodeInspector({
                                     : t('admin.dev.plugin_builder.logic.fields.event')}
                             </span>
                             <select
-                                className='border-border bg-background w-full rounded-md border px-2 py-1.5 text-xs'
+                                className='fp-field w-full'
                                 value={known.has(eventValue) ? eventValue : eventValue ? '__custom__' : ''}
                                 onChange={(event) => {
                                     const next = event.target.value;
@@ -862,18 +862,18 @@ function LogicNodeView({ data, selected }: NodeProps<FlowNode>) {
             )}
             style={{ minHeight: `${36 + rows * 14}px` }}
         >
-            <p className='text-muted-foreground mb-1 text-[10px] tracking-wide uppercase'>{itemLike.group}</p>
+            <p className='text-muted-foreground mb-1 text-xs'>{itemLike.group}</p>
             <p className='text-foreground font-medium'>{itemLike.typeName}</p>
             {eventLabel ? (
-                <p className='text-primary mt-0.5 line-clamp-2 text-[10px] font-medium'>
+                <p className='text-primary mt-0.5 line-clamp-2 text-xs font-medium'>
                     {friendlyCatalogEventLabel({ id: eventLabel })}
                 </p>
             ) : null}
             <div className='text-muted-foreground mt-2 space-y-0.5 pr-2 pl-2'>
                 {Array.from({ length: rows }).map((_, index) => (
                     <div key={index} className='flex h-3.5 items-center justify-between gap-2'>
-                        <span className='truncate text-[9px]'>{leftPins[index]?.id ?? ''}</span>
-                        <span className='truncate text-right text-[9px]'>{rightPins[index]?.id ?? ''}</span>
+                        <span className='truncate text-xs'>{leftPins[index]?.id ?? ''}</span>
+                        <span className='truncate text-right text-xs'>{rightPins[index]?.id ?? ''}</span>
                     </div>
                 ))}
             </div>

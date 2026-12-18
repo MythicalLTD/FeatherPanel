@@ -189,7 +189,7 @@ export default function ReauthDialog() {
                     )}
                 </div>
 
-                <DialogFooter className='mt-6'>
+                <DialogFooter>
                     <Button type='button' variant='outline' onClick={() => finish(false)} disabled={busy}>
                         {t('common.cancel')}
                     </Button>

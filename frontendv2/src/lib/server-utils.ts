@@ -17,6 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { Server } from '@/types/server';
 import { formatMib, formatCpu as formatCpuGlobal } from '@/lib/utils';
+import { STATUS_TONE_DOT, statusIsTransient, statusTone } from '@/lib/status-tone';
 
 /**
  * Format bytes to human-readable memory size
@@ -64,15 +65,8 @@ export function getProgressWidth(used: number, limit: number): string {
 export function getProgressColor(percentage: number, isUnlimited: boolean = false): string {
     if (isUnlimited) return 'bg-blue-500';
     if (percentage >= 90) return 'bg-red-500';
-    if (percentage >= 75) return 'bg-yellow-500';
-    return 'bg-green-500';
-}
-
-/**
- * Format resource usage with current/limit display
- */
-export function formatResourceUsage(used: number, limit: number, formatter: (value: number) => string): string {
-    return formatter(used);
+    if (percentage >= 75) return 'bg-amber-500';
+    return 'bg-emerald-500';
 }
 
 export const SERVER_RESOURCE_LIMITS = {
@@ -188,30 +182,8 @@ export function getServerCpuLimit(server: Server): number {
  * Get status dot color class
  */
 export function getStatusDotColor(status: string): string {
-    switch (status) {
-        case 'running':
-            return 'bg-green-500 shadow-green-500/50 shadow-lg';
-        case 'starting':
-            return 'bg-yellow-500 shadow-yellow-500/50 shadow-lg animate-pulse';
-        case 'stopping':
-            return 'bg-orange-500 shadow-orange-500/50 shadow-lg animate-pulse';
-        case 'stopped':
-            return 'bg-gray-500 shadow-gray-500/50 shadow-lg';
-        case 'offline':
-            return 'bg-red-500 shadow-red-500/50 shadow-lg';
-        case 'unknown':
-            return 'bg-muted-foreground/40';
-        case 'installing':
-            return 'bg-blue-500 shadow-blue-500/50 shadow-lg animate-pulse';
-        case 'transferring':
-            return 'bg-amber-500 shadow-amber-500/50 shadow-lg animate-pulse';
-        case 'suspended':
-            return 'bg-primary shadow-primary/50 shadow-lg';
-        case 'error':
-            return 'bg-red-600 shadow-red-600/50 shadow-lg animate-pulse';
-        default:
-            return 'bg-gray-400';
-    }
+    const dot = STATUS_TONE_DOT[statusTone(status)];
+    return statusIsTransient(status) ? `${dot} animate-pulse motion-reduce:animate-none` : dot;
 }
 
 /**
@@ -262,20 +234,4 @@ export function isServerAccessible(server: Server): boolean {
     }
 
     return true;
-}
-
-/**
- * Get access restriction reason
- */
-export function getAccessRestrictionReason(server: Server): string {
-    if (server.status === 'suspended') {
-        return 'Server Suspended';
-    }
-    if (server.status === 'install_failed') {
-        return 'Installation Failed';
-    }
-    if (server.status === 'installing') {
-        return 'Installing...';
-    }
-    return 'Access Restricted';
 }

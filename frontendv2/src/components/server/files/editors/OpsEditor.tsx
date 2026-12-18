@@ -98,11 +98,13 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>{t('files.editors.opsConfig.title')}</CardTitle>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                            {t('files.editors.opsConfig.title')}
+                        </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
                             {t('files.editors.opsConfig.description')}
                         </CardDescription>
@@ -123,7 +125,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
             </CardHeader>
             <div className='flex-1 space-y-8 overflow-y-auto p-8'>
                 <section className='space-y-6'>
-                    <div className='border-primary/20 bg-primary/5 text-muted-foreground rounded-xl border p-4 text-sm'>
+                    <div className='border-primary/20 bg-primary/5 text-muted-foreground rounded-lg border p-4 text-sm'>
                         {t('files.editors.opsConfig.notice')}
                     </div>
                     <div className='flex justify-end'>
@@ -133,18 +135,15 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                         </Button>
                     </div>
                     {entries.length === 0 && (
-                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-xl border border-dashed p-8 text-center text-sm'>
+                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-lg border border-dashed p-8 text-center text-sm'>
                             {t('files.editors.opsConfig.emptyState')}
                         </div>
                     )}
                     {entries.map((entry, index) => (
-                        <div
-                            key={`op-${index}`}
-                            className='bg-card/30 border-border/30 space-y-6 rounded-xl border p-6'
-                        >
+                        <div key={`op-${index}`} className='fp-surface-inset space-y-6 rounded-lg border p-6'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='flex-1 space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.opsConfig.fields.uuid')}
                                     </label>
                                     <Input
@@ -156,6 +155,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                                     />
                                 </div>
                                 <Button
+                                    aria-label={t('common.delete')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:text-destructive'
@@ -167,7 +167,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                             </div>
                             <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.opsConfig.fields.name')}
                                     </label>
                                     <Input
@@ -179,7 +179,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                                     />
                                 </div>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.opsConfig.fields.level')}
                                     </label>
                                     <Input
@@ -195,7 +195,7 @@ export function OpsEditor({ content, readonly = false, saving = false, onSave, o
                                 </div>
                             </div>
                             <div className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.opsConfig.fields.bypassesPlayerLimit')}
                                 </label>
                                 <div className='flex items-center gap-3'>

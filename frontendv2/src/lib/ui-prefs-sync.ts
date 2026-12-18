@@ -98,6 +98,7 @@ const SYNCED_KEYS = new Set<string>([
     'featherpanel_recent_webspaces_v1',
     // Console, files and misc behaviour
     'featherpanel_terminal_autoscroll',
+    'featherpanel_console_stats_layout',
     'featherpanel_skip_kill_confirm',
     'featherpanel_dismissed_notifications',
     'featherpanel_onboarding_tour',
@@ -125,6 +126,7 @@ const LIVE_KEYS = new Set<string>([
     'featherpanel_server_switcher_tab',
     'featherpanel_webspace_switcher_tab',
     'featherpanel_terminal_autoscroll',
+    'featherpanel_console_stats_layout',
     'featherpanel_skip_kill_confirm',
     'featherpanel-file-editor-engine',
     'featherpanel.calagopus.uriScheme',

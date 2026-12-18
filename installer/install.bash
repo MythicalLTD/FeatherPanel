@@ -21,8 +21,10 @@ DEV_BRANCH=""
 DEV_SHA=""
 SHOW_CONFIG_MENU=false
 REFRESH_DOCKER_UPDATER_ONLY=false
+INSTALL_PANEL_COMMAND_ONLY=false
+USE_CLI_INSTALLER=false
 SYSTEM_CLEANUP=false
-SCRIPT_VERSION="2.1.16-dev"
+SCRIPT_VERSION="2.1.17-dev"
 
 while [[ $# -gt 0 ]]; do
 	case $1 in
@@ -75,6 +77,16 @@ while [[ $# -gt 0 ]]; do
 		REFRESH_DOCKER_UPDATER_ONLY=true
 		shift
 		;;
+	--install-featherpanel-command-only)
+		# Used by `feathercli install` to reuse the wrapper script below.
+		INSTALL_PANEL_COMMAND_ONLY=true
+		shift
+		;;
+	--cli-installer)
+		# Experimental: install FeatherCLI, then hand over to `feathercli install`.
+		USE_CLI_INSTALLER=true
+		shift
+		;;
 	--wings-install-only)
 		FP_COMPONENT=wings
 		FP_ACTION=install
@@ -111,12 +123,15 @@ while [[ $# -gt 0 ]]; do
 		echo ""
 		echo "Options:"
 		echo "  --skip-os-check        Skip OS version compatibility checks"
-		echo "  --force-arm            Bypass ARM architecture warnings and checks"
+		echo "  --force-arm            Skip the QEMU notice on 32-bit ARM (armv7/armv6); ARM64 never needs it"
 		echo "  --skip-install-check   Skip check for existing installation"
 		echo "  --skip-virt-check      Skip virtualization compatibility checks"
 		echo "  --skip-system-update   Skip the optional apt update/upgrade prompt and essentials bootstrap"
 		echo "  --system-cleanup       Opt-in apt purge + autoremove after essentials (risky on production hosts)"
 		echo "  --refresh-docker-updater-only  Rewrite /etc/featherpanel host updater scripts only (no full install)"
+		echo "  --install-featherpanel-command-only  Install the global 'featherpanel' command only"
+		echo "  --cli-installer        EXPERIMENTAL: install FeatherCLI and run the new C# installer (feathercli install)"
+		echo "                         Same as FEATHERPANEL_EXPERIMENTAL_INSTALLER=true (e.g. curl ... | FEATHERPANEL_EXPERIMENTAL_INSTALLER=true bash)"
 		echo "  --wings-install-only   Install FeatherWings only (no setup wizard; for panel quick-setup step 1)"
 		echo "  --quilld-install-only  Install FeatherQuilld only (no setup wizard; for panel quick-setup step 1)"
 		echo "  --feathertail-install-only  Install FeatherTail only (APT on Proxmox node)"
@@ -158,6 +173,51 @@ while [[ $# -gt 0 ]]; do
 		;;
 	esac
 done
+
+# Experimental C# installer, also switchable from the environment so `curl | bash` needs no flags:
+#   curl -sSL https://get.featherpanel.com/installer.sh | FEATHERPANEL_EXPERIMENTAL_INSTALLER=true bash
+# (the variable must be on the bash side of the pipe, or exported before).
+case "$(printf '%s' "${FEATHERPANEL_EXPERIMENTAL_INSTALLER:-${FP_CLI_INSTALLER:-}}" | tr '[:upper:]' '[:lower:]')" in
+1 | true | yes | on) USE_CLI_INSTALLER=true ;;
+esac
+
+# Offer the experimental C# installer only when this is an interactive run.
+# Keep the supported Bash installer as the default and never block automation.
+if [ "$USE_CLI_INSTALLER" = false ] && { [ -t 0 ] || { [ -t 1 ] && { : </dev/tty; } 2>/dev/null; }; }; then
+	echo ""
+	echo "FeatherPanel has a new experimental C# installer."
+	echo "Would you like to try it? It may be less stable than this Bash installer."
+	printf "Use the experimental C# installer? (y/N): "
+	CLI_INSTALLER_CHOICE=""
+	if [ -t 0 ]; then
+		read -r CLI_INSTALLER_CHOICE || true
+	else
+		read -r CLI_INSTALLER_CHOICE </dev/tty || true
+	fi
+	case "$(printf '%s' "$CLI_INSTALLER_CHOICE" | tr '[:upper:]' '[:lower:]')" in
+	y | yes) USE_CLI_INSTALLER=true ;;
+	esac
+fi
+
+# Flags `feathercli install` understands, collected before load_config can change any of these variables.
+CLI_FORWARD_ARGS=()
+[ "$CLI_SKIP_OS_CHECK_SET" = true ] && CLI_FORWARD_ARGS+=(--skip-os-check)
+[ "$SKIP_INSTALL_CHECK" = true ] && CLI_FORWARD_ARGS+=(--skip-install-check)
+[ "$SKIP_VIRT_CHECK" = true ] && CLI_FORWARD_ARGS+=(--skip-virt-check)
+[ "$SKIP_SYSTEM_UPDATE" = true ] && CLI_FORWARD_ARGS+=(--skip-system-update)
+[ "$SYSTEM_CLEANUP" = true ] && CLI_FORWARD_ARGS+=(--system-cleanup)
+if [ -n "$DEV_BRANCH" ]; then
+	CLI_FORWARD_ARGS+=(--dev-branch "$DEV_BRANCH")
+elif [ "$USE_DEV" = true ]; then
+	CLI_FORWARD_ARGS+=(--dev)
+fi
+[ -n "$DEV_SHA" ] && CLI_FORWARD_ARGS+=(--dev-sha "$DEV_SHA")
+CLI_SUBCOMMAND=()
+case "${FP_COMPONENT:-}" in
+wings) CLI_SUBCOMMAND=(wings --only) ;;
+featherquilld) CLI_SUBCOMMAND=(quilld --only) ;;
+feathertail) CLI_SUBCOMMAND=(tail) ;;
+esac
 
 LOG_DIR=/var/www/featherpanel
 LOG_FILE=$LOG_DIR/install.log
@@ -512,6 +572,16 @@ ensure_docker_updater_env() {
 }
 
 setup_host_docker_updater() {
+	# FeatherCLI ships a hardened updater (bound to the Docker gateway, panel containers only,
+	# async jobs with progress and branch switching). Prefer it when available.
+	if command -v feathercli >/dev/null 2>&1 && feathercli install updater setup --help >/dev/null 2>&1; then
+		if feathercli install updater setup >>"$LOG_FILE" 2>&1; then
+			log_info "Host updater installed via FeatherCLI (panel containers only, port 9418)."
+			return 0
+		fi
+		log_warn "FeatherCLI updater setup failed; falling back to the socat updater."
+	fi
+
 	local env_file="/var/www/featherpanel/.env"
 	local updater_token=""
 	local updater_dir="/etc/featherpanel"
@@ -797,6 +867,15 @@ send_json_response "200 OK" "$body"
 EOF
 	chmod 700 "$handler_script"
 
+	# Listen on Docker's host-gateway address only (what host.docker.internal resolves to in the
+	# panel container), not on every interface.
+	local listen_opts="TCP-LISTEN:9418,reuseaddr,fork"
+	local gateway_ip
+	gateway_ip=$(docker network inspect bridge --format '{{range .IPAM.Config}}{{.Gateway}} {{end}}' 2>/dev/null | awk '{print $1}')
+	if [[ "$gateway_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+		listen_opts="TCP-LISTEN:9418,bind=${gateway_ip},reuseaddr,fork"
+	fi
+
 	cat <<EOF >"$service_file"
 [Unit]
 Description=FeatherPanel Docker updater host service
@@ -805,7 +884,7 @@ Requires=docker.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/socat TCP-LISTEN:9418,reuseaddr,fork EXEC:${handler_script}
+ExecStart=/usr/bin/socat ${listen_opts} EXEC:${handler_script}
 Restart=always
 RestartSec=2
 
@@ -819,7 +898,7 @@ EOF
 		return 0
 	}
 
-	log_info "Host Docker updater service is active on 127.0.0.1:9418."
+	log_info "Host Docker updater service is active on ${gateway_ip:-0.0.0.0}:9418."
 	log_info "Host updater logs: journalctl -u featherpanel-docker-updater.service -e"
 	log_info "Update runner log file: /var/www/featherpanel/install.log"
 }
@@ -1567,6 +1646,7 @@ show_source_mode_support_warning() {
 	echo -e "  ${RED}•${NC} Panel backup restore via installer"
 	echo ""
 	echo -e "${YELLOW}${BOLD}Proceed with care.${NC}"
+	echo -e "${BLUE}Tip:${NC} FeatherCli installs from source natively: ${BOLD}feathercli install${NC} → Panel → Install from source."
 	draw_hr
 }
 
@@ -3340,30 +3420,62 @@ mythicalsystems_apt_package_installed() {
 }
 
 setup_mythicalsystems_apt_repo() {
-	log_step "Configuring MythicalSystems APT repository..."
-
 	if ! mythicalsystems_apt_supported; then
 		log_error "APT repository installs require Debian/Ubuntu (apt-get + dpkg)."
 		return 1
 	fi
 
-	apt-get install -y ca-certificates curl gnupg >>"$LOG_FILE" 2>&1
-	install -d -m 0755 /etc/apt/keyrings
-
-	if ! curl -fsSL https://apt.mythicalsystems.org/repository/keys/public.gpg |
-		gpg --dearmor -o /etc/apt/keyrings/mythicalsystems.gpg 2>>"$LOG_FILE"; then
-		log_error "Failed to import MythicalSystems APT GPG key."
+	local repo="https://apt.mythicalsystems.org/repository/MythicalSystems/"
+	local keyring="/etc/apt/keyrings/mythicalsystems.gpg"
+	local list="/etc/apt/sources.list.d/mythicalsystems.list"
+	local target_format="\$(REPO_URI) \$(RELEASE) \$(COMPONENT) \$(IDENTIFIER) \$(ARCHITECTURE)"
+	local arch targets source repo_configured=false
+	if ! arch="$(dpkg --print-architecture 2>>"$LOG_FILE")" ||
+		! targets="$(apt-get indextargets --no-release-info --format "$target_format" 2>>"$LOG_FILE")"; then
+		log_error "Could not read the APT configuration. See $LOG_FILE."
 		return 1
 	fi
-	chmod a+r /etc/apt/keyrings/mythicalsystems.gpg
+	source="deb [arch=${arch} signed-by=${keyring}] ${repo} stable main"
+	if grep -Fxq -e "$repo stable main Packages $arch" -e "http${repo#https} stable main Packages $arch" <<<"$targets"; then
+		repo_configured=true
+	fi
 
-	local arch
-	arch="$(dpkg --print-architecture)"
-	echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/mythicalsystems.gpg] https://apt.mythicalsystems.org/repository/MythicalSystems/ stable main" \
-		>/etc/apt/sources.list.d/mythicalsystems.list
+	if [ "$repo_configured" = true ]; then
+		log_info "Using the existing MythicalSystems APT repository."
+	else
+		log_step "Configuring MythicalSystems APT repository..."
+	fi
+
+	if [ ! -s "$keyring" ] && { [ "$repo_configured" = false ] || grep -Fxq "$source" "$list" 2>/dev/null; }; then
+		if ! (
+			set -o pipefail
+			apt-get install -y ca-certificates curl gnupg &&
+				install -d -m 0755 /etc/apt/keyrings || exit 1
+			tmp_keyring="$(mktemp "${keyring}.XXXXXX")" || exit 1
+			trap 'rm -f -- "$tmp_keyring"' EXIT
+			curl -fsSL https://apt.mythicalsystems.org/repository/keys/public.gpg |
+				gpg --batch --dearmor >"$tmp_keyring" &&
+				chmod 0644 "$tmp_keyring" &&
+				mv -fT -- "$tmp_keyring" "$keyring"
+		) >>"$LOG_FILE" 2>&1; then
+			log_error "Failed to import the MythicalSystems APT key. See $LOG_FILE."
+			return 1
+		fi
+	fi
+
+	if [ "$repo_configured" = false ] && ! (
+		tmp_list="$(mktemp "${list}.XXXXXX")" || exit 1
+		trap 'rm -f -- "$tmp_list"' EXIT
+		printf '%s\n' "$source" >"$tmp_list" &&
+			chmod 0644 "$tmp_list" &&
+			mv -fT -- "$tmp_list" "$list"
+	) >>"$LOG_FILE" 2>&1; then
+		log_error "Failed to write the MythicalSystems APT source. See $LOG_FILE."
+		return 1
+	fi
 
 	if ! apt-get update -qq >>"$LOG_FILE" 2>&1; then
-		log_error "Failed to refresh APT after adding MythicalSystems repository."
+		log_error "Failed to refresh APT. See $LOG_FILE."
 		return 1
 	fi
 
@@ -4664,6 +4776,11 @@ install_feathercli_apt() {
 }
 
 install_feathercli_direct() {
+	local release="latest/download" name="feathercli"
+	if [ "${1:-stable}" = "nightly" ]; then
+		release="download/featherpanel-nightly"
+		name="feathercli-dev"
+	fi
 	log_step "Installing FeatherPanel CLI from GitHub release..."
 
 	ARCH=$(uname -m)
@@ -4686,30 +4803,23 @@ install_feathercli_direct() {
 
 	log_info "Detected architecture: $ARCH ($ARCH_NAME)"
 
-	BINARY_NAME="feathercli-linux-${ARCH_NAME}"
-	DOWNLOAD_URL="https://github.com/mythicalltd/featherpanel/releases/latest/download/${BINARY_NAME}"
+	local binary_name="feathercli-linux-${ARCH_NAME}"
+	local url="https://github.com/mythicalltd/featherpanel/releases/${release}/${binary_name}"
+	local target="/usr/local/bin/${name}"
 
-	log_info "Downloading: ${BINARY_NAME}"
-	if curl -L -f -o /usr/local/bin/feathercli "$DOWNLOAD_URL" 2>>"$LOG_FILE"; then
-		if file /usr/local/bin/feathercli 2>/dev/null | grep -qE "(ELF|executable|binary)"; then
-			log_success "Downloaded CLI binary: ${BINARY_NAME}"
-		else
-			log_error "Downloaded file doesn't appear to be a binary."
-			rm -f /usr/local/bin/feathercli
-			log_error "Failed to download FeatherPanel CLI binary."
-			log_info "Please check the GitHub releases page for available binaries:"
-			log_info "https://github.com/mythicalltd/featherpanel/releases"
-			return 1
-		fi
-	else
-		log_error "Failed to download FeatherPanel CLI binary."
-		log_info "Please check the GitHub releases page for available binaries:"
-		log_info "https://github.com/mythicalltd/featherpanel/releases"
+	log_info "Downloading: ${binary_name} (${name})"
+	if ! (
+		tmp_binary="$(mktemp "${target}.XXXXXX")" || exit 1
+		trap 'rm -f -- "$tmp_binary"' EXIT
+		curl -fL -o "$tmp_binary" "$url" &&
+			file -b "$tmp_binary" | grep -q '^ELF ' &&
+			chmod 0755 "$tmp_binary" &&
+			mv -fT -- "$tmp_binary" "$target"
+	) >>"$LOG_FILE" 2>&1; then
+		log_error "Failed to install the ${name} binary from GitHub. See $LOG_FILE."
 		return 1
 	fi
-
-	chmod +x /usr/local/bin/feathercli
-	return 0
+	log_success "Installed ${name} at ${target}."
 }
 
 install_feathercli() {
@@ -7350,6 +7460,119 @@ if [ "$REFRESH_DOCKER_UPDATER_ONLY" = true ]; then
 	setup_host_docker_updater
 	log_success "Host Docker updater scripts refreshed."
 	exit 0
+fi
+
+if [ "$INSTALL_PANEL_COMMAND_ONLY" = true ]; then
+	install_featherpanel_command
+	exit 0
+fi
+
+install_feathercli_icu() {
+	local package
+	mythicalsystems_apt_supported || return 1
+	package="$(LC_ALL=C apt-cache depends libicu-dev 2>>"$LOG_FILE" |
+		sed -nE 's/^[[:space:]]*Depends: (libicu[0-9]+)$/\1/p')"
+	if [[ ! "$package" =~ ^libicu[0-9]+$ ]] || mythicalsystems_apt_package_installed "$package"; then
+		return 1
+	fi
+
+	log_info "FeatherCLI could not find ICU; installing ${package} from the configured APT sources."
+	apt-get install -y "$package" >>"$LOG_FILE" 2>&1
+}
+
+feathercli_installer_bin() {
+	local bin="$1" help attempt
+	[ -x "$bin" ] || return 1
+	for attempt in 1 2; do
+		if help="$( (ulimit -c 0; "$bin" install --help) 2>&1)"; then
+			# Older builds can return zero while displaying root help for an unknown command.
+			if grep -Eq '^[[:space:]]+[^[:space:]]+ install([[:space:]]|$)' <<<"$help"; then
+				FEATHERCLI_BIN="$bin"
+				return 0
+			fi
+			log_warn "${bin##*/} did not provide installer help."
+			return 1
+		fi
+
+		printf '[WARN] %s install --help failed:\n%s\n' "$bin" "$help" >>"$LOG_FILE"
+		if [ "$attempt" = 1 ] && [[ "$help" == *"Couldn't find a valid ICU package"* ]] &&
+			install_feathercli_icu; then
+			continue
+		fi
+		log_warn "${bin##*/} could not start:"
+		sed -n '1,4p' <<<"$help" >&2
+		return 1
+	done
+}
+
+install_feathercli_for_channel() {
+	local channel="$1" method="$2" pkg="feathercli" bin installed=false
+	[ "$channel" != "nightly" ] || pkg="feathercli-dev"
+	bin="$(command -v "$pkg" 2>/dev/null || printf '%s\n' "/usr/local/bin/${pkg}")"
+	if [ "$method" = "apt" ] && mythicalsystems_apt_package_installed "$pkg"; then
+		installed=true
+	fi
+	if [ "$installed" = false ] && feathercli_installer_bin "$bin"; then
+		return 0
+	fi
+	if [ "$method" = "apt" ]; then
+		if DAEMON_APT_CHANNEL="$channel" install_feathercli_apt || [ "$installed" = true ]; then
+			feathercli_installer_bin "/usr/local/bin/${pkg}"
+			return
+		fi
+		log_warn "APT could not install ${pkg}; trying the same channel on GitHub."
+	fi
+	install_feathercli_direct "$channel" && feathercli_installer_bin "/usr/local/bin/${pkg}"
+}
+
+ensure_feathercli_installer() {
+	local channel="${FP_CLI_CHANNEL:-}" method="${FP_CLI_METHOD:-apt}"
+	case "${channel,,}" in
+	nightly | dev | development) channel="nightly" ;;
+	stable | release) channel="stable" ;;
+	*)
+		channel="stable"
+		if [ "$USE_DEV" = true ] || [ "${PREFER_DEV:-no}" = yes ]; then
+			channel="nightly"
+		fi
+		;;
+	esac
+	case "${method,,}" in
+	direct | binary | github | manual) method="direct" ;;
+	*) method="apt" ;;
+	esac
+	mythicalsystems_apt_supported || method="direct"
+
+	if [ "$method" = "apt" ]; then
+		install_packages curl ca-certificates file
+	fi
+	if install_feathercli_for_channel "$channel" "$method"; then
+		return 0
+	fi
+	if [ "$channel" = "stable" ] && [ -z "${FP_CLI_CHANNEL:-}" ]; then
+		log_warn "The stable FeatherCLI installer is unavailable; trying nightly (feathercli-dev)."
+		install_feathercli_for_channel nightly "$method"
+		return
+	fi
+	return 1
+}
+
+if [ "$USE_CLI_INSTALLER" = true ]; then
+	# Consume the rest of the Bash script so curl can finish before we exit or exec FeatherCLI.
+	if [ -z "${BASH_SOURCE[0]:-}" ] && [ -p /dev/stdin ]; then
+		cat >/dev/null
+	fi
+	log_warn "The FeatherCLI installer is experimental. This bash installer stays the supported path."
+	if ensure_feathercli_installer; then
+		log_info "Starting: ${FEATHERCLI_BIN##*/} install ${CLI_SUBCOMMAND[*]} ${CLI_FORWARD_ARGS[*]}"
+		# curl | bash leaves stdin on the pipe; give the interactive UI the real terminal.
+		if [ ! -t 0 ] && { : </dev/tty; } 2>/dev/null; then
+			exec "$FEATHERCLI_BIN" install "${CLI_SUBCOMMAND[@]}" "${CLI_FORWARD_ARGS[@]}" </dev/tty
+		fi
+		exec "$FEATHERCLI_BIN" install "${CLI_SUBCOMMAND[@]}" "${CLI_FORWARD_ARGS[@]}"
+	fi
+	log_error "Could not start the FeatherCLI installer. See $LOG_FILE for details. The Bash installer was not started."
+	exit 1
 fi
 
 if [ -f /etc/os-release ]; then

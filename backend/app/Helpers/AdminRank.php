@@ -76,6 +76,28 @@ class AdminRank
     }
 
     /**
+     * Whether the acting account may put the given permission node on a role.
+     *
+     * Root may grant anything. Everyone else may only grant nodes they hold
+     * themselves, so `admin.roles.permissions.create` alone can never be used to
+     * hand out (for example) `admin.plugins.install` to your own role.
+     */
+    public static function mayGrantPermission(?array $actor, string $permission): bool
+    {
+        if (!is_array($actor) || empty($actor['uuid'])) {
+            return false;
+        }
+        if (self::isRoot($actor)) {
+            return true;
+        }
+        if (self::isRootLevelPermission($permission)) {
+            return false;
+        }
+
+        return PermissionHelper::hasPermission((string) $actor['uuid'], $permission, $actor);
+    }
+
+    /**
      * Check whether the acting account may modify the target account.
      *
      * @param array|null $actor The authenticated staff account (request attribute `user`)

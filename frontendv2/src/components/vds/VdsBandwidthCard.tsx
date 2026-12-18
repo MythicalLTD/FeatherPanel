@@ -78,7 +78,7 @@ export function VdsBandwidthCard({ id }: { id: number }) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle className='flex items-center gap-2 text-base font-semibold tracking-tight'>
+                <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
                     <Gauge className='text-primary h-4 w-4' />
                     {t('vds.bandwidth.title')}
                 </CardTitle>
@@ -112,12 +112,12 @@ export function VdsBandwidthCard({ id }: { id: number }) {
                     </div>
                 ) : null}
                 <div className='grid grid-cols-2 gap-3 text-sm'>
-                    <div className='border-border/50 flex items-center gap-2 rounded-xl border p-3'>
+                    <div className='border-border/50 flex items-center gap-2 rounded-lg border p-3'>
                         <ArrowDownToLine className='h-4 w-4 text-emerald-500' />
                         <span className='text-muted-foreground'>{t('vds.bandwidth.inbound')}</span>
                         <span className='ml-auto font-medium'>{formatBytes(current.rx_bytes)}</span>
                     </div>
-                    <div className='border-border/50 flex items-center gap-2 rounded-xl border p-3'>
+                    <div className='border-border/50 flex items-center gap-2 rounded-lg border p-3'>
                         <ArrowUpFromLine className='h-4 w-4 text-sky-500' />
                         <span className='text-muted-foreground'>{t('vds.bandwidth.outbound')}</span>
                         <span className='ml-auto font-medium'>{formatBytes(current.tx_bytes)}</span>
@@ -127,15 +127,13 @@ export function VdsBandwidthCard({ id }: { id: number }) {
                     <p className='text-muted-foreground text-xs'>{t(`vds.bandwidth.action_${data.action}`)}</p>
                 ) : null}
                 {current.action_taken === 'throttle' && (
-                    <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-600 dark:text-amber-400'>
+                    <p className='text-foreground fp-surface-inset rounded-lg border p-2 text-xs [&_svg]:text-amber-500'>
                         {t('vds.bandwidth.throttled_now')}
                     </p>
                 )}
                 {data.history.length > 1 && (
                     <div className='space-y-1'>
-                        <p className='text-muted-foreground text-xs font-medium uppercase'>
-                            {t('vds.bandwidth.history')}
-                        </p>
+                        <p className='text-muted-foreground text-xs font-medium'>{t('vds.bandwidth.history')}</p>
                         {data.history.slice(1).map((h) => (
                             <div key={h.period} className='flex justify-between text-sm'>
                                 <span>{h.period}</span>

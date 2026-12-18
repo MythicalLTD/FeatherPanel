@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
 
 import * as React from 'react';
@@ -23,6 +24,7 @@ import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { ServerPageTips } from '@/components/server/ServerPageTips';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import {
     Users,
@@ -34,13 +36,14 @@ import {
     Search,
     ChevronLeft,
     ChevronRight,
-    Lock,
     Loader2,
     CheckCircle2,
+    EyeOff,
 } from 'lucide-react';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
+import { Textarea } from '@/components/featherui/Textarea';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
@@ -98,14 +101,22 @@ export default function ServerSubusersPage() {
     const [availablePermissions, setAvailablePermissions] = React.useState<string[]>([]);
     const [groupedPermissions, setGroupedPermissions] = React.useState<Record<string, { permissions: string[] }>>({});
     const [selectedPermissions, setSelectedPermissions] = React.useState<string[]>([]);
+    const [ignoredText, setIgnoredText] = React.useState('');
     const sortedPermissions = React.useMemo(() => [...selectedPermissions].sort(), [selectedPermissions]);
-    const { dirty: permissionsDirty, commit: commitPermissions } = useFormBaseline(sortedPermissions);
+    const permissionsForm = React.useMemo(
+        () => ({ permissions: sortedPermissions, ignored: ignoredText }),
+        [sortedPermissions, ignoredText],
+    );
+    const { dirty: permissionsDirty, commit: commitPermissions } = useFormBaseline(permissionsForm);
+    const ignoredPatternCount = countIgnoredPatterns(ignoredText);
     const guardPermissionsClose = useDiscardConfirm(
         isPermissionsOpen && permissionsDirty,
         t('common.unsavedChanges.leaveConfirm'),
     );
     const closePermissions = guardPermissionsClose(setIsPermissionsOpen);
     const [savingPermissions, setSavingPermissions] = React.useState(false);
+
+    const [loadError, setLoadError] = React.useState<string | null>(null);
 
     const fetchSubusers = React.useCallback(
         async (page = 1) => {
@@ -119,13 +130,14 @@ export default function ServerSubusersPage() {
                         search: searchQuery || undefined,
                     },
                 });
+                setLoadError(null);
                 if (data?.success && data?.data) {
                     setSubusers(data.data.data || []);
                     setPagination(data.data.pagination);
                 }
             } catch (error) {
                 console.error('Failed to fetch subusers:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverSubusers.failedToFetch'));
+                setLoadError(getApiErrorMessage(error, t, 'serverSubusers.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -194,8 +206,10 @@ export default function ServerSubusersPage() {
 
     const openPermissionsDialog = async (sub: Subuser) => {
         setSelectedSubuser(sub);
+        const ignored = (sub.ignored_files || []).join('\n');
         setSelectedPermissions(sub.permissions || []);
-        commitPermissions([...(sub.permissions || [])].sort());
+        setIgnoredText(ignored);
+        commitPermissions({ permissions: [...(sub.permissions || [])].sort(), ignored });
         setPermissionsLoadingData(true);
         setIsPermissionsOpen(true);
 
@@ -221,6 +235,7 @@ export default function ServerSubusersPage() {
         try {
             const { data } = await axios.patch(`/api/user/servers/${uuidShort}/subusers/${selectedSubuser.id}`, {
                 permissions: selectedPermissions,
+                ignored_files: ignoredText.split('\n'),
             });
             if (data?.success) {
                 toast.success(t('serverSubusers.updateSuccess'));
@@ -287,49 +302,30 @@ export default function ServerSubusersPage() {
 
     if (!isEnabled(settings?.server_allow_subusers)) {
         return (
-            <div className='fp-surface flex flex-col items-center justify-center space-y-8 rounded-xl border py-24 text-center'>
-                <div className='relative flex h-32 w-32 items-center justify-center rounded-3xl border-2 border-red-500/20 bg-red-500/10'>
-                    <Lock className='h-16 w-16 text-red-500' />
-                </div>
-                <div className='max-w-md space-y-3 px-4'>
-                    <h2 className='text-3xl font-semibold tracking-tight'>{t('serverSubusers.featureDisabled')}</h2>
-                    <p className='text-muted-foreground text-lg leading-relaxed font-medium'>
-                        {t('serverSubusers.featureDisabledDescription')}
-                    </p>
-                </div>
-                <Button
-                    variant='outline'
-                    size='default'
-                    className='mt-8 h-14 rounded-2xl px-10'
-                    onClick={() => router.push(`/server/${uuidShort}`)}
-                >
-                    {t('common.goBack')}
-                </Button>
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverSubusers.title')} description={t('serverSubusers.description')} />
+                <BlockedState
+                    title={t('serverSubusers.featureDisabled')}
+                    description={t('serverSubusers.featureDisabledDescription')}
+                    actionLabel={t('common.goBack')}
+                    onAction={() => router.push(`/server/${uuidShort}`)}
+                />
             </div>
         );
     }
 
     if (loading && subusers.length === 0 && !searchQuery) {
-        return (
-            <div key={pathname} className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-semibold tracking-tight'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -350,7 +346,7 @@ export default function ServerSubusersPage() {
                                 disabled={loading}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSubusers.addSubuser')}
                             </Button>
                         )}
@@ -363,7 +359,7 @@ export default function ServerSubusersPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     </div>
@@ -371,15 +367,17 @@ export default function ServerSubusersPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-users', 'after-header')} />
 
-            {subusers.length === 0 && !searchQuery ? (
+            {loadError && subusers.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchSubusers()} />
+            ) : subusers.length === 0 && !searchQuery ? (
                 <EmptyState
                     title={t('serverSubusers.noSubusers')}
                     description={t('serverSubusers.noSubusersDescription')}
                     icon={Users}
                     action={
                         canCreate && (
-                            <Button size='default' onClick={() => setIsAddOpen(true)} className='h-14 px-10 text-lg'>
-                                <Plus className='mr-2 h-6 w-6' />
+                            <Button size='default' onClick={() => setIsAddOpen(true)}>
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSubusers.addSubuser')}
                             </Button>
                         )
@@ -391,7 +389,7 @@ export default function ServerSubusersPage() {
 
                     <div className='flex gap-2'>
                         <div className='relative flex-1'>
-                            <Search className='text-muted-foreground absolute top-1/2 left-4 z-10 h-5 w-5 -translate-y-1/2' />
+                            <Search className='text-muted-foreground absolute top-1/2 left-3 z-10 h-4 w-4 -translate-y-1/2' />
                             <Input
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -399,16 +397,16 @@ export default function ServerSubusersPage() {
                                 type='text'
                                 placeholder={t('serverSubusers.searchPlaceholder')}
                                 variant='surface'
-                                className='h-14 pl-12 text-base'
+                                className='pl-9'
                             />
                         </div>
                         <Button
                             size='default'
                             onClick={() => fetchSubusers(1)}
                             disabled={loading}
-                            className='h-14 rounded-2xl px-8'
+                            className='h-9 rounded-md px-4'
                         >
-                            <Search className='mr-2 h-5 w-5' />
+                            <Search className='mr-2 h-4 w-4' />
                             {t('common.search')}
                         </Button>
                     </div>
@@ -424,7 +422,7 @@ export default function ServerSubusersPage() {
 
                     {subusers.length === 0 ? (
                         <div className='fp-surface border-border/60 rounded-4xl border border-dashed py-12 text-center'>
-                            <h3 className='text-xl font-bold'>{t('serverSubusers.noResults')}</h3>
+                            <h3 className='text-base font-semibold'>{t('serverSubusers.noResults')}</h3>
                             <p className='text-muted-foreground mt-1'>{t('serverSubusers.noResultsDescription')}</p>
                             <Button
                                 variant='outline'
@@ -447,10 +445,11 @@ export default function ServerSubusersPage() {
                                     header: t('serverSubusers.username'),
                                     cell: (sub) => (
                                         <div className='flex min-w-0 items-center gap-3'>
-                                            <span className='fp-icon-tile text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                                            <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                                 <Users className='h-4 w-4' />
                                             </span>
                                             <p className='truncate font-medium'>{sub.username || sub.email}</p>
+                                            <IgnoredFilesBadge count={sub.ignored_files?.length ?? 0} />
                                         </div>
                                     ),
                                 },
@@ -463,7 +462,10 @@ export default function ServerSubusersPage() {
                             ]}
                             mobileCard={(sub) => (
                                 <div className='min-w-0 space-y-1'>
-                                    <p className='truncate font-medium'>{sub.username || sub.email}</p>
+                                    <p className='flex min-w-0 items-center gap-2'>
+                                        <span className='truncate font-medium'>{sub.username || sub.email}</span>
+                                        <IgnoredFilesBadge count={sub.ignored_files?.length ?? 0} />
+                                    </p>
                                     <p className='text-muted-foreground flex items-center gap-1.5 truncate text-xs'>
                                         <Mail className='h-3 w-3' />
                                         <Sensitive>{sub.email}</Sensitive>
@@ -506,15 +508,16 @@ export default function ServerSubusersPage() {
                             </div>
                             <div className='flex items-center gap-3'>
                                 <Button
+                                    aria-label={t('common.previousPage')}
                                     variant='outline'
                                     size='sm'
                                     disabled={pagination.current_page <= 1 || loading}
                                     onClick={() => fetchSubusers(pagination.current_page - 1)}
-                                    className='h-10 w-10 rounded-xl p-0'
+                                    className='h-10 w-10 rounded-lg p-0'
                                 >
                                     <ChevronLeft className='h-5 w-5' />
                                 </Button>
-                                <div className='bg-secondary/50 border-border/5 flex h-10 items-center rounded-xl border px-4 text-sm font-semibold'>
+                                <div className='bg-secondary/50 border-border/5 flex h-10 items-center rounded-lg border px-4 text-sm font-semibold'>
                                     {pagination.current_page} / {pagination.last_page}
                                 </div>
                                 <Button
@@ -522,7 +525,7 @@ export default function ServerSubusersPage() {
                                     size='sm'
                                     disabled={pagination.current_page >= pagination.last_page || loading}
                                     onClick={() => fetchSubusers(pagination.current_page + 1)}
-                                    className='h-10 w-10 rounded-xl p-0'
+                                    className='h-10 w-10 rounded-lg p-0'
                                 >
                                     <ChevronRight className='h-5 w-5' />
                                 </Button>
@@ -548,18 +551,18 @@ export default function ServerSubusersPage() {
                 </DialogHeader>
                 <div className='space-y-4 py-4'>
                     <div className='space-y-2'>
-                        <label className='text-muted-foreground text-sm font-bold'>
+                        <label className='text-muted-foreground text-sm font-semibold'>
                             {t('serverSubusers.emailLabel')}
                         </label>
                         <div className='relative'>
-                            <Mail className='text-muted-foreground absolute top-1/2 left-4 z-10 h-5 w-5 -translate-y-1/2' />
+                            <Mail className='text-muted-foreground absolute top-1/2 left-3 z-10 h-4 w-4 -translate-y-1/2' />
                             <Input
                                 value={addEmail}
                                 onChange={(e) => setAddEmail(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleAddSubuser()}
                                 type='email'
                                 placeholder={t('serverSubusers.emailPlaceholder')}
-                                className='h-14 pl-12'
+                                className='pl-9'
                             />
                         </div>
                     </div>
@@ -570,20 +573,15 @@ export default function ServerSubusersPage() {
                         size='default'
                         onClick={() => setIsAddOpen(false)}
                         disabled={addLoading}
-                        className='rounded-2xl'
+                        className='rounded-lg'
                     >
                         {t('common.cancel')}
                     </Button>
-                    <Button
-                        size='default'
-                        onClick={handleAddSubuser}
-                        disabled={addLoading || !addEmail}
-                        className='rounded-2xl'
-                    >
+                    <Button size='default' onClick={handleAddSubuser} disabled={addLoading || !addEmail}>
                         {addLoading ? (
                             <Loader2 className='mr-2 h-5 w-5 animate-spin' />
                         ) : (
-                            <Plus className='mr-2 h-5 w-5' />
+                            <Plus className='mr-2 h-4 w-4' />
                         )}
                         {t('serverSubusers.add')}
                     </Button>
@@ -611,21 +609,15 @@ export default function ServerSubusersPage() {
                         size='default'
                         onClick={() => setIsDeleteOpen(false)}
                         disabled={deleting}
-                        className='rounded-2xl'
+                        className='rounded-lg'
                     >
                         {t('common.cancel')}
                     </Button>
-                    <Button
-                        variant='destructive'
-                        size='default'
-                        onClick={handleDelete}
-                        disabled={deleting}
-                        className='rounded-2xl'
-                    >
+                    <Button variant='destructive' size='default' onClick={handleDelete} disabled={deleting}>
                         {deleting ? (
                             <Loader2 className='mr-2 h-5 w-5 animate-spin' />
                         ) : (
-                            <Trash2 className='mr-2 h-5 w-5' />
+                            <Trash2 className='mr-2 h-4 w-4' />
                         )}
                         {t('common.delete')}
                     </Button>
@@ -647,16 +639,16 @@ export default function ServerSubusersPage() {
                     <DialogDescription>{t('serverSubusers.managePermissionsDescription')}</DialogDescription>
                 </DialogHeader>
                 <div className='space-y-6 pt-4'>
-                    <div className='fp-surface flex items-center justify-between rounded-xl border p-5'>
+                    <div className='fp-surface flex items-center justify-between rounded-lg border p-5'>
                         <div className='flex items-center gap-4'>
-                            <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                <Mail className='text-primary h-5 w-5' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Mail className='h-4 w-4' />
                             </div>
                             <div className='flex flex-col'>
-                                <span className='text-muted-foreground text-xs font-semibold opacity-50'>
+                                <span className='text-muted-foreground text-xs font-medium'>
                                     {t('serverSubusers.user')}
                                 </span>
-                                <span className='text-sm font-bold tracking-tight'>
+                                <span className='text-sm font-semibold tracking-tight'>
                                     <Sensitive>{selectedSubuser?.email}</Sensitive>
                                 </span>
                             </div>
@@ -665,7 +657,7 @@ export default function ServerSubusersPage() {
                             variant='outline'
                             size='sm'
                             onClick={selectAllPermissions}
-                            className='border-border/10 hover:bg-secondary/20 h-10 rounded-xl px-4 text-xs font-bold'
+                            className='border-border/10 hover:bg-secondary/20 px-4 text-xs font-semibold'
                         >
                             {availablePermissions.every((p) => selectedPermissions.includes(p))
                                 ? t('serverSubusers.deselectAll')
@@ -674,9 +666,8 @@ export default function ServerSubusersPage() {
                     </div>
 
                     {permissionsLoadingData ? (
-                        <div className='flex flex-col items-center justify-center py-12'>
-                            <Loader2 className='text-primary h-10 w-10 animate-spin opacity-50' />
-                            <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
+                        <div className='flex justify-center py-10' role='status' aria-busy='true'>
+                            <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
                         </div>
                     ) : (
                         <>
@@ -684,11 +675,11 @@ export default function ServerSubusersPage() {
                             <div className='scrollbar-thin scrollbar-thumb-muted-foreground/10 max-h-[50vh] space-y-6 overflow-y-auto pr-2'>
                                 {Object.entries(groupedPermissions).map(([category, data]) => (
                                     <div key={category} className='space-y-4'>
-                                        <div className='fp-chrome-surface border-border/5 sticky top-0 z-10 -mx-2 border-b px-2 py-3 backdrop-blur-xl'>
-                                            <h4 className='text-primary text-lg font-semibold tracking-tight'>
+                                        <div className='fp-chrome-surface border-border/5 sticky top-0 z-10 -mx-2 border-b px-2 py-3'>
+                                            <h4 className='text-primary text-base font-semibold tracking-tight'>
                                                 {t(`serverSubusers.permissionCategories.${category}.name`)}
                                             </h4>
-                                            <p className='text-muted-foreground text-[10px] leading-relaxed font-medium opacity-70'>
+                                            <p className='text-muted-foreground text-xs leading-relaxed font-medium'>
                                                 {t(`serverSubusers.permissionCategories.${category}.description`)}
                                             </p>
                                         </div>
@@ -697,7 +688,7 @@ export default function ServerSubusersPage() {
                                                 <label
                                                     key={perm}
                                                     className={cn(
-                                                        'group flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-all',
+                                                        'group flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-all',
                                                         selectedPermissions.includes(perm)
                                                             ? 'bg-primary/5 border-primary/20'
                                                             : 'fp-surface border-border/5 hover:border-border/20',
@@ -724,7 +715,7 @@ export default function ServerSubusersPage() {
                                                         </div>
                                                     </div>
                                                     <div className='space-y-1'>
-                                                        <div className='text-sm leading-none font-bold'>
+                                                        <div className='text-sm leading-none font-semibold'>
                                                             {getPermissionName(perm)}
                                                         </div>
                                                         <div className='text-muted-foreground text-xs leading-relaxed font-medium'>
@@ -740,9 +731,38 @@ export default function ServerSubusersPage() {
                         </>
                     )}
 
-                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-2xl border px-5 py-4 text-xs font-semibold'>
+                    {!permissionsLoadingData && (
+                        <div className='fp-surface space-y-3 rounded-lg border p-5' data-testid='subuser-ignored-files'>
+                            <div className='flex items-start justify-between gap-3'>
+                                <div className='space-y-1'>
+                                    <label
+                                        htmlFor='subuser-ignored-files'
+                                        className='flex items-center gap-2 text-sm font-semibold'
+                                    >
+                                        <EyeOff className='text-primary h-4 w-4' />
+                                        {t('serverSubusers.ignoredFiles.title')}
+                                    </label>
+                                    <p className='text-muted-foreground text-xs'>
+                                        {t('serverSubusers.ignoredFiles.description')}
+                                    </p>
+                                </div>
+                                <IgnoredFilesBadge count={ignoredPatternCount} />
+                            </div>
+                            <Textarea
+                                id='subuser-ignored-files'
+                                value={ignoredText}
+                                onChange={(e) => setIgnoredText(e.target.value)}
+                                placeholder={t('serverSubusers.ignoredFiles.placeholder')}
+                                className='min-h-[110px] font-mono text-xs'
+                                spellCheck={false}
+                            />
+                            <p className='text-muted-foreground text-xs'>{t('serverSubusers.ignoredFiles.help')}</p>
+                        </div>
+                    )}
+
+                    <div className='text-primary/80 bg-primary/5 border-primary/10 flex items-center gap-3 rounded-lg border px-5 py-4 text-xs font-semibold'>
                         <Shield className='h-4 w-4' />
-                        {selectedPermissions.length} {t('serverSubusers.permissionsSelected')}
+                        {t('serverSubusers.permissionsSelectedCount', { count: String(selectedPermissions.length) })}
                     </div>
 
                     <div className='border-border/5 flex justify-end gap-3 border-t pt-6'>
@@ -751,7 +771,7 @@ export default function ServerSubusersPage() {
                             size='default'
                             onClick={() => closePermissions(false)}
                             disabled={savingPermissions}
-                            className='rounded-2xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
@@ -759,13 +779,13 @@ export default function ServerSubusersPage() {
                             size='default'
                             onClick={handleSavePermissions}
                             disabled={savingPermissions}
-                            className='rounded-2xl'
+
                             data-fp-save-shortcut
                         >
                             {savingPermissions ? (
                                 <Loader2 className='mr-2 h-5 w-5 animate-spin' />
                             ) : (
-                                <RefreshCw className='mr-2 h-5 w-5' />
+                                <RefreshCw className='mr-2 h-4 w-4' />
                             )}
                             {t('common.saveChanges')}
                         </Button>
@@ -775,5 +795,28 @@ export default function ServerSubusersPage() {
             <WidgetRenderer widgets={getWidgets('server-users', 'bottom-of-page')} />
             <ServerPageTips page='users' />
         </div>
+    );
+}
+
+/** Patterns that count: blank lines and # comments are ignored. */
+function countIgnoredPatterns(text: string): number {
+    return text.split('\n').filter((line) => {
+        const trimmed = line.trim();
+        return trimmed !== '' && !trimmed.startsWith('#');
+    }).length;
+}
+
+function IgnoredFilesBadge({ count }: { count: number }) {
+    const { t } = useTranslation();
+    if (count <= 0) return null;
+    return (
+        <span
+            className='border-border/60 bg-muted/40 text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium'
+            title={t('serverSubusers.ignoredFiles.badgeTitle')}
+            data-testid='subuser-ignored-badge'
+        >
+            <EyeOff className='h-3 w-3' />
+            {t('serverSubusers.ignoredFiles.badge', { count: String(count) })}
+        </span>
     );
 }

@@ -16,35 +16,25 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { cn } from '@/lib/utils';
+import { STATUS_TONE_DOT, STATUS_TONE_TEXT, statusTone } from '@/lib/status-tone';
 import { useTranslation } from '@/contexts/TranslationContext';
 import type { DaemonStatus } from './types';
 
+const statusStyle = (status: DaemonStatus) => {
+    const tone = statusTone(status);
+    return {
+        pill: cn('border-border', STATUS_TONE_TEXT[tone]),
+        dot: STATUS_TONE_DOT[tone],
+        text: tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : STATUS_TONE_TEXT[tone],
+    };
+};
+
 export const DAEMON_STATUS_STYLES: Record<DaemonStatus, { pill: string; dot: string; text: string }> = {
-    healthy: {
-        pill: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-        dot: 'bg-emerald-500',
-        text: 'text-emerald-600 dark:text-emerald-400',
-    },
-    degraded: {
-        pill: 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-        dot: 'bg-amber-500',
-        text: 'text-amber-600 dark:text-amber-400',
-    },
-    unhealthy: {
-        pill: 'border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400',
-        dot: 'bg-red-500',
-        text: 'text-red-600 dark:text-red-400',
-    },
-    unreachable: {
-        pill: 'border-zinc-500/25 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300',
-        dot: 'bg-zinc-500',
-        text: 'text-zinc-600 dark:text-zinc-300',
-    },
-    unsupported: {
-        pill: 'border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400',
-        dot: 'bg-sky-500',
-        text: 'text-sky-600 dark:text-sky-400',
-    },
+    healthy: statusStyle('healthy'),
+    degraded: statusStyle('degraded'),
+    unhealthy: statusStyle('unhealthy'),
+    unreachable: statusStyle('unreachable'),
+    unsupported: statusStyle('unsupported'),
 };
 
 interface DaemonHealthBadgeProps {
@@ -61,11 +51,14 @@ export function DaemonHealthBadge({ status, failingChecks, size = 'sm', classNam
         return (
             <span
                 className={cn(
-                    'border-border bg-muted/40 text-muted-foreground inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
+                    'border-border text-muted-foreground inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium',
                     className,
                 )}
             >
-                <span className='bg-muted-foreground/40 h-1.5 w-1.5 rounded-full' aria-hidden />
+                <span
+                    className='h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500 motion-reduce:animate-none'
+                    aria-hidden
+                />
                 {t('admin.daemonHealth.status.checking')}
             </span>
         );
@@ -81,12 +74,12 @@ export function DaemonHealthBadge({ status, failingChecks, size = 'sm', classNam
             title={title}
             className={cn(
                 'inline-flex items-center gap-1.5 rounded-md border font-medium whitespace-nowrap',
-                size === 'sm' ? 'px-1.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
+                size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-sm',
                 style.pill,
                 className,
             )}
         >
-            <span className={cn('rounded-full', size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2', style.dot)} aria-hidden />
+            <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} aria-hidden />
             {t(`admin.daemonHealth.status.${status}`)}
         </span>
     );

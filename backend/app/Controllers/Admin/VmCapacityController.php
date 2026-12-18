@@ -26,6 +26,7 @@ use App\Config\ConfigInterface;
 use App\Chat\VmInstanceActivity;
 use App\Services\Vm\VmInstanceUtil;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -54,8 +55,18 @@ class VmCapacityController
             $alloc[(int) $row['vm_node_id']] = $row;
         }
 
+        $visibleNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $allVmNodes = VmNode::getAllVmNodes();
+        if ($visibleNodeIds !== null) {
+            $visibleLookup = array_fill_keys($visibleNodeIds, true);
+            $allVmNodes = array_values(array_filter(
+                $allVmNodes,
+                static fn (array $node): bool => isset($visibleLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
+
         $nodes = [];
-        foreach (VmNode::getAllVmNodes() as $node) {
+        foreach ($allVmNodes as $node) {
             $id = (int) $node['id'];
             $a = $alloc[$id] ?? ['instances' => 0, 'memory_mb' => 0, 'vcpus' => 0, 'disk_gb' => 0, 'suspended' => 0];
             $entry = [
@@ -139,7 +150,7 @@ class VmCapacityController
     /** Start a live (qemu) or restart (lxc) migration to another node in the same Proxmox cluster. */
     public function migrate(Request $request, int $id): Response
     {
-        $ctx = $this->migrationContext($id);
+        $ctx = $this->migrationContext($id, $request);
         if ($ctx instanceof Response) {
             return $ctx;
         }
@@ -182,7 +193,7 @@ class VmCapacityController
     /** Poll a migration task; once Proxmox reports the VM on a new node the panel record follows. */
     public function migrationStatus(Request $request, int $id): Response
     {
-        $ctx = $this->migrationContext($id);
+        $ctx = $this->migrationContext($id, $request);
         if ($ctx instanceof Response) {
             return $ctx;
         }
@@ -221,13 +232,16 @@ class VmCapacityController
     }
 
     /** @return array{0: array, 1: array, 2: \App\Services\Proxmox\Proxmox}|Response */
-    private function migrationContext(int $id): array | Response
+    private function migrationContext(int $id, Request $request): array | Response
     {
         if (App::getInstance(true)->getConfig()->getSetting(ConfigInterface::VDS_MIGRATION_ENABLED, 'false') !== 'true') {
             return ApiResponse::error('Live migration is disabled in the VDS settings', 'FEATURE_DISABLED', 403);
         }
         $instance = VmInstance::getById($id);
         if (!$instance || empty($instance['pve_node'])) {
+            return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
             return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
         }
         $vmNode = VmNode::getVmNodeById((int) $instance['vm_node_id']);

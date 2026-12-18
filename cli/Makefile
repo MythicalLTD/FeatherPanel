@@ -31,7 +31,7 @@ RIDS := linux-x64 linux-arm linux-arm64 win-x64 win-arm64 osx-x64 osx-arm64
 
 all: info clean build summary
 
-.PHONY: all info clean build summary
+.PHONY: all info clean build summary test
 
 info:
 	@echo ""
@@ -202,3 +202,6 @@ summary:
 	echo ""; \
 	echo "Ready for distribution!"
 
+
+test: check-dotnet
+	dotnet test tests/FeatherCli.Tests

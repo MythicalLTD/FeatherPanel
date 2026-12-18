@@ -160,13 +160,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
             >
                 <div className='space-y-6'>
                     <div className='flex justify-end'>
-                        <Button
-                            variant='outline'
-                            size='sm'
-                            onClick={fetchModules}
-                            loading={loading}
-                            className='rounded-xl'
-                        >
+                        <Button variant='outline' size='sm' onClick={fetchModules} loading={loading}>
                             <RotateCw className={`mr-2 h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                             {t('common.reload')}
                         </Button>
@@ -174,11 +168,11 @@ export function ModulesTab({ node }: ModulesTabProps) {
 
                     <div className='relative min-h-[400px]'>
                         {loading && !modules.length ? (
-                            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+                            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
                                 {[1, 2, 3, 4].map((i) => (
                                     <div
                                         key={i}
-                                        className='bg-muted/20 border-border/50 h-48 animate-pulse rounded-2xl border'
+                                        className='bg-muted/20 border-border/50 h-48 animate-pulse rounded-lg border'
                                     />
                                 ))}
                             </div>
@@ -188,37 +182,39 @@ export function ModulesTab({ node }: ModulesTabProps) {
                                     <LayoutGrid className='text-muted-foreground/30 h-12 w-12' />
                                 </div>
                                 <div className='max-w-xs'>
-                                    <h3 className='text-lg font-bold'>{t('admin.node.view.modules.no_modules')}</h3>
+                                    <h3 className='text-base font-semibold'>
+                                        {t('admin.node.view.modules.no_modules')}
+                                    </h3>
                                     <p className='text-muted-foreground text-sm'>
                                         {t('admin.node.view.modules.no_modules_description')}
                                     </p>
                                 </div>
                             </div>
                         ) : (
-                            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+                            <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
                                 {modules.map((module) => (
                                     <Card
                                         key={module.name}
-                                        className={`group border-border/50 bg-muted/10 hover:bg-muted/20 hover:border-primary/30 relative overflow-hidden rounded-2xl transition-all duration-300`}
+                                        className={`group border-border/50 bg-muted/10 hover:bg-muted/20 hover:border-primary/30 relative overflow-hidden rounded-lg transition-all duration-300`}
                                     >
                                         <CardHeader className='pb-4'>
                                             <div className='flex items-start justify-between'>
                                                 <div className='flex items-center gap-4'>
-                                                    <div className='bg-primary/10 text-primary group-hover:bg-primary rounded-xl p-3 transition-all duration-300 group-hover:text-white'>
+                                                    <div className='bg-primary/10 text-primary group-hover:bg-primary rounded-lg p-3 transition-all duration-300 group-hover:text-white'>
                                                         <LayoutGrid className='h-5 w-5' />
                                                     </div>
                                                     <div className='space-y-1'>
                                                         <div className='flex items-center gap-2'>
-                                                            <CardTitle className='text-base font-bold'>
+                                                            <CardTitle className='text-sm font-semibold'>
                                                                 {module.name}
                                                             </CardTitle>
-                                                            <span className='text-muted-foreground bg-muted/50 rounded px-1.5 py-0.5 font-mono text-[10px]'>
+                                                            <span className='text-muted-foreground bg-muted/50 rounded px-1.5 py-0.5 font-mono text-xs'>
                                                                 v{module.version}
                                                             </span>
                                                         </div>
                                                         <Badge
                                                             variant={module.enabled ? 'default' : 'outline'}
-                                                            className={`h-5 text-[10px] font-bold tracking-wider uppercase ${
+                                                            className={`h-5 text-[11px] font-medium ${
                                                                 module.enabled
                                                                     ? 'bg-primary/20 text-primary border-primary/20'
                                                                     : 'text-muted-foreground'
@@ -265,7 +261,7 @@ export function ModulesTab({ node }: ModulesTabProps) {
                                             </div>
                                         </CardContent>
                                         {toggling === module.name && (
-                                            <div className='bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-[1px]'>
+                                            <div className='bg-background/80 absolute inset-0 z-10 flex items-center justify-center'>
                                                 <Loader2 className='text-primary h-6 w-6 animate-spin' />
                                             </div>
                                         )}
@@ -287,13 +283,13 @@ export function ModulesTab({ node }: ModulesTabProps) {
 
                 <div className='space-y-4 py-4'>
                     {selectedModule?.enabled && (
-                        <div className='flex items-center gap-3 rounded-xl border border-orange-500/25 bg-orange-500/[0.06] p-4 text-xs text-orange-500'>
+                        <div className='text-foreground fp-surface-inset flex items-center gap-3 rounded-lg border p-4 text-xs'>
                             <AlertTriangle className='h-4 w-4 shrink-0' />
                             {t('admin.node.view.modules.configure_disabled_notice')}
                         </div>
                     )}
                     <textarea
-                        className='bg-muted/50 border-border focus:ring-primary h-80 w-full rounded-xl border p-4 font-mono text-xs focus:ring-1 focus:outline-none'
+                        className='fp-surface-inset focus:ring-primary h-80 w-full rounded-lg border p-4 font-mono text-xs focus:ring-1 focus:outline-none'
                         value={configData}
                         onChange={(e) => setConfigData(e.target.value)}
                         placeholder='{ ... }'

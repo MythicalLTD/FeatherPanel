@@ -232,7 +232,7 @@ function DockTooltip({
         >
             <div
                 className={cn(
-                    'border-border bg-card text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-xl shadow-black/40',
+                    'fp-surface text-card-foreground relative rounded-lg border px-3 py-2 text-sm font-semibold shadow-lg',
                     'max-w-[min(18rem,90vw)] truncate whitespace-nowrap',
                 )}
             >
@@ -291,7 +291,7 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
             <div className='flex flex-col items-center justify-center gap-1 overflow-visible'>
                 <div
                     className={cn(
-                        'relative flex origin-bottom items-center justify-center overflow-hidden rounded-xl border transition-[transform,background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none',
+                        'relative flex origin-bottom items-center justify-center overflow-hidden rounded-lg border transition-[transform,background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none',
                         hovered && 'scale-[1.15] motion-reduce:scale-100',
                         active
                             ? 'border-primary/40 bg-primary/12 text-primary'
@@ -314,7 +314,7 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
                     <span
                         ref={labelRef}
                         className={cn(
-                            'block w-full truncate px-0.5 text-center text-[10px] leading-tight font-medium',
+                            'block w-full truncate px-0.5 text-center text-[11px] leading-tight font-medium',
                             active ? 'text-primary' : 'text-muted-foreground',
                         )}
                     >
@@ -325,20 +325,6 @@ export function MacDockItem({ label, active, className, children }: MacDockItemP
         </div>
     );
 }
-
-export function getDockMetrics(dockSize: DockSize, itemCount = 0, compact = false, withLabels = false) {
-    const cfg = DOCK_SIZE_CONFIG[resolveDockSize(dockSize, itemCount, compact)];
-    const labelExtra = withLabels ? cfg.caption + 4 : 0;
-    const shellHeight = cfg.tile + cfg.padY * 2 + labelExtra + 12;
-    return { panelMinHeight: shellHeight, shellPadding: shellHeight + 28 };
-}
-
-/** Icons-only (compact chrome). Prefer EXPANDED for the expanded dock. */
-export const DOCK_PANEL_HEIGHT_CLASS: Record<DockSize, string> = {
-    sm: 'h-[52px]',
-    md: 'h-[60px]',
-    lg: 'h-[68px]',
-};
 
 export const DOCK_PANEL_COLLAPSED_CLASS = 'h-[50px]';
 
@@ -354,12 +340,6 @@ export const DOCK_PANEL_LABELS_CLASS: Record<DockSize, string> = {
     sm: 'h-[78px]',
     md: 'h-[88px]',
     lg: 'h-[98px]',
-};
-
-export const DOCK_SHELL_INSET_CLASS: Record<DockSize, string> = {
-    sm: 'lg:pb-[64px]',
-    md: 'lg:pb-[72px]',
-    lg: 'lg:pb-[80px]',
 };
 
 export const DOCK_SHELL_INSET_COLLAPSED_CLASS = 'lg:pb-[62px]';

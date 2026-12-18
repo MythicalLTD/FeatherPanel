@@ -343,15 +343,15 @@ export function BuilderWorkspace({
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='space-y-6'>
-                <PageHeader
-                    title={t('admin.dev.developerModeRequired')}
-                    description={t('admin.dev.developerModeDescription')}
-                    icon={LayoutTemplate}
-                    actions={
-                        <Button onClick={() => router.push('/admin/settings')}>{t('admin.dev.goToSettings')}</Button>
-                    }
-                />
+            <div className='flex min-h-[60svh] items-center justify-center p-6'>
+                <div className='max-w-sm text-center'>
+                    <LayoutTemplate className='text-muted-foreground mx-auto mb-3 h-5 w-5' aria-hidden />
+                    <h1 className='text-foreground text-base font-semibold'>{t('admin.dev.developerModeRequired')}</h1>
+                    <p className='text-muted-foreground mt-1 text-sm'>{t('admin.dev.developerModeDescription')}</p>
+                    <Button variant='outline' size='sm' className='mt-4' onClick={() => router.push('/admin/settings')}>
+                        {t('admin.dev.goToSettings')}
+                    </Button>
+                </div>
             </div>
         );
     }
@@ -451,7 +451,7 @@ export function BuilderWorkspace({
                 </div>
             ) : (
                 <div className='space-y-4'>
-                    <div className='bg-card/40 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4'>
+                    <div className='fp-surface-inset flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4'>
                         <div>
                             <p className='text-sm font-semibold'>{t('admin.builder.ship.title')}</p>
                             <p className='text-muted-foreground text-sm'>{t('admin.builder.ship.description')}</p>
@@ -603,7 +603,7 @@ export function BuilderWorkspace({
 
             {errors.length > 0 && (
                 <div
-                    className='border-destructive/30 bg-destructive/5 rounded-2xl border px-4 py-3 text-sm'
+                    className='border-destructive/30 bg-destructive/5 rounded-lg border px-4 py-3 text-sm'
                     data-testid='plugin-builder-errors'
                 >
                     <ul className='list-disc space-y-1 pl-4'>

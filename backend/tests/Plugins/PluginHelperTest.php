@@ -52,4 +52,18 @@ class PluginHelperTest extends TestCase
         $config = PluginHelper::getPluginConfig('test_plugin');
         $this->assertIsArray($config);
     }
+
+    public function testSetPluginsDirOverrideIsHonoredAndCleared(): void
+    {
+        $dir = sys_get_temp_dir() . '/fp-helper-' . uniqid('', true);
+        mkdir($dir, 0777, true);
+        try {
+            PluginHelper::setPluginsDir($dir);
+            $this->assertSame($dir, PluginHelper::getPluginsDir());
+        } finally {
+            PluginHelper::setPluginsDir(null);
+            @rmdir($dir);
+        }
+        $this->assertIsString(PluginHelper::getPluginsDir());
+    }
 }

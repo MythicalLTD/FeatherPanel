@@ -55,8 +55,8 @@ export function Step5FeatureLimits({ formData, setFormData }: StepProps) {
 
                     <div className='space-y-4'>
                         <div className='flex items-center gap-3'>
-                            <div className='rounded-lg bg-blue-500/10 p-2'>
-                                <Plug className='h-5 w-5 text-blue-500' />
+                            <div className='rounded-lg bg-sky-500/10 p-2'>
+                                <Plug className='h-5 w-5 text-sky-500' />
                             </div>
                             <Label className='text-base font-semibold'>
                                 {t('admin.servers.form.allocation_limit')}

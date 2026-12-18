@@ -19,7 +19,42 @@ namespace App\Chat;
 
 class Location
 {
+    public const DEFAULT_TYPE = 'game';
+
+    /** @var list<string> */
+    public const TYPES = ['game', 'vps', 'web'];
+
+    /** @var list<string> */
+    public const CREATE_FIELDS = ['name', 'description', 'flag_code', 'latitude', 'longitude', 'type'];
     private static string $table = 'featherpanel_locations';
+
+    /**
+     * Build the insert row for create() without touching the database.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public static function buildCreateInsert(array $data): array
+    {
+        $insert = [];
+        foreach (self::CREATE_FIELDS as $field) {
+            $insert[$field] = $data[$field] ?? null;
+        }
+        if (empty($insert['type'])) {
+            $insert['type'] = self::DEFAULT_TYPE;
+        }
+
+        return $insert;
+    }
+
+    /**
+     * Whether a location type filter value is allowed.
+     */
+    public static function isValidType(?string $type): bool
+    {
+        return $type !== null && $type !== '' && in_array($type, self::TYPES, true);
+    }
 
     public static function getAll(?string $search = null, int $limit = 10, int $offset = 0, ?string $type = null): array
     {
@@ -31,7 +66,7 @@ class Location
             $conditions[] = '(name LIKE :search OR description LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
-        if ($type !== null && $type !== '' && in_array($type, ['game', 'vps', 'web'], true)) {
+        if (self::isValidType($type)) {
             $conditions[] = 'type = :loc_type';
             $params['loc_type'] = $type;
         }
@@ -110,7 +145,7 @@ class Location
             $conditions[] = '(name LIKE :search OR description LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
-        if ($type !== null && $type !== '' && in_array($type, ['game', 'vps', 'web'], true)) {
+        if (self::isValidType($type)) {
             $conditions[] = 'type = :loc_type';
             $params['loc_type'] = $type;
         }
@@ -132,14 +167,8 @@ class Location
 
     public static function create(array $data): int | false
     {
-        $fields = ['name', 'description', 'flag_code', 'latitude', 'longitude', 'type'];
-        $insert = [];
-        foreach ($fields as $field) {
-            $insert[$field] = $data[$field] ?? null;
-        }
-        if (empty($insert['type'])) {
-            $insert['type'] = 'game';
-        }
+        $insert = self::buildCreateInsert($data);
+        $fields = array_keys($insert);
 
         // Handle optional ID for migrations
         $hasId = isset($data['id']) && is_int($data['id']) && $data['id'] > 0;

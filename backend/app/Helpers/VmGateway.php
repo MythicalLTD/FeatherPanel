@@ -50,6 +50,11 @@ class VmGateway
             return false;
         }
 
+        // System VDS belong to the panel: only staff with VM permissions (checked above) may use them.
+        if (VmInstance::isSystem($vmInstance)) {
+            return false;
+        }
+
         // Owner check
         if (isset($vmInstance['user_uuid']) && $vmInstance['user_uuid'] === $userUuid) {
             return true;
@@ -61,7 +66,8 @@ class VmGateway
             return true;
         }
 
-        return false;
+        // Shared with a team the user belongs to.
+        return TeamAccess::vdsGrant((int) $user['id'], $vmInstanceId) !== null;
     }
 
     /**
@@ -81,7 +87,7 @@ class VmGateway
         $user = User::getUserByUuid($userUuid);
         $vmInstance = VmInstance::getById($vmInstanceId);
 
-        if (!$user || !$vmInstance) {
+        if (!$user || !$vmInstance || VmInstance::isSystem($vmInstance)) {
             return false;
         }
 
@@ -90,7 +96,21 @@ class VmGateway
             return true;
         }
 
-        // Check subuser permissions
-        return VmSubuser::hasPermission((int) $user['id'], $vmInstanceId, $permission);
+        // Check subuser permissions, then what a team grants
+        if (VmSubuser::hasPermission((int) $user['id'], $vmInstanceId, $permission)) {
+            return true;
+        }
+
+        return in_array($permission, self::teamPermissions((int) $user['id'], $vmInstanceId), true);
+    }
+
+    /**
+     * VDS permissions a user holds through teams on one VDS.
+     *
+     * @return list<string>
+     */
+    public static function teamPermissions(int $userId, int $vmInstanceId): array
+    {
+        return TeamAccess::vdsGrant($userId, $vmInstanceId)['permissions'] ?? [];
     }
 }

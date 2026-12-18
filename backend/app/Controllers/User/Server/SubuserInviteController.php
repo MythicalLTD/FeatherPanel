@@ -83,6 +83,10 @@ class SubuserInviteController
             return ApiResponse::error('Uses must be between 1 and 50', 'INVALID_INVITE_USES', 400);
         }
 
+        if (Server::isSystem($server)) {
+            return ApiResponse::error('System servers cannot have subusers', 'SYSTEM_SERVER_NO_SUBUSERS', 400);
+        }
+
         $invite = SubuserInvite::create((int) $server['id'], (int) $actor['id'], $permissions, $hours * 3600, $maxUses);
         if ($invite === null) {
             return ApiResponse::error('Failed to create the invite', 'CREATE_FAILED', 500);

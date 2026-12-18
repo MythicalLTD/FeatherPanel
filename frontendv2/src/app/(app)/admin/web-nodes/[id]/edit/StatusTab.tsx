@@ -163,7 +163,7 @@ export function StatusTab({ nodeId }: StatusTabProps) {
 
     if (error && !health && !system && !utilization) {
         return (
-            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-2xl border p-6 text-center'>
+            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-lg border p-6 text-center'>
                 <AlertCircle className='text-destructive mx-auto h-8 w-8' />
                 <p className='text-destructive font-medium'>{error}</p>
                 <Button variant='outline' size='sm' onClick={() => void load()}>
@@ -193,7 +193,13 @@ export function StatusTab({ nodeId }: StatusTabProps) {
 
             <PageCard title={t('admin.webNodes.status.health')} icon={HeartPulse}>
                 <div className='flex flex-wrap items-center gap-3'>
-                    <Badge className={healthy ? 'bg-emerald-500/15 text-emerald-600' : 'bg-red-500/15 text-red-600'}>
+                    <Badge
+                        className={
+                            healthy
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                : 'bg-red-500/10 text-red-700 dark:text-red-400'
+                        }
+                    >
                         {healthy ? (
                             <CheckCircle2 className='mr-1 h-3.5 w-3.5' />
                         ) : (

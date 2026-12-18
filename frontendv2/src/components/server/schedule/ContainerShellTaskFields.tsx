@@ -40,8 +40,8 @@ export function ContainerShellTaskFields({ fields, setFields, disabled = false }
     return (
         <div className='space-y-6'>
             <div className='space-y-2.5'>
-                <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                    {t('serverTasks.containerShellCommand')} <span className='text-primary'>*</span>
+                <Label className='text-sm font-medium'>
+                    {t('serverTasks.containerShellCommand')} <span className='font-semibold text-red-500'>*</span>
                 </Label>
                 <Textarea
                     className='min-h-[100px] font-mono text-xs font-medium'
@@ -55,9 +55,7 @@ export function ContainerShellTaskFields({ fields, setFields, disabled = false }
                 <p className='text-muted-foreground ml-1 text-xs'>{t('serverTasks.containerShellHint')}</p>
             </div>
             <div className='space-y-2.5'>
-                <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                    {t('serverTasks.containerShellTimeout')}
-                </Label>
+                <Label className='text-sm font-medium'>{t('serverTasks.containerShellTimeout')}</Label>
                 <Input
                     type='number'
                     min={CONTAINER_SHELL_TIMEOUT_MIN}

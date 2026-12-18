@@ -27,17 +27,17 @@ export function displayWebSpaceStatus(webspace: Pick<WebSpace, 'status' | 'state
 export function getWebSpaceStatusDotColor(status: string): string {
     switch (status) {
         case 'running':
-            return 'bg-green-500';
+            return 'bg-emerald-500';
         case 'starting':
         case 'installing':
         case 'reinstalling':
             return 'bg-blue-500';
         case 'stopping':
         case 'transferring':
-            return 'bg-yellow-500';
+            return 'bg-amber-500';
         case 'stopped':
         case 'offline':
-            return 'bg-gray-500';
+            return 'bg-zinc-500';
         case 'unknown':
             return 'bg-muted-foreground/40';
         case 'suspended':

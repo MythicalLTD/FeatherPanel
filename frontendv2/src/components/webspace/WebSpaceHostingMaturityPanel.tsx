@@ -37,9 +37,9 @@ interface WebSpaceHostingMaturityPanelProps {
 }
 
 function tierStyles(tier: string) {
-    if (tier === 'production') return 'from-emerald-500/20 to-emerald-500/5 text-emerald-700 dark:text-emerald-300';
-    if (tier === 'staging') return 'from-amber-500/20 to-amber-500/5 text-amber-800 dark:text-amber-300';
-    return 'from-red-500/20 to-red-500/5 text-red-700 dark:text-red-300';
+    if (tier === 'production') return 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300';
+    if (tier === 'staging') return 'border-amber-500/30 text-amber-800 dark:text-amber-300';
+    return 'border-red-500/30 text-red-700 dark:text-red-300';
 }
 
 export function WebSpaceHostingMaturityPanel({
@@ -72,16 +72,16 @@ export function WebSpaceHostingMaturityPanel({
     };
 
     return (
-        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-2xl border shadow-sm', className)}>
+        <div className={cn('fp-surface overflow-hidden rounded-lg border', className)}>
             <div className='flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='min-w-0 flex-1 space-y-2'>
                     <div className='flex flex-wrap items-center gap-2'>
-                        <Rocket className='text-primary h-5 w-5' />
+                        <Rocket className='text-muted-foreground h-4 w-4' />
                         <h3 className='text-base font-semibold'>{t('webSpaces.hosting.title')}</h3>
                         {data && (
                             <span
                                 className={cn(
-                                    'rounded-full bg-gradient-to-r px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/10 ring-inset',
+                                    'rounded-md border px-1.5 py-0.5 text-xs font-medium',
                                     tierStyles(data.tier),
                                 )}
                             >
@@ -118,7 +118,7 @@ export function WebSpaceHostingMaturityPanel({
                     <div className='px-5 pb-5'>
                         <div className='mb-2 flex items-end justify-between gap-3'>
                             <div>
-                                <p className='text-3xl font-bold tabular-nums'>{data.score}%</p>
+                                <p className='text-2xl font-semibold tabular-nums'>{data.score}%</p>
                                 <p className='text-muted-foreground text-xs'>
                                     {t('webSpaces.hosting.scoreHelp', {
                                         ready: String(data.summary.ready),
@@ -151,7 +151,7 @@ export function WebSpaceHostingMaturityPanel({
                                 <Wrench className='text-primary h-4 w-4' />
                                 {t('webSpaces.hosting.setupTitle')}
                             </h4>
-                            <ul className='divide-border divide-y rounded-xl border text-sm'>
+                            <ul className='divide-border divide-y rounded-lg border text-sm'>
                                 {data.setup.map((item) => (
                                     <li key={item.id} className='flex gap-3 px-3 py-2.5'>
                                         {item.status === 'ready' ? (
@@ -184,7 +184,7 @@ export function WebSpaceHostingMaturityPanel({
                                 {data.builtin.map((item) => (
                                     <li
                                         key={item.id}
-                                        className='bg-muted/30 border-border/40 flex items-center gap-2 rounded-lg border px-3 py-2 text-sm'
+                                        className='fp-surface-inset flex items-center gap-2 rounded-lg border px-3 py-2 text-sm'
                                     >
                                         <CheckCircle2
                                             className={cn(
@@ -209,7 +209,7 @@ export function WebSpaceHostingMaturityPanel({
                                 <Clock className='text-muted-foreground h-4 w-4' />
                                 {t('webSpaces.hosting.roadmapTitle')}
                                 <span className='text-muted-foreground text-xs font-normal'>
-                                    ({data.roadmap.length} {t('webSpaces.hosting.roadmapCount')})
+                                    ({t('webSpaces.hosting.roadmapItems', { count: String(data.roadmap.length) })})
                                 </span>
                             </span>
                             <span className='text-muted-foreground text-xs'>{showRoadmap ? '-' : '+'}</span>
@@ -223,7 +223,7 @@ export function WebSpaceHostingMaturityPanel({
                                     {data.roadmap.map((item) => (
                                         <li
                                             key={item.id}
-                                            className='bg-muted/20 border-border/40 rounded-lg border px-3 py-2 text-sm'
+                                            className='fp-surface-inset rounded-lg border px-3 py-2 text-sm'
                                         >
                                             <p className='font-medium'>{label('webSpaces.hosting.roadmap', item.id)}</p>
                                             <p className='text-muted-foreground mt-0.5 text-xs'>

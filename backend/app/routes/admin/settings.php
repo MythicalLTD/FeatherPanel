@@ -142,4 +142,34 @@ return function (RouteCollection $routes): void {
         Permissions::ADMIN_SETTINGS_EDIT,
         ['POST']
     );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-settings-docker-updater-status',
+        '/api/admin/settings/docker/updater',
+        function (Request $request) {
+            return (new SettingsController())->getDockerUpdaterStatus($request);
+        },
+        Permissions::ADMIN_SETTINGS_VIEW,
+        ['GET']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-settings-docker-updater-job',
+        '/api/admin/settings/docker/updater/job',
+        function (Request $request) {
+            return (new SettingsController())->getDockerUpdateJob($request);
+        },
+        Permissions::ADMIN_SETTINGS_VIEW,
+        ['GET']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-settings-docker-updater-branches',
+        '/api/admin/settings/docker/updater/branches',
+        function (Request $request) {
+            return (new SettingsController())->getDockerUpdaterBranches($request);
+        },
+        Permissions::ADMIN_SETTINGS_VIEW,
+        ['GET']
+    );
 };

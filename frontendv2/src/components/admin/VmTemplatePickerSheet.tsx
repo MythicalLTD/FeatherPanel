@@ -184,7 +184,7 @@ export function VmTemplatePickerSheet({
             onSearchChange={setSearch}
             showBrowseChrome={mode === 'browse'}
             toolbar={
-                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-xl border p-1'>
+                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-lg border p-1'>
                     <button
                         type='button'
                         onClick={() => setMode('browse')}
@@ -266,7 +266,7 @@ export function VmTemplatePickerSheet({
                             <AlertTitle className='text-xs'>
                                 {t('admin.vdsNodes.templates.security_recommendation')}
                             </AlertTitle>
-                            <AlertDescription className='text-[10px] leading-tight'>
+                            <AlertDescription className='text-xs leading-tight'>
                                 {t('admin.vdsNodes.templates.lxc_security_warning')}
                             </AlertDescription>
                         </Alert>
@@ -312,7 +312,7 @@ export function VmTemplatePickerSheet({
                             onOpenChange(false);
                         }}
                         className={cn(
-                            'w-full rounded-xl border p-3 text-left transition-all',
+                            'w-full rounded-lg border p-3 text-left transition-all',
                             selectedTemplateId === tpl.id
                                 ? 'border-primary bg-primary/5'
                                 : 'border-border/50 hover:border-primary hover:bg-primary/5',

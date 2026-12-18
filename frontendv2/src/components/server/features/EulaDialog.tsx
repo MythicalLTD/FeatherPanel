@@ -80,15 +80,15 @@ export function EulaDialog({ isOpen, onClose, server, onAccepted }: EulaDialogPr
         <Dialog open={isOpen} onClose={onClose}>
             <DialogHeader>
                 <DialogTitle className='flex items-center gap-2'>
-                    <AlertCircle className='h-5 w-5 text-yellow-600 dark:text-yellow-400' />
+                    <AlertCircle className='h-5 w-5 text-amber-600 dark:text-amber-400' />
                     {t('features.eula.title')}
                 </DialogTitle>
                 <DialogDescription>{t('features.eula.description')}</DialogDescription>
             </DialogHeader>
 
             <div className='space-y-4 py-4'>
-                <div className='rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20'>
-                    <p className='text-sm text-yellow-800 dark:text-yellow-200'>{t('features.eula.eulaMessage')}</p>
+                <div className='rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20'>
+                    <p className='text-sm text-amber-800 dark:text-amber-200'>{t('features.eula.eulaMessage')}</p>
                 </div>
 
                 <div className='space-y-2'>

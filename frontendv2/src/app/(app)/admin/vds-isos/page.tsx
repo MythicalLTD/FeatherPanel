@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -94,13 +95,14 @@ const EMPTY_FORM: IsoForm = {
     visible: true,
     sort_order: 0,
 };
-const selectClass = 'border-input bg-muted/30 h-10 w-full rounded-xl border px-3 text-sm';
+const selectClass = 'fp-surface-inset border-input h-10 w-full rounded-lg border px-3 text-sm';
 
 export default function AdminVdsIsosPage() {
     const { t } = useTranslation();
     const [tab, setTab] = useState<'provider' | 'user'>('provider');
     const [approvalFilter, setApprovalFilter] = useState('');
     const [isos, setIsos] = useState<LibraryIso[] | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [pending, setPending] = useState(0);
     const [categories, setCategories] = useState<string[]>([]);
     const [userStorage, setUserStorage] = useState('');
@@ -115,6 +117,7 @@ export default function AdminVdsIsosPage() {
 
     const load = useCallback(async () => {
         setIsos(null);
+        setLoadError(null);
         try {
             const { data } = await axios.get('/api/admin/vm-isos', {
                 params: { kind: tab, approval: tab === 'user' ? approvalFilter || undefined : undefined },
@@ -125,7 +128,7 @@ export default function AdminVdsIsosPage() {
             setUserStorage((data.data.user_storage as string) ?? '');
         } catch (err) {
             setIsos([]);
-            toast.error(getApiErrorMessage(err, t, 'admin.vdsIsos.load_failed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.vdsIsos.load_failed'));
         }
     }, [tab, approvalFilter, t]);
 
@@ -262,7 +265,7 @@ export default function AdminVdsIsosPage() {
                 }
             />
 
-            <div className='fp-surface flex flex-wrap items-center gap-2 rounded-xl border p-2'>
+            <div className='fp-surface flex flex-wrap items-center gap-2 rounded-lg border p-2'>
                 {(['provider', 'user'] as const).map((k) => (
                     <button
                         key={k}
@@ -270,12 +273,12 @@ export default function AdminVdsIsosPage() {
                         onClick={() => setTab(k)}
                         className={cn(
                             'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                            tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                            tab === k ? 'bg-foreground/[0.08] text-foreground' : 'text-muted-foreground hover:bg-muted',
                         )}
                     >
                         {t(`admin.vdsIsos.tabs.${k}`)}
                         {k === 'user' && pending > 0 && (
-                            <span className='rounded-full bg-amber-500 px-1.5 text-[11px] text-white'>{pending}</span>
+                            <span className='rounded-full bg-amber-500 px-1.5 text-xs text-white'>{pending}</span>
                         )}
                     </button>
                 ))}
@@ -297,7 +300,7 @@ export default function AdminVdsIsosPage() {
             </div>
 
             {tab === 'provider' && (
-                <div className='fp-surface space-y-3 rounded-xl border p-4'>
+                <div className='fp-surface space-y-3 rounded-lg border p-4'>
                     <div className='flex flex-wrap items-end gap-3'>
                         <div className='min-w-48 flex-1 space-y-1.5'>
                             <Label>{t('admin.vdsIsos.scan_node')}</Label>
@@ -327,7 +330,7 @@ export default function AdminVdsIsosPage() {
                         (scan.length === 0 ? (
                             <p className='text-muted-foreground text-sm'>{t('admin.vdsIsos.scan_empty')}</p>
                         ) : (
-                            <div className='grid gap-2 sm:grid-cols-2'>
+                            <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                 {scan
                                     .filter((f) => !f.user_file)
                                     .map((f) => (
@@ -380,6 +383,8 @@ export default function AdminVdsIsosPage() {
 
             {isos === null ? (
                 <TableSkeleton count={4} />
+            ) : loadError && isos.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : isos.length === 0 ? (
                 <ListEmptyState
                     icon={Disc3}
@@ -394,7 +399,7 @@ export default function AdminVdsIsosPage() {
                         <div
                             key={iso.id}
                             className={cn(
-                                'fp-surface flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3',
+                                'fp-surface flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3',
                                 iso.kind === 'provider' && !iso.visible && 'opacity-60',
                             )}
                         >

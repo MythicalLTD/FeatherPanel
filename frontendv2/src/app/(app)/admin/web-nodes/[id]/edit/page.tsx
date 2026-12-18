@@ -15,10 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -104,6 +108,10 @@ interface Location {
 
 export default function EditWebNodePage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const daemonHealthEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled);
+    const diagnosticsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_diagnostics_enabled);
+    const systemLogsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_system_logs_enabled);
     const privacyMask = useIpMask();
     const router = useRouter();
     const params = useParams();
@@ -295,8 +303,12 @@ export default function EditWebNodePage() {
     const tabs = useMemo(
         () => [
             { id: 'status', label: t('admin.webNodes.status.tab'), icon: HeartPulse },
-            { id: 'metrics', label: t('admin.webNodes.daemonHealth.tab'), icon: Activity },
-            { id: 'diagnostics', label: t('admin.webNodes.diagnostics.tab'), icon: Stethoscope },
+            ...(daemonHealthEnabled
+                ? [{ id: 'metrics', label: t('admin.webNodes.daemonHealth.tab'), icon: Activity }]
+                : []),
+            ...(diagnosticsEnabled
+                ? [{ id: 'diagnostics', label: t('admin.webNodes.diagnostics.tab'), icon: Stethoscope }]
+                : []),
             { id: 'packages', label: t('admin.webNodes.packages.tab'), icon: Package },
             { id: 'self-update', label: t('admin.webNodes.selfUpdate.tab'), icon: ArrowUpCircle },
             { id: 'hosting', label: t('admin.webNodes.hostingSetup.tab'), icon: Globe },
@@ -307,7 +319,7 @@ export default function EditWebNodePage() {
             { id: 'advanced', label: t('admin.webNodes.form.advanced'), icon: Shield },
             { id: 'quilld', label: t('admin.webNodes.form.quilld_config'), icon: Terminal },
         ],
-        [t],
+        [t, daemonHealthEnabled, diagnosticsEnabled],
     );
 
     useEffect(() => {
@@ -392,10 +404,12 @@ export default function EditWebNodePage() {
                             <ArrowLeft className='mr-2 h-4 w-4' />
                             {t('common.back')}
                         </Button>
-                        <Button variant='outline' onClick={() => handleTabChange('diagnostics')}>
-                            <Stethoscope className='mr-2 h-4 w-4' />
-                            {t('admin.webNodes.diagnostics.tab')}
-                        </Button>
+                        {diagnosticsEnabled && (
+                            <Button variant='outline' onClick={() => handleTabChange('diagnostics')}>
+                                <Stethoscope className='mr-2 h-4 w-4' />
+                                {t('admin.webNodes.diagnostics.tab')}
+                            </Button>
+                        )}
                         <Button variant='outline' onClick={() => handleTabChange('packages')}>
                             <Package className='mr-2 h-4 w-4' />
                             {t('admin.webNodes.packages.tab')}
@@ -422,16 +436,12 @@ export default function EditWebNodePage() {
                     className='flex w-full flex-col gap-6 md:flex-row'
                 >
                     <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-2xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                        <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
                                 return (
-                                    <TabsTrigger
-                                        key={tab.id}
-                                        value={tab.id}
-                                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                    >
-                                        <Icon className='mr-3 h-4 w-4 shrink-0' />
+                                    <TabsTrigger key={tab.id} value={tab.id} className={cn(SIDE_TAB_TRIGGER)}>
+                                        <Icon className='h-4 w-4 shrink-0' />
                                         {tab.label}
                                     </TabsTrigger>
                                 );
@@ -452,7 +462,11 @@ export default function EditWebNodePage() {
                             value='diagnostics'
                             className='mt-0 focus-visible:ring-0 focus-visible:outline-none'
                         >
-                            <DiagnosticsTab nodeId={id} onOpenQuilldTab={() => handleTabChange('quilld')} />
+                            <DiagnosticsTab
+                                nodeId={id}
+                                onOpenQuilldTab={() => handleTabChange('quilld')}
+                                systemLogsEnabled={systemLogsEnabled}
+                            />
                         </TabsContent>
 
                         <TabsContent value='packages' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>
@@ -542,7 +556,7 @@ export default function EditWebNodePage() {
                                 placeholder={t('admin.webNodes.form.search_locations')}
                                 value={locationSearch}
                                 onChange={(e) => setLocationSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
 

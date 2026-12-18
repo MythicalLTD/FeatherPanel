@@ -27,8 +27,10 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -36,19 +38,7 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Editor } from '@monaco-editor/react';
 import { useTheme } from '@/contexts/ThemeContext';
-import {
-    Globe,
-    Plus,
-    Pencil,
-    Trash2,
-    Download,
-    Upload,
-    Check,
-    X,
-    FileCode,
-    ExternalLink,
-    MoreHorizontal,
-} from 'lucide-react';
+import { Globe, Plus, Pencil, Trash2, Download, Upload, FileCode, ExternalLink, MoreHorizontal } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -56,6 +46,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useDiscardConfirm } from '@/hooks/useUnsavedChangesGuard';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface TranslationFile {
     code: string;
@@ -71,6 +62,7 @@ export default function TranslationsPage() {
     const { t } = useTranslation();
     const { theme } = useTheme();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [translationFiles, setTranslationFiles] = useState<TranslationFile[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
@@ -108,6 +100,7 @@ export default function TranslationsPage() {
         const fetchFiles = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/translations');
                 let files = data.data || [];
 
@@ -122,7 +115,7 @@ export default function TranslationsPage() {
                 setTranslationFiles(files);
             } catch (error) {
                 console.error('Error fetching translation files:', error);
-                toast.error(getApiErrorMessage(error, t, 'admin.translations.messages.fetch_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.translations.messages.fetch_failed'));
             } finally {
                 setLoading(false);
             }
@@ -330,7 +323,7 @@ export default function TranslationsPage() {
                             {t('admin.translations.create')}
                         </Button>
                         <DropdownMenu>
-                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground relative inline-flex h-11 items-center justify-center overflow-hidden rounded-2xl border border-[var(--fp-surface-border)] bg-white/5 px-6 text-sm font-bold whitespace-nowrap backdrop-blur-sm transition-all hover:bg-white/10 focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
+                            <DropdownMenuTrigger className='focus-visible:ring-ring text-foreground hover:bg-foreground/[0.05] fp-control inline-flex h-9 items-center justify-center rounded-md border border-[var(--fp-surface-border)] px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50'>
                                 <MoreHorizontal className='mr-2 h-4 w-4' />
                                 {t('common.actions')}
                             </DropdownMenuTrigger>
@@ -379,11 +372,13 @@ export default function TranslationsPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && translationFiles.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : translationFiles.length === 0 ? (
                 <EmptyState
                     icon={Globe}
                     title={t('admin.translations.no_results')}
-                    description={t('admin.translations.search_placeholder')}
+                    description={t('admin.translations.no_results_desc')}
                     action={<Button onClick={() => setCreateOpen(true)}>{t('admin.translations.create')}</Button>}
                 />
             ) : (
@@ -394,28 +389,18 @@ export default function TranslationsPage() {
                             title={file.name}
                             subtitle={
                                 <div className='flex items-center gap-2 text-xs'>
-                                    <span
-                                        className={`rounded px-2 py-1 ${file.enabled ? 'border border-green-500/20 bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'}`}
-                                    >
-                                        {file.enabled ? (
-                                            <>
-                                                <Check className='mr-1 inline h-3 w-3' />
-                                                {t('common.enabled')}
-                                            </>
-                                        ) : (
-                                            <>
-                                                <X className='mr-1 inline h-3 w-3' />
-                                                {t('common.disabled')}
-                                            </>
-                                        )}
-                                    </span>
+                                    <StatusBadge
+                                        status={file.enabled ? 'enabled' : 'disabled'}
+                                        label={file.enabled ? t('common.enabled') : t('common.disabled')}
+                                    />
                                 </div>
                             }
                             icon={Globe}
                             badges={[
                                 {
                                     label: file.code,
-                                    className: 'bg-blue-500/10 text-blue-600 border-blue-500/20 font-mono',
+                                    className:
+                                        'font-mono bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 },
                                 {
                                     label: `${(file.size / 1024).toFixed(1)} KB`,
@@ -430,9 +415,9 @@ export default function TranslationsPage() {
                                     </div>
                                     {file.modified && (
                                         <div className='flex items-center gap-2'>
-                                            <span className='text-xs opacity-50'>
+                                            <span className='text-muted-foreground text-xs'>
                                                 {t('ui.admin.translations.modified')}{' '}
-                                                {new Date(file.modified).toLocaleString()}
+                                                {formatApiDate(file.modified, 'datetime')}
                                             </span>
                                         </div>
                                     )}
@@ -440,17 +425,28 @@ export default function TranslationsPage() {
                             }
                             actions={
                                 <div className='flex items-center gap-2'>
-                                    <Button size='sm' variant='ghost' onClick={() => loadTranslationContent(file.code)}>
+                                    <Button
+                                        size='sm'
+                                        variant='ghost'
+                                        aria-label={t('common.edit')}
+                                        onClick={() => loadTranslationContent(file.code)}
+                                    >
                                         <Pencil className='h-4 w-4' />
                                     </Button>
-                                    <Button size='sm' variant='ghost' onClick={() => handleDownload(file.code)}>
+                                    <Button
+                                        size='sm'
+                                        variant='ghost'
+                                        aria-label={t('common.download')}
+                                        onClick={() => handleDownload(file.code)}
+                                    >
                                         <Download className='h-4 w-4' />
                                     </Button>
                                     {file.code !== 'en' && (
                                         <Button
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
+                                            aria-label={t('common.delete')}
                                             onClick={() => handleDelete(file.code)}
                                         >
                                             <Trash2 className='h-4 w-4' />

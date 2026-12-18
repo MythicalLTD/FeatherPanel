@@ -147,7 +147,7 @@ const PerformanceChartCard = React.memo(function PerformanceChartCard({
             if (!active || !payload?.length) return null;
             if (lines?.length) {
                 return (
-                    <div className='bg-background/95 border-border space-y-0.5 rounded-lg border p-2 backdrop-blur'>
+                    <div className='bg-background border-border space-y-0.5 rounded-lg border p-2'>
                         {lines.map((line) => {
                             const entry = payload.find((item) => item.dataKey === line.dataKey);
                             return (
@@ -161,7 +161,7 @@ const PerformanceChartCard = React.memo(function PerformanceChartCard({
             }
             const value = Number(payload[0]?.value ?? 0);
             return (
-                <div className='bg-background/95 border-border rounded-lg border p-2 backdrop-blur'>
+                <div className='bg-background border-border rounded-lg border p-2'>
                     <p className='text-xs font-medium'>{formatTooltip(value)}</p>
                 </div>
             );
@@ -169,7 +169,7 @@ const PerformanceChartCard = React.memo(function PerformanceChartCard({
     }, [formatTooltip, lines]);
 
     return (
-        <div className='fp-surface min-w-0 rounded-xl border p-4 backdrop-blur-xl sm:p-5'>
+        <div className='fp-surface min-w-0 rounded-lg border p-4 sm:p-5'>
             <div className='mb-3 flex items-center justify-between gap-2'>
                 <h3 className='text-foreground truncate text-sm font-medium'>{title}</h3>
                 <div className='flex items-center gap-2'>

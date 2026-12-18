@@ -21,7 +21,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 import { AlertTriangle, Loader2, Wifi, WifiOff } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 import ServerTerminal, { type ServerTerminalRef } from '@/components/server/ServerTerminal';
 import { useSystemPackageWebSocket, appendPackageTerminalOutput } from '@/hooks/useSystemPackageWebSocket';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -99,32 +98,32 @@ export const SystemPackageTerminalPanel = forwardRef<SystemPackageTerminalPanelR
                     return {
                         icon: Loader2,
                         message: t('servers.console.connection.connecting'),
-                        color: 'text-blue-500',
-                        bgColor: 'bg-blue-500/10 border-blue-500/20',
+                        color: 'text-sky-500',
+                        border: 'border-border',
                         iconClass: 'animate-spin',
                     };
                 case 'connected':
                     return {
                         icon: Wifi,
                         message: t('servers.console.connection.connected'),
-                        color: 'text-green-500',
-                        bgColor: 'bg-green-500/10 border-green-500/20',
+                        color: 'text-emerald-500',
+                        border: 'border-border',
                         iconClass: '',
                     };
                 case 'error':
                     return {
                         icon: AlertTriangle,
                         message: t('servers.console.connection.error'),
-                        color: 'text-yellow-500',
-                        bgColor: 'bg-yellow-500/10 border-yellow-500/20',
+                        color: 'text-amber-600 dark:text-amber-400',
+                        border: 'border-amber-500/30',
                         iconClass: '',
                     };
                 default:
                     return {
                         icon: WifiOff,
                         message: t('servers.console.connection.disconnected'),
-                        color: 'text-red-500',
-                        bgColor: 'bg-red-500/10 border-red-500/20',
+                        color: 'text-red-600 dark:text-red-400',
+                        border: 'border-red-500/30',
                         iconClass: '',
                     };
             }
@@ -133,30 +132,24 @@ export const SystemPackageTerminalPanel = forwardRef<SystemPackageTerminalPanelR
         return (
             <div className='space-y-4'>
                 {enabled && connectionStatus !== 'connected' && connectionStatus !== 'idle' && (
-                    <Card className={`border-2 ${connectionInfo.bgColor}`}>
-                        <CardContent className='p-4'>
-                            <div className='flex items-center gap-4'>
-                                <div
-                                    className={`flex h-12 w-12 items-center justify-center rounded-lg ${connectionInfo.bgColor}`}
-                                >
-                                    <connectionInfo.icon
-                                        className={`h-6 w-6 ${connectionInfo.color} ${connectionInfo.iconClass}`}
-                                    />
-                                </div>
-                                <div className='min-w-0 flex-1'>
-                                    <p className={`font-semibold ${connectionInfo.color}`}>{connectionInfo.message}</p>
-                                    <p className='text-muted-foreground text-sm'>
-                                        {t('servers.console.connection.info')}
-                                    </p>
-                                </div>
-                                {connectionStatus === 'error' && (
-                                    <Button size='sm' variant='outline' onClick={() => void reconnect()}>
-                                        {t('common.retry')}
-                                    </Button>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <div
+                        role='status'
+                        className={`flex shrink-0 items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${connectionInfo.border}`}
+                    >
+                        <connectionInfo.icon
+                            className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}
+                            aria-hidden
+                        />
+                        <p className='min-w-0 flex-1'>
+                            <span className='text-foreground font-medium'>{connectionInfo.message}</span>{' '}
+                            <span className='text-muted-foreground'>{t('servers.console.connection.info')}</span>
+                        </p>
+                        {connectionStatus === 'error' && (
+                            <Button size='sm' variant='outline' onClick={() => void reconnect()}>
+                                {t('common.retry')}
+                            </Button>
+                        )}
+                    </div>
                 )}
 
                 <ServerTerminal

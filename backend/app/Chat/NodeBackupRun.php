@@ -186,9 +186,11 @@ class NodeBackupRun
     }
 
     /**
+     * @param list<int>|null $allowedNodeIds
+     *
      * @return array{runs: list<array<string, mixed>>, total: int}
      */
-    public static function getRunsForPolicy(int $policyId, int $page = 1, int $limit = 20): array
+    public static function getRunsForPolicy(int $policyId, int $page = 1, int $limit = 20, ?array $allowedNodeIds = null): array
     {
         if ($policyId <= 0) {
             return ['runs' => [], 'total' => 0];
@@ -204,18 +206,39 @@ class NodeBackupRun
         }
 
         $pdo = Database::getPdoConnection();
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM ' . self::$runsTable . ' WHERE policy_id = :policy_id');
-        $countStmt->execute(['policy_id' => $policyId]);
+        $visibilitySql = '';
+        $params = ['policy_id' => $policyId];
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                return ['runs' => [], 'total' => 0];
+            }
+            $holders = [];
+            foreach ($allowedNodeIds as $index => $nodeId) {
+                $key = 'visible_node_' . $index;
+                $holders[] = ':' . $key;
+                $params[$key] = $nodeId;
+            }
+            $visibilitySql = ' AND (SELECT COUNT(*) FROM ' . self::$itemsTable . ' recorded_items'
+                . ' WHERE recorded_items.run_id = ' . self::$runsTable . '.id) = ' . self::$runsTable . '.nodes_total'
+                . ' AND NOT EXISTS (SELECT 1 FROM ' . self::$itemsTable . ' hidden_items'
+                . ' WHERE hidden_items.run_id = ' . self::$runsTable . '.id'
+                . ' AND hidden_items.node_id NOT IN (' . implode(',', $holders) . '))';
+        }
+        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM ' . self::$runsTable . ' WHERE policy_id = :policy_id' . $visibilitySql);
+        $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
         $offset = ($page - 1) * $limit;
         $stmt = $pdo->prepare(
             'SELECT * FROM ' . self::$runsTable
-            . ' WHERE policy_id = :policy_id ORDER BY id DESC LIMIT :limit OFFSET :offset'
+            . ' WHERE policy_id = :policy_id' . $visibilitySql . ' ORDER BY id DESC LIMIT :limit OFFSET :offset'
         );
-        $stmt->bindValue('policy_id', $policyId, \PDO::PARAM_INT);
-        $stmt->bindValue('limit', $limit, \PDO::PARAM_INT);
-        $stmt->bindValue('offset', $offset, \PDO::PARAM_INT);
+        $params['limit'] = $limit;
+        $params['offset'] = $offset;
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, \PDO::PARAM_INT);
+        }
         $stmt->execute();
 
         return [

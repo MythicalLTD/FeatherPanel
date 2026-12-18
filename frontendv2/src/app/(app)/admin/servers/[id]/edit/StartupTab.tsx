@@ -72,7 +72,7 @@ export function StartupTab({
                 <div className='space-y-3'>
                     <Label className='flex items-center gap-1.5'>
                         {t('admin.servers.form.startup')}
-                        <span className='font-bold text-red-500'>*</span>
+                        <span className='font-semibold text-red-500'>*</span>
                     </Label>
                     <Input
                         value={form.startup}
@@ -83,7 +83,7 @@ export function StartupTab({
                     {errors.startup && <p className='text-xs text-red-500'>{errors.startup}</p>}
                     <p className='text-muted-foreground text-xs'>{t('admin.servers.form.startup_help')}</p>
 
-                    <div className='bg-muted/20 border-border/50 mt-4 rounded-xl border p-4'>
+                    <div className='fp-surface-inset mt-4 rounded-lg border p-4'>
                         <p className='mb-2 text-sm font-medium'>
                             {t('admin.servers.edit.startup.available_variables')}
                         </p>
@@ -115,11 +115,11 @@ export function StartupTab({
             >
                 <div className='space-y-4'>
                     {customVariables.length > 0 && (
-                        <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
+                        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'>
                             {customVariables.map((variable) => (
                                 <div
                                     key={variable.id}
-                                    className='border-border/50 bg-background/50 flex items-center justify-between gap-3 rounded-xl border p-3'
+                                    className='fp-surface-inset flex items-center justify-between gap-3 rounded-lg border p-3'
                                 >
                                     <div className='min-w-0'>
                                         <div className='flex items-center gap-2'>
@@ -182,6 +182,7 @@ export function StartupTab({
                                 className='font-mono'
                             />
                             <Button
+                                aria-label={t('common.add')}
                                 variant='default'
                                 size='default'
                                 onClick={onAddCustomVariable}
@@ -205,7 +206,7 @@ export function StartupTab({
                                 }))
                             }
                             disabled={customVariableSaving}
-                            className='mt-0.5 h-4 w-4 rounded border-[var(--fp-surface-border)] bg-white/5'
+                            className='bg-foreground/[0.02] mt-0.5 h-4 w-4 rounded border-[var(--fp-surface-border)]'
                         />
                         <span>{t('serverStartup.customEnv.encrypt')}</span>
                     </label>

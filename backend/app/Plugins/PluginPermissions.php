@@ -277,6 +277,6 @@ class PluginPermissions
             $name = $parts[2] ?? $name;
         }
 
-        return ltrim($name, '.');
+        return trim($name, '.');
     }
 }

@@ -80,7 +80,18 @@ class StepUpAuth
     public static function require(Request $request, string $action): ?Response
     {
         if ($request->attributes->get('auth_type') !== 'session') {
-            // API keys are full access by design (see class doc).
+            // API keys are full-access credentials for automation, but they must not be
+            // able to rewrite what protects the account (password, e-mail, 2FA) or mint
+            // further keys - a leaked key would otherwise become a permanent takeover.
+            if (in_array($action, [self::ACTION_ACCOUNT_SECURITY, self::ACTION_API_KEY], true)) {
+                return ApiResponse::error(
+                    'This action requires a signed-in browser session.',
+                    'API_KEY_ACTION_FORBIDDEN',
+                    403,
+                    ['action' => $action]
+                );
+            }
+
             return null;
         }
         if (self::isElevated($request)) {

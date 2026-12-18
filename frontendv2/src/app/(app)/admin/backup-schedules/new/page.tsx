@@ -89,7 +89,7 @@ export default function CreateBackupSchedulePage() {
             />
             <form onSubmit={handleSubmit} className='space-y-6' data-fp-save-shortcut>
                 <BackupScheduleFormFields form={form} setForm={setForm} disabled={saving} />
-                <div className='fp-surface sticky bottom-4 z-10 flex flex-wrap justify-end gap-2 rounded-2xl border p-4'>
+                <div className='fp-surface sticky bottom-4 z-10 flex flex-wrap justify-end gap-2 rounded-lg border p-4'>
                     <Button type='button' variant='outline' onClick={() => safeBack(router, '/admin/backup-schedules')}>
                         {t('common.cancel')}
                     </Button>

@@ -15,10 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorCode, getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
@@ -97,6 +101,8 @@ export interface NodeForm {
     fastdl_port: number;
     wings_check_install_exit_code: string;
     wings_cpu_shares: number;
+    allocation_firewall_enabled: string;
+    allocation_firewall_backend: string;
     daemonBase: string;
     daemon_type: DaemonType;
     public_ip_v4: string;
@@ -106,6 +112,11 @@ export interface NodeForm {
 
 export default function EditNodePage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const nodeViewerEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_viewer_enabled);
+    const daemonHealthEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled);
+    const diagnosticsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_diagnostics_enabled);
+    const systemLogsEnabled = isEnabledUnlessExplicitlyFalse(settings?.node_system_logs_enabled);
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
@@ -161,6 +172,8 @@ export default function EditNodePage() {
         fastdl_port: 80,
         wings_check_install_exit_code: 'false',
         wings_cpu_shares: 1024,
+        allocation_firewall_enabled: 'false',
+        allocation_firewall_backend: 'auto',
         daemonBase: '/var/lib/featherpanel/volumes',
         daemon_type: 'featherwings',
         public_ip_v4: '',
@@ -236,6 +249,8 @@ export default function EditNodePage() {
                 fastdl_port: node.fastdl_port ?? 80,
                 wings_check_install_exit_code: Number(node.wings_check_install_exit_code ?? 0) === 1 ? 'true' : 'false',
                 wings_cpu_shares: node.wings_cpu_shares ?? 1024,
+                allocation_firewall_enabled: Number(node.allocation_firewall_enabled ?? 0) === 1 ? 'true' : 'false',
+                allocation_firewall_backend: node.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto',
                 daemonBase: node.daemonBase || defaultDaemonBase(daemonType),
                 daemon_type: daemonType,
                 public_ip_v4: node.public_ip_v4 || '',
@@ -414,6 +429,9 @@ export default function EditNodePage() {
         const installExitBlock = supportsDaemonFeature(nodeCaps, 'install_exit_code', form.daemon_type)
             ? `  check_install_exit_code: ${form.wings_check_install_exit_code === 'true'}\n`
             : '';
+        const allocationFirewallBlock = supportsDaemonFeature(nodeCaps, 'allocation_firewall', form.daemon_type)
+            ? `  allocation_firewall:\n    enabled: ${form.allocation_firewall_enabled === 'true'}\n    backend: ${form.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto'}\n`
+            : '';
         const dockerBlock = supportsDaemonFeature(nodeCaps, 'cpu_shares', form.daemon_type)
             ? `docker:\n  cpu_shares: ${Math.max(0, Number(form.wings_cpu_shares) || 0)}\n`
             : '';
@@ -433,7 +451,7 @@ system:
   data: ${form.daemonBase || defaultDaemonBase(form.daemon_type)}
   sftp:
     bind_port: ${form.daemonSFTP || 2022}
-${fastdlBlock}${installExitBlock}${dockerBlock}allowed_mounts: []
+${fastdlBlock}${installExitBlock}${allocationFirewallBlock}${dockerBlock}allowed_mounts: []
 remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://panel.example.com'}'`;
         return yaml;
     }, [nodeData, form]);
@@ -519,6 +537,8 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                 fastdl_port: Number(form.fastdl_port) || 80,
                 wings_check_install_exit_code: form.wings_check_install_exit_code === 'true' ? 1 : 0,
                 wings_cpu_shares: Math.max(0, Number(form.wings_cpu_shares) || 0),
+                allocation_firewall_enabled: form.allocation_firewall_enabled === 'true' ? 1 : 0,
+                allocation_firewall_backend: form.allocation_firewall_backend === 'iptables' ? 'iptables' : 'auto',
                 public_ip_v4: trimmedIPv4 === '' ? null : trimmedIPv4,
                 public_ip_v6: trimmedIPv6 === '' ? null : trimmedIPv6,
                 sftp_subdomain: trimmedSftpSubdomain === '' ? null : trimmedSftpSubdomain,
@@ -526,8 +546,21 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             // Daemon type is immutable after create - never send changes on edit.
             delete (submitData as { daemon_type?: string }).daemon_type;
 
-            await axios.patch(`/api/admin/nodes/${nodeId}`, submitData);
+            const { data: updateRes } = await axios.patch(`/api/admin/nodes/${nodeId}`, submitData);
             toast.success(t('admin.node.messages.update_success'));
+            const firewallSync = updateRes?.data?.allocation_firewall_sync as
+                { applied: boolean; code?: string; error?: string } | undefined;
+            if (firewallSync && !firewallSync.applied) {
+                toast.warning(
+                    t('admin.node.allocation_firewall.push_failed', {
+                        error: getApiErrorMessageFromPayload(
+                            { message: firewallSync.error, error_code: firewallSync.code },
+                            t,
+                            'common.error',
+                        ),
+                    }),
+                );
+            }
             fetchInitialData();
         } catch (error: unknown) {
             console.error('Error updating node:', error);
@@ -552,6 +585,9 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
         () => resolveCapabilities(nodeData?.capabilities, form.daemon_type),
         [nodeData, form.daemon_type],
     );
+    // Show the saved node name in the header so admins can tell which node they are editing.
+    const nodeTitleName = nodeData?.name?.trim() || '';
+
     const tabs = useMemo(
         () => [
             { id: 'details', label: t('admin.node.form.basic_details'), icon: Database },
@@ -569,20 +605,26 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             ...(supportsDaemonFeature(caps, 'modules')
                 ? [{ id: 'modules', label: t('admin.node.view.modules.title'), icon: LayoutGrid }]
                 : []),
-            { id: 'utilization', label: t('admin.node.view.utilization.title'), icon: Zap },
-            { id: 'health', label: t('admin.node.view.daemon_health.title'), icon: HeartPulse },
-            ...(supportsDaemonFeature(caps, 'docker_disk')
+            ...(nodeViewerEnabled
+                ? [{ id: 'utilization', label: t('admin.node.view.utilization.title'), icon: Zap }]
+                : []),
+            ...(daemonHealthEnabled
+                ? [{ id: 'health', label: t('admin.node.view.daemon_health.title'), icon: HeartPulse }]
+                : []),
+            ...(nodeViewerEnabled && supportsDaemonFeature(caps, 'docker_disk')
                 ? [{ id: 'docker', label: t('admin.node.view.docker.title'), icon: Database }]
                 : []),
-            { id: 'system-info', label: t('admin.node.view.system.title'), icon: Shield },
-            ...(supportsDaemonFeature(caps, 'diagnostics')
+            ...(nodeViewerEnabled
+                ? [{ id: 'system-info', label: t('admin.node.view.system.title'), icon: Shield }]
+                : []),
+            ...(diagnosticsEnabled && supportsDaemonFeature(caps, 'diagnostics')
                 ? [{ id: 'diagnostics', label: t('admin.node.view.diagnostics.title'), icon: Shield }]
                 : []),
             ...(supportsDaemonFeature(caps, 'self_update')
                 ? [{ id: 'self-update', label: t('admin.node.view.self_update.title'), icon: Shield }]
                 : []),
         ],
-        [caps, t],
+        [caps, t, nodeViewerEnabled, daemonHealthEnabled, diagnosticsEnabled],
     );
 
     useEffect(() => {
@@ -607,8 +649,16 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
             />
 
             <PageHeader
-                title={t('admin.node.form.edit_title')}
-                description={t('admin.node.form.edit_description')}
+                title={
+                    nodeTitleName
+                        ? t('admin.node.form.edit_title_named', { name: nodeTitleName })
+                        : t('admin.node.form.edit_title')
+                }
+                description={
+                    nodeTitleName
+                        ? t('admin.node.form.edit_description_named', { name: nodeTitleName })
+                        : t('admin.node.form.edit_description')
+                }
                 icon={Server}
                 actions={
                     <div className='flex flex-wrap gap-2'>
@@ -645,16 +695,12 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                     className='flex w-full flex-col gap-6 md:flex-row'
                 >
                     <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-2xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                        <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
                                 return (
-                                    <TabsTrigger
-                                        key={tab.id}
-                                        value={tab.id}
-                                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                    >
-                                        <Icon className='mr-3 h-4 w-4' />
+                                    <TabsTrigger key={tab.id} value={tab.id} className={cn(SIDE_TAB_TRIGGER)}>
+                                        <Icon className='h-4 w-4' />
                                         {tab.label}
                                     </TabsTrigger>
                                 );
@@ -700,7 +746,13 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                         </TabsContent>
 
                         <TabsContent value='advanced' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>
-                            <AdvancedTab form={form} setForm={setForm} errors={errors} capabilities={caps} />
+                            <AdvancedTab
+                                nodeId={String(nodeId)}
+                                form={form}
+                                setForm={setForm}
+                                errors={errors}
+                                capabilities={caps}
+                            />
                         </TabsContent>
 
                         <TabsContent value='wings' className='mt-0 focus-visible:ring-0 focus-visible:outline-none'>
@@ -782,7 +834,10 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                             {activeTab === 'diagnostics' ? (
                                 <DiagnosticsTab
                                     nodeId={Number(nodeId)}
-                                    systemLogsEnabled={supportsDaemonFeature(caps, 'system_logs', form.daemon_type)}
+                                    systemLogsEnabled={
+                                        systemLogsEnabled &&
+                                        supportsDaemonFeature(caps, 'system_logs', form.daemon_type)
+                                    }
                                 />
                             ) : null}
                         </TabsContent>
@@ -841,7 +896,7 @@ remote: '${typeof window !== 'undefined' ? window.location.origin : 'https://pan
                                 placeholder={t('admin.node.form.search_locations')}
                                 value={locationSearch}
                                 onChange={(e) => setLocationSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
 

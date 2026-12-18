@@ -16,8 +16,9 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { Button } from '@/components/featherui/Button';
-import { Badge } from '@/components/ui/badge';
-import { Play, Square, RotateCw, Loader2 } from 'lucide-react';
+import { StatusBadge } from '@/components/servers/StatusBadge';
+import { Play, Square, RotateCw, Loader2, Server as ServerIcon, Globe } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useState } from 'react';
 import { displayWebSpaceStatus } from '@/lib/webspace-utils';
@@ -39,30 +40,6 @@ interface WebSpaceHeaderProps {
     onStart?: () => void | Promise<void>;
     onStop?: () => void | Promise<void>;
     onRestart?: () => void | Promise<void>;
-}
-
-function getStatusColor(status: string) {
-    switch (status) {
-        case 'running':
-            return 'bg-green-500/10 text-green-500 border-green-500/20';
-        case 'starting':
-        case 'installing':
-        case 'reinstalling':
-            return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
-        case 'stopping':
-        case 'transferring':
-            return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
-        case 'offline':
-        case 'stopped':
-            return 'bg-gray-500/10 text-gray-500 border-gray-500/20';
-        case 'failed':
-        case 'error':
-            return 'bg-red-600/20 text-red-600 border-red-600/40';
-        case 'suspended':
-            return 'bg-red-500/20 text-red-500 border-red-500/30';
-        default:
-            return 'bg-muted text-muted-foreground border-border';
-    }
 }
 
 export function WebSpaceHeader({
@@ -108,54 +85,56 @@ export function WebSpaceHeader({
     const isOfflineStatus = (value: string) => value === 'stopped' || value === 'offline';
     const isRunningStatus = (value: string) => value === 'running' || value === 'starting';
 
+    const chipClass =
+        'border-border inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-xs';
+
     return (
-        <div className='fp-surface overflow-hidden rounded-xl border'>
+        <div className='fp-surface overflow-hidden rounded-lg border'>
             <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5'>
                 <div className='min-w-0 space-y-2'>
-                    <h1 className='truncate text-xl font-bold tracking-tight sm:text-2xl md:text-3xl'>{name}</h1>
-                    <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-sm sm:gap-3'>
-                        <Badge className={getStatusColor(displayState)}>
-                            {t(`servers.status.${displayState}`, { defaultValue: displayState.toUpperCase() })}
-                        </Badge>
+                    <h1 className='truncate text-lg font-semibold tracking-tight sm:text-xl'>{name}</h1>
+                    <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
+                        <StatusBadge status={displayState} t={t} liveConnected={connectionLive} />
                         {status && status !== displayState && status !== 'installed' && (
-                            <span className='bg-muted/50 border-border/50 truncate rounded-md border px-2 py-0.5 text-xs font-medium'>
-                                {status}
+                            <span className={chipClass}>
+                                <span className='truncate'>
+                                    {t(`servers.status.${status}`, { defaultValue: status })}
+                                </span>
                             </span>
                         )}
                         {plateName && (
-                            <span className='bg-muted/50 border-border/50 truncate rounded-md border px-2 py-0.5 text-xs font-medium'>
-                                {plateName}
+                            <span className={chipClass}>
+                                <span className='truncate'>{plateName}</span>
                             </span>
                         )}
                         {uuidShort && (
-                            <span className='flex items-center gap-1'>
-                                <span className='opacity-50'>#</span>
-                                <code className='bg-muted rounded px-1 font-mono text-xs'>{uuidShort}</code>
+                            <span className={cn(chipClass, 'font-mono')} title={uuid ?? undefined}>
+                                {uuidShort}
                             </span>
                         )}
                         {nodeName && (
-                            <span className='bg-muted/50 border-border/50 flex items-center gap-1.5 rounded-md border px-2 py-0.5'>
-                                <span className='opacity-50'>{t('webSpaces.webNode')}:</span>
-                                <span className='font-medium'>{nodeName}</span>
+                            <span className={chipClass} title={t('webSpaces.webNode')}>
+                                <ServerIcon className='h-3.5 w-3.5 shrink-0' aria-hidden />
+                                <span className='text-foreground truncate'>{nodeName}</span>
                             </span>
                         )}
                         {dnsStatus && dnsStatus !== 'dns_ok' && (
-                            <span className='bg-muted/50 border-border/50 rounded-md border px-2 py-0.5 text-xs font-medium'>
+                            <span className={cn(chipClass, 'text-amber-700 dark:text-amber-400')}>
+                                <Globe className='h-3.5 w-3.5 shrink-0' aria-hidden />
                                 DNS: {dnsStatus}
                             </span>
                         )}
                     </div>
-                    {uuid && <p className='text-muted-foreground/50 hidden font-mono text-xs sm:block'>UUID: {uuid}</p>}
                 </div>
 
-                <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'>
+                <div className='grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center'>
                     {canStart && (
                         <Button
-                            variant='outline'
+                            variant='secondary'
                             size='sm'
                             disabled={!!loading || (connectionLive ? !isOfflineStatus(runtime) : false)}
                             onClick={() => void run('start', onStart)}
-                            className='flex items-center gap-2 border-emerald-600/40 bg-emerald-600 text-white hover:bg-emerald-600/90 hover:text-white disabled:border-emerald-600/20 disabled:bg-emerald-600/40 disabled:text-white/70'
+                            className='min-w-0 gap-2'
                         >
                             {loading === 'start' ? (
                                 <Loader2 className='h-4 w-4 animate-spin' />
@@ -167,11 +146,11 @@ export function WebSpaceHeader({
                     )}
                     {canRestart && (
                         <Button
-                            variant='outline'
+                            variant='secondary'
                             size='sm'
                             disabled={!!loading || (connectionLive ? !isRunningStatus(runtime) : false)}
                             onClick={() => void run('restart', onRestart)}
-                            className='flex items-center gap-2 border-sky-600/40 bg-sky-600 text-white hover:bg-sky-600/90 hover:text-white disabled:border-sky-600/20 disabled:bg-sky-600/40 disabled:text-white/70'
+                            className='min-w-0 gap-2'
                         >
                             {loading === 'restart' ? (
                                 <Loader2 className='h-4 w-4 animate-spin' />
@@ -183,11 +162,11 @@ export function WebSpaceHeader({
                     )}
                     {canStop && (
                         <Button
-                            variant='outline'
+                            variant='destructive'
                             size='sm'
                             disabled={!!loading || (connectionLive ? !isRunningStatus(runtime) : false)}
                             onClick={() => void run('stop', onStop)}
-                            className='flex items-center gap-2 border-orange-600/40 bg-orange-600 text-white hover:bg-orange-600/90 hover:text-white disabled:border-orange-600/20 disabled:bg-orange-600/40 disabled:text-white/70'
+                            className='min-w-0 gap-2'
                         >
                             {loading === 'stop' ? (
                                 <Loader2 className='h-4 w-4 animate-spin' />

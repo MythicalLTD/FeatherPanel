@@ -1,5 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /*
 This file is part of FeatherPanel.
 
@@ -17,26 +15,24 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useState, useEffect, use, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { useState, useEffect, use, useMemo } from 'react';
 import axios from 'axios';
-import { FileText, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Download, FileText, LifeBuoy } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
+import { cn, isEnabled } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { Button } from '@/components/featherui/Button';
-import { Badge } from '@/components/ui/badge';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { ArticleMarkdown } from '@/components/knowledgebase/ArticleMarkdown';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
-
-type MarkdownCodeProps = ComponentPropsWithoutRef<'code'> & {
-    inline?: boolean;
-    children?: ReactNode;
-};
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { formatBytes } from '@/lib/format';
+import { articleHeadings, readingMinutes } from '@/lib/knowledgebase';
 
 interface Category {
     id: number;
@@ -69,9 +65,12 @@ interface Article {
 export default function ArticlePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
     const { t } = useTranslation();
+    const dateOpts = useDateFormatOptions();
+    const { settings } = useSettings();
     const pathname = usePathname();
     const isPublicKnowledgebasePage = pathname.startsWith('/knowledgebase');
     const knowledgebaseBasePath = isPublicKnowledgebasePage ? '/knowledgebase' : '/dashboard/knowledgebase';
+    const ticketsEnabled = !isPublicKnowledgebasePage && isEnabled(settings?.ticket_system_enabled);
     const [article, setArticle] = useState<Article | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
@@ -102,13 +101,7 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
         fetchArticle();
     }, [id, t]);
 
-    const formatFileSize = (bytes: number) => {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    };
+    const headings = useMemo(() => articleHeadings(article?.content), [article?.content]);
 
     if (loading) {
         return (
@@ -132,231 +125,172 @@ export default function ArticlePage({ params }: { params: Promise<{ id: string }
         );
     }
 
+    const hasAside =
+        headings.length > 1 || Boolean(article.attachments?.length) || Boolean(article.tags?.length) || ticketsEnabled;
+
     return (
         <div
             className={cn(
-                'mx-auto flex max-w-4xl flex-col space-y-6 pt-2 pb-12',
-                isPublicKnowledgebasePage && 'max-w-7xl px-4 md:px-8',
+                'mx-auto w-full max-w-6xl space-y-6 pt-2 pb-12',
+                isPublicKnowledgebasePage && 'max-w-7xl px-4 pt-8 md:px-8',
             )}
         >
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'top-of-page')} />
 
-            <div
-                className={cn(
-                    'fp-surface flex flex-wrap items-center gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4',
-                    isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 bg-linear-to-b shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)]',
-                )}
+            <nav
+                aria-label={t('dashboard.knowledgebase.title')}
+                className='text-muted-foreground flex min-w-0 flex-wrap items-center gap-1.5 text-sm'
             >
-                <div className='flex min-w-0 flex-1 items-center gap-3'>
-                    <Link href={`${knowledgebaseBasePath}/category/${article.category_id}`}>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 shrink-0 rounded-full'>
-                            <ChevronLeft className='h-4 w-4' />
-                        </Button>
-                    </Link>
-                    <div className='min-w-0'>
-                        <h1 className='line-clamp-2 text-lg font-bold tracking-tight sm:text-2xl md:text-3xl'>
-                            {article.title}
-                        </h1>
-                        <div className='text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm'>
-                            <span>{article.category?.name}</span>
-                            <span className='hidden sm:inline'>•</span>
-                            <span>{new Date(article.updated_at).toLocaleDateString()}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <Link href={knowledgebaseBasePath} className='hover:text-foreground transition-colors'>
+                    {t('dashboard.knowledgebase.title')}
+                </Link>
+                {article.category && (
+                    <>
+                        <ChevronRight className='h-3.5 w-3.5 shrink-0' />
+                        <Link
+                            href={`${knowledgebaseBasePath}/category/${article.category_id}`}
+                            className='hover:text-foreground truncate transition-colors'
+                        >
+                            {article.category.name}
+                        </Link>
+                    </>
+                )}
+            </nav>
+
+            <header className='max-w-3xl'>
+                <h1 className='text-2xl font-semibold tracking-tight sm:text-3xl'>{article.title}</h1>
+                <p className='text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 text-sm'>
+                    <span title={formatDateTimeInTz(article.updated_at, dateOpts)}>
+                        {t('dashboard.knowledgebase.updated', {
+                            time: formatRelativeTime(article.updated_at, dateOpts),
+                        })}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                        {t('dashboard.knowledgebase.read_time', { count: String(readingMinutes(article.content)) })}
+                    </span>
+                </p>
+            </header>
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'after-header')} />
 
-            <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'before-article-content')} />
-            <div className='fp-surface text-card-foreground overflow-hidden rounded-xl border'>
-                <div className='p-6 sm:p-8'>
-                    {/* Use semantic colors only prose-blue + dark:prose-invert can yield light headings on light cards */}
-                    <div
-                        className={cn(
-                            'prose prose-sm max-w-none',
-                            'prose-headings:text-foreground prose-p:text-muted-foreground',
-                            'prose-li:text-muted-foreground prose-li:marker:text-primary',
-                            'prose-hr:border-border',
-                        )}
-                    >
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            components={{
-                                h1: ({ children }) => (
-                                    <h1 className='text-foreground mt-8 mb-4 text-3xl font-bold tracking-tight first:mt-0'>
-                                        {children}
-                                    </h1>
-                                ),
-                                h2: ({ children }) => (
-                                    <h2 className='text-foreground border-border/60 mt-10 mb-3 scroll-mt-20 border-b pb-2 text-2xl font-semibold tracking-tight first:mt-0'>
-                                        {children}
-                                    </h2>
-                                ),
-                                h3: ({ children }) => (
-                                    <h3 className='text-foreground mt-8 mb-2 text-xl font-semibold tracking-tight'>
-                                        {children}
-                                    </h3>
-                                ),
-                                h4: ({ children }) => (
-                                    <h4 className='text-foreground mt-6 mb-2 text-lg font-semibold'>{children}</h4>
-                                ),
-                                h5: ({ children }) => (
-                                    <h5 className='text-foreground mt-5 mb-1.5 text-base font-semibold'>{children}</h5>
-                                ),
-                                h6: ({ children }) => (
-                                    <h6 className='text-muted-foreground mt-4 mb-1 text-sm font-semibold tracking-wide uppercase'>
-                                        {children}
-                                    </h6>
-                                ),
-                                ul: ({ children }) => (
-                                    <ul className='text-muted-foreground marker:text-primary my-4 list-disc space-y-1.5 pl-6'>
-                                        {children}
-                                    </ul>
-                                ),
-                                ol: ({ children }) => (
-                                    <ol className='text-muted-foreground marker:text-primary my-4 list-decimal space-y-1.5 pl-6 marker:font-semibold'>
-                                        {children}
-                                    </ol>
-                                ),
-                                li: ({ children }) => <li className='leading-relaxed'>{children}</li>,
-                                hr: () => <hr className='border-border my-8' />,
-                                p: ({ children }) => (
-                                    <p className='text-muted-foreground mb-4 leading-relaxed last:mb-0'>{children}</p>
-                                ),
-                                code: ({ inline, children, ...props }: MarkdownCodeProps) => {
-                                    if (inline) {
-                                        return (
-                                            <code className='bg-muted text-primary rounded px-1.5 py-0.5 font-mono text-sm'>
-                                                {children}
-                                            </code>
-                                        );
-                                    }
-                                    return (
-                                        <code className='text-foreground font-mono text-sm' {...props}>
-                                            {children}
-                                        </code>
-                                    );
-                                },
-                                pre: ({ children }) => (
-                                    <pre className='bg-muted/60 text-foreground border-border/50 my-6 overflow-x-auto rounded-xl border p-4'>
-                                        {children}
-                                    </pre>
-                                ),
-                                blockquote: ({ children }) => (
-                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4 italic'>
-                                        {children}
-                                    </blockquote>
-                                ),
-                                img: ({ node, ...props }) => (
-                                    <img
-                                        {...props}
-                                        alt={props.alt || ''}
-                                        className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
-                                    />
-                                ),
-                                a: ({ node, href, children, ...props }) => {
-                                    if (href && /\.(png|jpe?g|gif|webp|svg|bmp|ico)(\?.*)?$/i.test(href)) {
-                                        return (
-                                            <img
-                                                src={href}
-                                                alt={typeof children === 'string' ? children : ''}
-                                                className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
-                                            />
-                                        );
-                                    }
-                                    return (
-                                        <a
-                                            {...props}
-                                            href={href}
-                                            className='text-primary font-medium underline-offset-2 hover:underline'
-                                        >
-                                            {children}
-                                        </a>
-                                    );
-                                },
-                                table: ({ children }) => (
-                                    <div className='my-6 overflow-x-auto'>
-                                        <table className='w-full border-collapse text-sm'>{children}</table>
-                                    </div>
-                                ),
-                                thead: ({ children }) => <thead className='bg-muted/50'>{children}</thead>,
-                                tbody: ({ children }) => (
-                                    <tbody className='divide-border/50 divide-y'>{children}</tbody>
-                                ),
-                                tr: ({ children }) => (
-                                    <tr className='border-border/50 hover:bg-muted/30 border-b transition-colors'>
-                                        {children}
-                                    </tr>
-                                ),
-                                th: ({ children }) => (
-                                    <th className='text-foreground border-border/50 border px-4 py-3 text-left font-semibold'>
-                                        {children}
-                                    </th>
-                                ),
-                                td: ({ children }) => (
-                                    <td className='text-muted-foreground border-border/50 border px-4 py-3'>
-                                        {children}
-                                    </td>
-                                ),
-                                strong: ({ children }) => (
-                                    <strong className='text-foreground font-semibold'>{children}</strong>
-                                ),
-                            }}
-                        >
-                            {article.content}
-                        </ReactMarkdown>
-                    </div>
-
-                    {article.tags && article.tags.length > 0 && (
-                        <div className='border-border/50 mt-12 flex flex-wrap gap-2 border-t pt-8'>
-                            {article.tags.map((tag) => (
-                                <Badge
-                                    key={tag.id}
-                                    variant='secondary'
-                                    className='bg-muted/50 text-muted-foreground border-0 px-3 py-1'
-                                >
-                                    #{tag.name}
-                                </Badge>
-                            ))}
-                        </div>
-                    )}
+            <div className={cn('grid gap-6', hasAside && 'lg:grid-cols-[minmax(0,1fr)_16rem]')}>
+                <div className='min-w-0 space-y-6'>
+                    <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'before-article-content')} />
+                    <article className='fp-surface rounded-lg border p-5 sm:p-8'>
+                        <ArticleMarkdown content={article.content} />
+                    </article>
+                    <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'after-article-content')} />
                 </div>
-            </div>
-            <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'after-article-content')} />
 
-            {article.attachments && article.attachments.length > 0 && (
-                <>
-                    <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'before-attachments')} />
-                    <div className='space-y-4'>
-                        <h3 className='px-1 text-lg font-semibold'>{t('dashboard.knowledgebase.attachments')}</h3>
-                        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                            {article.attachments.map((attachment) => (
-                                <a
-                                    key={attachment.id}
-                                    href={attachment.url}
-                                    className='fp-surface fp-surface-interactive group flex items-center justify-between rounded-xl border p-4 transition-all'
-                                >
-                                    <div className='flex min-w-0 items-center gap-4'>
-                                        <div className='bg-primary/5 text-primary rounded-lg p-3 transition-transform group-hover:scale-110'>
-                                            <FileText className='h-6 w-6' />
-                                        </div>
-                                        <div className='min-w-0'>
-                                            <p className='text-foreground group-hover:text-primary truncate font-semibold transition-colors'>
-                                                {attachment.file_name}
-                                            </p>
-                                            <p className='text-muted-foreground text-xs'>
-                                                {formatFileSize(attachment.file_size)}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
-                    <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'after-attachments')} />
-                </>
-            )}
+                {hasAside && (
+                    <aside className='space-y-4 lg:sticky lg:top-6 lg:self-start'>
+                        {headings.length > 1 && (
+                            <nav className='fp-surface rounded-lg border' aria-labelledby='kb-toc'>
+                                <h2 id='kb-toc' className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                                    {t('dashboard.knowledgebase.on_this_page')}
+                                </h2>
+                                <ul className='custom-scrollbar max-h-[50vh] space-y-0.5 overflow-y-auto p-2 text-sm'>
+                                    {headings.map((heading, index) => (
+                                        <li key={`${heading.id}-${index}`}>
+                                            <a
+                                                href={`#${heading.id}`}
+                                                className={cn(
+                                                    'text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] block truncate rounded-md py-1.5 pr-2 transition-colors',
+                                                    heading.level === 3 ? 'pl-6' : 'pl-2',
+                                                )}
+                                            >
+                                                {heading.text}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </nav>
+                        )}
+
+                        {article.attachments && article.attachments.length > 0 && (
+                            <section className='fp-surface rounded-lg border'>
+                                <WidgetRenderer
+                                    widgets={getWidgets('dashboard-knowledgebase-article', 'before-attachments')}
+                                />
+                                <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                                    {t('dashboard.knowledgebase.attachments')}
+                                </h2>
+                                <ul className='divide-border/60 divide-y'>
+                                    {article.attachments.map((attachment) => (
+                                        <li key={attachment.id}>
+                                            <a
+                                                href={attachment.url}
+                                                className='group hover:bg-foreground/[0.03] flex items-center gap-2.5 px-4 py-2.5 transition-colors'
+                                            >
+                                                <FileText className='text-muted-foreground h-4 w-4 shrink-0' />
+                                                <span className='min-w-0 flex-1'>
+                                                    <span className='block truncate text-sm font-medium'>
+                                                        {attachment.file_name}
+                                                    </span>
+                                                    <span className='text-muted-foreground text-xs'>
+                                                        {formatBytes(attachment.file_size, 1)}
+                                                    </span>
+                                                </span>
+                                                <Download className='text-muted-foreground group-hover:text-foreground h-4 w-4 shrink-0' />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <WidgetRenderer
+                                    widgets={getWidgets('dashboard-knowledgebase-article', 'after-attachments')}
+                                />
+                            </section>
+                        )}
+
+                        {article.tags && article.tags.length > 0 && (
+                            <section className='fp-surface rounded-lg border'>
+                                <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                                    {t('dashboard.knowledgebase.tags')}
+                                </h2>
+                                <div className='flex flex-wrap gap-1.5 p-3'>
+                                    {article.tags.map((tag) => (
+                                        <span
+                                            key={tag.id}
+                                            className='border-border/70 text-muted-foreground rounded-full border px-2.5 py-0.5 text-xs'
+                                        >
+                                            {tag.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
+                        {ticketsEnabled && (
+                            <section className='fp-surface rounded-lg border p-4'>
+                                <div className='flex items-center gap-2 text-sm font-semibold'>
+                                    <LifeBuoy className='text-muted-foreground h-4 w-4' />
+                                    {t('dashboard.knowledgebase.helpful_title')}
+                                </div>
+                                <p className='text-muted-foreground mt-1 text-sm'>
+                                    {t('dashboard.knowledgebase.helpful_desc')}
+                                </p>
+                                <Button asChild variant='outline' size='sm' className='mt-3 w-full'>
+                                    <Link href='/dashboard/tickets/create'>
+                                        {t('dashboard.knowledgebase.cta_button')}
+                                    </Link>
+                                </Button>
+                            </section>
+                        )}
+                    </aside>
+                )}
+            </div>
+
+            <Link
+                href={
+                    article.category
+                        ? `${knowledgebaseBasePath}/category/${article.category_id}`
+                        : knowledgebaseBasePath
+                }
+                className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors'
+            >
+                <ArrowLeft className='h-3.5 w-3.5' />
+                {article.category?.name ?? t('dashboard.knowledgebase.title')}
+            </Link>
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-article', 'bottom-of-page')} />
         </div>
     );

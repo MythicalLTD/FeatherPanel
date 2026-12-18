@@ -176,7 +176,7 @@ export function VdsMyIsosCard({ vmId, features, canSettings, onMounted }: VdsMyI
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle className='flex items-center justify-between gap-2 text-base font-semibold tracking-tight'>
+                    <CardTitle className='flex items-center justify-between gap-2 text-sm font-semibold'>
                         <span>{t('vds.iso.my_section')}</span>
                         {userIsosOn && list && (
                             <span className='text-muted-foreground text-xs font-normal'>
@@ -284,7 +284,7 @@ export function VdsMyIsosCard({ vmId, features, canSettings, onMounted }: VdsMyI
                                 </div>
                             )}
                             {canAdd && addMode !== null && iso && (
-                                <div className='border-border/60 bg-muted/30 space-y-3 rounded-lg border p-3'>
+                                <div className='fp-surface-inset space-y-3 rounded-lg border p-3'>
                                     {addMode === 'upload' ? (
                                         <div className='space-y-1.5'>
                                             <input

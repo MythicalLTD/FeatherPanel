@@ -175,14 +175,12 @@ export default function ForgotPasswordForm() {
             <Dialog open={showSuccessDialog} onClose={handleDialogClose}>
                 <DialogHeader>
                     <DialogTitleCustom className='flex items-center gap-2'>
-                        <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10'>
-                            <CheckCircle className='h-5 w-5 text-green-500' />
+                        <div className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border'>
+                            <CheckCircle className='h-5 w-5 text-emerald-500' />
                         </div>
                         <span>{t('auth.forgot_password.success_title')}</span>
                     </DialogTitleCustom>
-                    <DialogDescription className='text-sm'>
-                        {t('auth.forgot_password.success_message')}
-                    </DialogDescription>
+                    <DialogDescription>{t('auth.forgot_password.success_message')}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <Button className='w-full' onClick={handleDialogClose}>

@@ -18,8 +18,6 @@ import type { NavigationItem, PanelModule } from '@/types/navigation';
 
 export type { PanelModule };
 
-export const PANEL_MODULES: PanelModule[] = ['game', 'web', 'vds'];
-
 /** Public setting that switches each module on or off. Missing values mean enabled (backward compatible). */
 export const MODULE_SETTING_KEYS = {
     game: 'module_game_enabled',
@@ -56,9 +54,13 @@ const MODULE_ROUTES: { prefix: string; module: PanelModule }[] = [
     { prefix: '/admin/realms', module: 'game' },
     { prefix: '/admin/spells', module: 'game' },
     { prefix: '/admin/mounts', module: 'game' },
+    { prefix: '/admin/devices', module: 'game' },
+    { prefix: '/admin/private-networks', module: 'game' },
     { prefix: '/admin/wings-backups', module: 'game' },
     { prefix: '/admin/server-backups', module: 'game' },
     { prefix: '/dashboard/kept-backups', module: 'game' },
+    { prefix: '/dashboard/teams', module: 'game' },
+    { prefix: '/dashboard/networks', module: 'game' },
     { prefix: '/admin/backup-schedules', module: 'game' },
     { prefix: '/admin/subdomains', module: 'game' },
     { prefix: '/admin/pterodactyl-importer', module: 'game' },

@@ -19,18 +19,19 @@ import { CalendarClock } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { cn } from '@/lib/utils';
+import { formatDateInTz } from '@/lib/dateUtils';
 import { daysUntilExpiry, formatExpiryAbsolute, getExpiryTone, type ExpiryTone } from '@/lib/service-expiry';
 
 const toneClass: Record<ExpiryTone, string> = {
-    expired: 'border-destructive/40 bg-destructive/10 text-destructive',
-    warning: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    normal: 'border-border/50 bg-muted/40 text-foreground',
+    expired: 'border-red-500/30 text-red-600 dark:text-red-400',
+    warning: 'border-amber-500/30 text-amber-700 dark:text-amber-400',
+    normal: 'border-border text-muted-foreground',
 };
 
 interface ServiceExpiryChipProps {
     expiresAt?: string | null;
     className?: string;
-    /** Compact chips omit the calendar icon (e.g. dense list rows). */
+    /** Compact chips show the date without the time (e.g. cards and dense list rows). */
     compact?: boolean;
 }
 
@@ -53,7 +54,9 @@ export function ServiceExpiryChip({ expiresAt, className, compact = false }: Ser
               ? t('service_expiry.expires_today')
               : days <= 7
                 ? t('service_expiry.expires_in_days', { days: String(days) })
-                : t('service_expiry.expires_on', { date: absolute });
+                : t('service_expiry.expires_on', {
+                      date: compact ? formatDateInTz(expiresAt, dateOpts) : absolute,
+                  });
 
     const title =
         tone === 'expired'
@@ -63,13 +66,13 @@ export function ServiceExpiryChip({ expiresAt, className, compact = false }: Ser
     return (
         <span
             className={cn(
-                'inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium',
+                'inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-xs font-medium',
                 toneClass[tone],
                 className,
             )}
             title={title}
         >
-            {!compact ? <CalendarClock className='h-3.5 w-3.5 shrink-0 opacity-80' aria-hidden /> : null}
+            <CalendarClock className='h-3.5 w-3.5 shrink-0' aria-hidden />
             <span className='truncate tabular-nums'>{label}</span>
         </span>
     );

@@ -55,7 +55,7 @@ class QuilldActivityController
                 }
 
                 $uuid = (string) $activity['webspace'];
-                if (!WebSpace::isValidUuid($uuid)) {
+                if (!self::isValidActivityUuid($uuid)) {
                     $errors[] = "Activity at index {$index}: Invalid webspace UUID";
                     continue;
                 }
@@ -68,18 +68,14 @@ class QuilldActivityController
 
                 $userId = null;
                 $userUuid = $activity['user'] ?? null;
-                if (is_string($userUuid) && $userUuid !== '' && WebSpace::isValidUuid($userUuid)) {
+                if (is_string($userUuid) && $userUuid !== '' && self::isValidActivityUuid($userUuid)) {
                     $user = User::getUserByUuid($userUuid);
                     if ($user) {
                         $userId = (int) $user['id'];
                     }
                 }
 
-                $timestamp = $activity['timestamp'] ?? date('Y-m-d H:i:s');
-                $timestampObj = \DateTime::createFromFormat('Y-m-d\TH:i:s.v\Z', (string) $timestamp)
-                    ?: \DateTime::createFromFormat('Y-m-d\TH:i:s\Z', (string) $timestamp)
-                    ?: \DateTime::createFromFormat('Y-m-d H:i:s', (string) $timestamp)
-                    ?: new \DateTime();
+                $timestampObj = self::parseActivityTimestamp($activity['timestamp'] ?? date('Y-m-d H:i:s'));
 
                 $metadata = $activity['metadata'] ?? [];
                 $activityId = WebSpaceActivity::createActivity([
@@ -125,6 +121,21 @@ class QuilldActivityController
                 'errors' => $errors,
             ],
         );
+    }
+
+    public static function isValidActivityUuid(string $uuid): bool
+    {
+        return WebSpace::isValidUuid($uuid);
+    }
+
+    public static function parseActivityTimestamp(mixed $timestamp): \DateTime
+    {
+        $raw = (string) $timestamp;
+        $parsed = \DateTime::createFromFormat('Y-m-d\TH:i:s.v\Z', $raw)
+            ?: \DateTime::createFromFormat('Y-m-d\TH:i:s\Z', $raw)
+            ?: \DateTime::createFromFormat('Y-m-d H:i:s', $raw);
+
+        return $parsed instanceof \DateTime ? $parsed : new \DateTime();
     }
 
     private static function emitPluginEvent(string $event, array $payload): void

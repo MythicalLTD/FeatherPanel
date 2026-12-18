@@ -135,7 +135,7 @@ export default function VerifyTwoFactorForm() {
                         maxLength={6}
                         autoComplete='one-time-code'
                         inputMode='numeric'
-                        className='text-center font-mono text-2xl tracking-widest'
+                        className='text-center font-mono text-2xl tracking-wide'
                     />
 
                     <Button type='submit' className='group w-full' disabled={code.length !== 6} loading={loading}>

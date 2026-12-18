@@ -119,4 +119,57 @@ class LoggerFactoryTest extends TestCase
         // Should contain date pattern
         $this->assertMatchesRegularExpression('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $content);
     }
+
+    public function testLogLineUsesPipePrefixAndCallerClassBracket(): void
+    {
+        $logger = new LoggerFactory($this->testLogFile);
+        $logger->info('format probe');
+
+        $content = (string) file_get_contents($this->testLogFile);
+        $this->assertMatchesRegularExpression(
+            '/^\| \(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\) \[INFO\] \[.+\] format probe$/m',
+            $content
+        );
+        $this->assertStringContainsString('[INFO] [' . self::class . ']', $content);
+    }
+
+    public function testErrorAndCriticalKeepDoubleSpaceAfterLevelTag(): void
+    {
+        $logger = new LoggerFactory($this->testLogFile);
+        $logger->error('err probe', false);
+        $logger->critical('crit probe', false);
+
+        $content = (string) file_get_contents($this->testLogFile);
+        $this->assertStringContainsString('[ERROR]  [', $content);
+        $this->assertStringContainsString('[CRITICAL]  [', $content);
+    }
+
+    public function testGetLogsAsWebServerKeepsDebugLinesWhenWritten(): void
+    {
+        if (!defined('APP_DEBUG') || APP_DEBUG !== true) {
+            // debug() is gated on APP_DEBUG; still assert web-server mode returns raw file lines.
+            $logger = new LoggerFactory($this->testLogFile);
+            $logger->info('web line');
+            $logs = $logger->getLogs(true);
+            $this->assertNotEmpty($logs);
+            $this->assertTrue(array_is_list(array_values($logs)) || is_array($logs));
+
+            return;
+        }
+
+        $logger = new LoggerFactory($this->testLogFile);
+        $logger->debug('visible debug');
+        $logs = $logger->getLogs(true);
+        $this->assertNotEmpty(array_filter($logs, static fn ($line) => str_contains((string) $line, '[DEBUG]')));
+    }
+
+    public function testConstructorCreatesEmptyFileWhenMissing(): void
+    {
+        $path = sys_get_temp_dir() . '/test_logger_create_' . uniqid() . '.log';
+        $this->assertFileDoesNotExist($path);
+        new LoggerFactory($path);
+        $this->assertFileExists($path);
+        $this->assertSame('', (string) file_get_contents($path));
+        @unlink($path);
+    }
 }

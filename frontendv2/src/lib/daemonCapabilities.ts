@@ -37,11 +37,16 @@ export type DaemonFeature =
     | 'container_exec'
     | 'system_logs'
     | 'install_abort'
+    | 'backup_abort'
     | 'directory_download'
     | 'file_op_progress'
     | 'backup_browse'
     | 'server_script'
     | 'ws_live_permissions'
+    | 'user_ignored_files'
+    | 'device_passthrough'
+    | 'crash_policy'
+    | 'private_networks'
     | 'file_fingerprints'
     | 'paginated_file_list'
     | 'transfer_backups'
@@ -50,7 +55,10 @@ export type DaemonFeature =
     | 'file_collaboration'
     | 'install_exit_code'
     | 'cpu_shares'
-    | 'credential_propagation';
+    | 'allocation_firewall'
+    | 'credential_propagation'
+    | 'chunked_upload'
+    | 'bandwidth';
 
 export type DaemonCapabilitiesMap = Record<DaemonFeature, boolean>;
 
@@ -76,11 +84,16 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     container_exec: true,
     system_logs: false,
     install_abort: false,
+    backup_abort: false,
     directory_download: false,
-    file_op_progress: false,
+    file_op_progress: true,
     backup_browse: false,
     server_script: false,
     ws_live_permissions: false,
+    user_ignored_files: false,
+    device_passthrough: false,
+    crash_policy: false,
+    private_networks: false,
     file_fingerprints: false,
     paginated_file_list: false,
     transfer_backups: false,
@@ -89,7 +102,10 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     file_collaboration: true,
     install_exit_code: true,
     cpu_shares: true,
+    allocation_firewall: true,
     credential_propagation: true,
+    chunked_upload: true,
+    bandwidth: true,
 };
 
 const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
@@ -98,7 +114,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     live_config: false,
     host_terminal: false,
     self_update: true,
-    trash: false,
+    trash: true,
     firewall: false,
     fastdl: false,
     diagnostics: false,
@@ -114,11 +130,16 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     container_exec: false,
     system_logs: true,
     install_abort: true,
+    backup_abort: true,
     directory_download: true,
     file_op_progress: true,
     backup_browse: true,
     server_script: true,
     ws_live_permissions: true,
+    user_ignored_files: false,
+    device_passthrough: false,
+    crash_policy: false,
+    private_networks: false,
     file_fingerprints: true,
     paginated_file_list: true,
     transfer_backups: true,
@@ -127,7 +148,10 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     file_collaboration: true,
     install_exit_code: false,
     cpu_shares: false,
+    allocation_firewall: false,
     credential_propagation: false,
+    chunked_upload: false,
+    bandwidth: false,
 };
 
 export function normalizeDaemonType(type?: string | null): DaemonType {

@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, Plus, RotateCcw, X } from 'lucide-react';
 
@@ -324,7 +325,7 @@ export function DashboardCustomizeSheet({
 
                     {inactive.length > 0 && (
                         <div className='space-y-1.5 pt-2'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('dashboard.customize.add_widgets')}
                             </p>
                             <ul className='space-y-1.5'>
@@ -509,13 +510,9 @@ export function DashboardCustomizeSheet({
                         <RotateCcw className='h-4 w-4' aria-hidden />
                         {t('dashboard.layout.reset')}
                     </button>
-                    <button
-                        type='button'
-                        onClick={() => onOpenChange(false)}
-                        className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-4 py-2 text-sm font-medium'
-                    >
+                    <Button type='button' onClick={() => onOpenChange(false)}>
                         {t('dashboard.customize.done')}
-                    </button>
+                    </Button>
                 </div>
                 <p className='text-muted-foreground text-xs'>{t('dashboard.customize.synced_hint')}</p>
             </div>

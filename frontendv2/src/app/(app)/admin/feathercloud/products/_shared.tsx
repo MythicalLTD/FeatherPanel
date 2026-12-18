@@ -17,11 +17,18 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import React from 'react';
 import axios from 'axios';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
+
+// react-markdown + remark-gfm load on demand: this module is also imported for StarDisplay alone.
+const GfmMarkdown = React.lazy(() =>
+    Promise.all([import('react-markdown'), import('remark-gfm')]).then(([md, gfm]) => ({
+        default: ({ children }: { children: string }) => (
+            <md.default remarkPlugins={[gfm.default]}>{children}</md.default>
+        ),
+    })),
+);
 
 export const FEATHERPANEL_CATEGORY_SLUG = 'featherpanel-plugins';
 
@@ -357,7 +364,9 @@ export function MarkdownBody({ content, className }: { content: string; classNam
                 className,
             )}
         >
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+            <React.Suspense fallback={<p className='whitespace-pre-line'>{content}</p>}>
+                <GfmMarkdown>{content}</GfmMarkdown>
+            </React.Suspense>
         </div>
     );
 }
@@ -430,7 +439,7 @@ export function StarRatingInput({
                         aria-label={starLabel ? starLabel(n) : `${n} star${n === 1 ? '' : 's'}`}
                         disabled={disabled}
                         className={cn(
-                            'rounded-md p-0.5 transition-transform hover:scale-110 disabled:opacity-50',
+                            'rounded-md p-0.5 transition-transform disabled:opacity-50',
                             'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
                         )}
                         onMouseEnter={() => setHover(n)}

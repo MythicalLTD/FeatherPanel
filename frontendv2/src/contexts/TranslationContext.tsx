@@ -104,10 +104,18 @@ function seedClientTranslationCache(lang: string, translations: Record<string, u
     if (process.env.NODE_ENV === 'development') return;
     if (typeof window === 'undefined') return;
     if (Object.keys(translations).length === 0) return;
-    try {
-        localStorage.setItem(translationCacheKey(lang), JSON.stringify(translations));
-    } catch {
-        // ignore quota / private mode
+    // Stringifying the full catalog (over 1 MB) blocks the main thread: keep it off the hydration path.
+    const write = () => {
+        try {
+            localStorage.setItem(translationCacheKey(lang), JSON.stringify(translations));
+        } catch {
+            // ignore quota / private mode
+        }
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(write, { timeout: 5000 });
+    } else {
+        setTimeout(write, 1000);
     }
 }
 
@@ -127,6 +135,8 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
         initialTranslations && Object.keys(initialTranslations).length > 0 ? initialTranslations : null;
 
     const [locale, setLocaleState] = useState(ssrLocale);
+    // SSR already sent the merged catalog for this locale: no need to download and merge it again on mount.
+    const ssrCoveredLocaleRef = useRef<string | null>(ssrTranslations ? ssrLocale : null);
     const hasStoredLocaleRef = useRef(
         typeof window !== 'undefined' ? !!localStorage.getItem('locale') : Boolean(initialLocale),
     );
@@ -317,6 +327,11 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
             ssrTranslations || readCachedTranslations(locale) || readCachedTranslations(PRIMARY_LOCALE),
         );
         if (!hasStoredLocaleRef.current && settingsLoading && !hasCache) return;
+        if (ssrCoveredLocaleRef.current !== null && ssrCoveredLocaleRef.current === locale) {
+            loadAvailableLanguages();
+            return;
+        }
+        ssrCoveredLocaleRef.current = null;
         loadFullTranslations(locale);
         loadAvailableLanguages();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -357,13 +372,23 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
         (key: string, params?: Record<string, string>): string => {
             const keys = key.split('.');
             let value: unknown = translations;
+            let parent: Record<string, unknown> | null = null;
 
             for (const k of keys) {
                 if (value && typeof value === 'object' && k in value) {
-                    value = (value as Record<string, unknown>)[k];
+                    parent = value as Record<string, unknown>;
+                    value = parent[k];
                 } else {
                     return params?.defaultValue || key;
                 }
+            }
+
+            // English singular: `foo_one` next to `foo` is used when count is 1. Other locales merge the
+            // English catalog underneath, so only English picks this up to avoid mixing languages.
+            const count = (params as Record<string, unknown> | undefined)?.count;
+            if (parent && (count === 1 || count === '1') && locale.split('-')[0] === 'en') {
+                const singular = parent[`${keys[keys.length - 1]}_one`];
+                if (typeof singular === 'string') value = singular;
             }
 
             if (typeof value !== 'string') {
@@ -381,7 +406,7 @@ export function TranslationProvider({ children, initialLocale, initialTranslatio
 
             return value;
         },
-        [translations],
+        [translations, locale],
     );
 
     const contextValue = useMemo(

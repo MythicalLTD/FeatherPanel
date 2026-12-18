@@ -28,9 +28,9 @@ export function SetupBanner() {
     if (!pending) return null;
 
     return (
-        <section className='fp-surface border-border flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5'>
-            <div className='fp-icon-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-xl'>
-                <Rocket className='h-5 w-5' />
+        <section className='fp-surface border-border flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:p-5'>
+            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                <Rocket className='h-4 w-4' />
             </div>
             <div className='min-w-0 flex-1'>
                 <h2 className='font-semibold'>{t('setup_wizard.banner.title')}</h2>

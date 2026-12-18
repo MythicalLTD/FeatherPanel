@@ -5,31 +5,51 @@ on: [push, pull_request]
 permissions:
   contents: read
 
-# Every commit:
-#   - Build on amd64 + arm64
-#   - Migrate smoke for Pterodactyl v1 + v2 on both arches
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Build FeatherCli (${{ matrix.arch }})
+    name: Build FeatherCli (${{ matrix.rid }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: amd64
+          - rid: linux-x64
             runner: ubuntu-latest
-            rid: linux-x64
-            out_dir: dist/linux-x64
-          - arch: arm64
+            artifact: feathercli-linux-amd64
+          - rid: linux-arm64
             runner: ubuntu-24.04-arm
-            rid: linux-arm64
-            out_dir: dist/linux-arm64
+            artifact: feathercli-linux-arm64
+          - rid: linux-arm
+            runner: ubuntu-latest
+            artifact: feathercli-linux-arm
+          - rid: osx-x64
+            runner: macos-15-intel
+            artifact: feathercli-osx-x64
+          - rid: osx-arm64
+            runner: macos-15
+            artifact: feathercli-osx-arm64
+          - rid: win-x64
+            runner: windows-latest
+            artifact: feathercli-win-x64
+          - rid: win-arm64
+            runner: windows-11-arm
+            artifact: feathercli-win-arm64
+          - rid: win-x86
+            runner: windows-latest
+            artifact: feathercli-win-x86
+    env:
+      RID: ${{ matrix.rid }}
+      BINARY: ${{ startsWith(matrix.rid, 'win-') && 'FeatherCli.exe' || 'FeatherCli' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
 
@@ -37,31 +57,44 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-${{ matrix.arch }}-nuget-${{ hashFiles('cli/FeatherCli.csproj') }}
+          key: ${{ matrix.rid }}-nuget-${{ hashFiles('cli/FeatherCli.csproj') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.arch }}-nuget-
+            ${{ matrix.rid }}-nuget-
 
-      - name: Build FeatherCli (${{ matrix.arch }})
+      - name: Publish FeatherCli
+        shell: pwsh
+        working-directory: cli
+        run: dotnet publish FeatherCli.csproj -c Release -r $env:RID --self-contained true "-p:RuntimeIdentifiers=$env:RID" -o "dist/$env:RID"
+
+      - name: Smoke-test FeatherCli
+        if: matrix.rid != 'linux-arm'
+        shell: pwsh
         working-directory: cli
         run: |
-          dotnet publish FeatherCli.csproj \
-            -c Release \
-            -r ${{ matrix.rid }} \
-            --self-contained true \
-            /p:PublishSingleFile=true \
-            /p:PublishTrimmed=false \
-            -o ${{ matrix.out_dir }}
-          chmod +x ${{ matrix.out_dir }}/FeatherCli
-          uname -m
-          file ${{ matrix.out_dir }}/FeatherCli || true
-          ${{ matrix.out_dir }}/FeatherCli --help
-          ${{ matrix.out_dir }}/FeatherCli migrate --help
+          $binary = "./dist/$env:RID/$env:BINARY"
+          & $binary --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $binary migrate --help
 
-      - name: Upload FeatherCli binary (${{ matrix.arch }})
+      - name: Set up QEMU for ARMv7
+        if: matrix.rid == 'linux-arm'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Smoke-test FeatherCli on ARMv7
+        if: matrix.rid == 'linux-arm'
+        working-directory: cli
+        run: |
+          docker run --rm --platform linux/arm/v7 -v "$PWD/dist/$RID:/cli:ro" \
+            mcr.microsoft.com/dotnet/runtime-deps:10.0 \
+            sh -ec '/cli/FeatherCli --help && /cli/FeatherCli migrate --help'
+
+      - name: Upload FeatherCli binary
         uses: actions/upload-artifact@v4
         with:
-          name: feathercli-linux-${{ matrix.arch }}
-          path: cli/${{ matrix.out_dir }}/FeatherCli
+          name: ${{ matrix.artifact }}
+          path: cli/dist/${{ matrix.rid }}/${{ env.BINARY }}
           if-no-files-found: error
           retention-days: 1
 
@@ -147,7 +180,7 @@ jobs:
           KEY=$(head -c 32 /dev/urandom | base64)
           cat > storage/config/.env <<EOF
           DATABASE_HOST=127.0.0.1
-          DATABASE_PORT=${{ job.services.database.ports[3306] }}
+          DATABASE_PORT=${{ job.services.database.ports['3306'] }}
           DATABASE_DATABASE=featherpanel
           DATABASE_USER=root
           DATABASE_PASSWORD=
@@ -174,7 +207,7 @@ jobs:
       - name: Seed Pterodactyl v1 + dump
         working-directory: backend
         env:
-          DB_PORT: ${{ job.services.database.ports[3306] }}
+          DB_PORT: ${{ job.services.database.ports['3306'] }}
         run: bash ../.github/scripts/feathercli-seed-pterodactyl.sh
 
       - name: Bootstrap admin API key
@@ -187,7 +220,7 @@ jobs:
 
       - name: Run feathercli migrate (v1 / ${{ matrix.arch }})
         env:
-          DB_PORT: ${{ job.services.database.ports[3306] }}
+          DB_PORT: ${{ job.services.database.ports['3306'] }}
           FEATHERCLI_API_URL: http://127.0.0.1:8080
         run: bash .github/scripts/feathercli-run-migrate.sh
 
@@ -283,7 +316,7 @@ jobs:
           KEY=$(head -c 32 /dev/urandom | base64)
           cat > storage/config/.env <<EOF
           DATABASE_HOST=127.0.0.1
-          DATABASE_PORT=${{ job.services.database.ports[3306] }}
+          DATABASE_PORT=${{ job.services.database.ports['3306'] }}
           DATABASE_DATABASE=featherpanel
           DATABASE_USER=root
           DATABASE_PASSWORD=
@@ -310,7 +343,7 @@ jobs:
       - name: Seed Pterodactyl v2 + dump
         working-directory: backend
         env:
-          DB_PORT: ${{ job.services.database.ports[3306] }}
+          DB_PORT: ${{ job.services.database.ports['3306'] }}
         run: bash ../.github/scripts/feathercli-seed-pterodactyl.sh
 
       - name: Bootstrap admin API key
@@ -323,7 +356,7 @@ jobs:
 
       - name: Run feathercli migrate (v2 / ${{ matrix.arch }})
         env:
-          DB_PORT: ${{ job.services.database.ports[3306] }}
+          DB_PORT: ${{ job.services.database.ports['3306'] }}
           FEATHERCLI_API_URL: http://127.0.0.1:8080
         run: bash .github/scripts/feathercli-run-migrate.sh
 

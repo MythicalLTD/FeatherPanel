@@ -638,7 +638,7 @@ class UserDataExportService
         }
 
         $stmt = $pdo->prepare(
-            'SELECT server_databases.*, database_hosts.database_type, database_hosts.database_host, database_hosts.database_port
+            'SELECT server_databases.*, COALESCE(server_databases.nest_engine, database_hosts.database_type) AS database_type, COALESCE(server_databases.nest_host, database_hosts.database_host) AS database_host, COALESCE(server_databases.nest_port, database_hosts.database_port) AS database_port
              FROM `featherpanel_server_databases` server_databases
              INNER JOIN `featherpanel_databases` database_hosts ON database_hosts.id = server_databases.database_host_id
              WHERE server_databases.server_id = :server_id

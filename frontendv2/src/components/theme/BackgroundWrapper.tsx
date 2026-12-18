@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -148,6 +148,36 @@ export default function BackgroundWrapper({
     };
 
     const useAurora = !isLight && !useSpellReplace && effectiveBackgroundType === 'aurora';
+
+    // The browser drops the oldest WebGL context once a page holds too many, and the page background
+    // is usually the oldest. Remount it when that happens instead of leaving a dead canvas. Effects
+    // remove their canvas before releasing it on unmount, so a normal variant switch never lands here.
+    const animatedWrapRef = useRef<HTMLDivElement>(null);
+    const [animatedRemountKey, setAnimatedRemountKey] = useState(0);
+    const recentRemountsRef = useRef<number[]>([]);
+    const animatedLayerShown = mounted && useAurora;
+    useEffect(() => {
+        if (!animatedLayerShown) return;
+        const wrap = animatedWrapRef.current;
+        if (!wrap) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const recentRemounts = recentRemountsRef.current;
+        const handleLost = (event: Event) => {
+            if (!(event.target instanceof HTMLCanvasElement) || !wrap.contains(event.target)) return;
+            const now = Date.now();
+            while (recentRemounts.length && now - recentRemounts[0] > 60_000) recentRemounts.shift();
+            // Stop after a few tries so two pages fighting over contexts can't loop forever.
+            if (recentRemounts.length >= 3) return;
+            recentRemounts.push(now);
+            clearTimeout(timer);
+            timer = setTimeout(() => setAnimatedRemountKey((k) => k + 1), 500);
+        };
+        wrap.addEventListener('webglcontextlost', handleLost, true);
+        return () => {
+            clearTimeout(timer);
+            wrap.removeEventListener('webglcontextlost', handleLost, true);
+        };
+    }, [animatedLayerShown]);
     // A uniform page colour makes card backdrop blur pixel-identical to no blur while still costing a
     // compositing pass per card on every scroll frame; globals.css skips it for this case.
     const plainBackground =
@@ -157,6 +187,16 @@ export default function BackgroundWrapper({
         !useSpellBlend &&
         effectiveBackgroundType !== 'gradient' &&
         !(effectiveBackgroundType === 'image' && backgroundImage);
+    // Cards are flat over a uniform page; glass only pays off over a picture or animation. The flag
+    // lives on <html> so chrome rendered outside this wrapper (the sidebar) follows it too.
+    useEffect(() => {
+        if (!mounted) return;
+        const root = document.documentElement;
+        if (plainBackground) root.removeAttribute('data-fp-glass');
+        else root.setAttribute('data-fp-glass', '');
+        return () => root.removeAttribute('data-fp-glass');
+    }, [mounted, plainBackground]);
+
     // Darken veil breaks light-mode contrast; keep blur only when useful.
     const effectiveDarken = isLight ? 0 : backdropDarken;
     const effectiveBlur = isLight ? 0 : backdropBlur;
@@ -187,11 +227,16 @@ export default function BackgroundWrapper({
             {!mounted ? null : useAurora ? (
                 <>
                     <div
+                        ref={animatedWrapRef}
                         className='auth-aurora-wrap pointer-events-none fixed inset-0 z-0'
                         style={{ background: 'hsl(var(--background))' }}
                         aria-hidden
                     >
-                        <BackgroundAnimatedLayer variant={backgroundAnimatedVariant} accentColor={accentColor} />
+                        <BackgroundAnimatedLayer
+                            key={animatedRemountKey}
+                            variant={backgroundAnimatedVariant}
+                            accentColor={accentColor}
+                        />
                     </div>
                     <div
                         className='pointer-events-none fixed inset-0 z-[1]'

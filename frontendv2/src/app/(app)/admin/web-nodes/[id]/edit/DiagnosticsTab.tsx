@@ -40,6 +40,8 @@ import {
 interface DiagnosticsTabProps {
     nodeId: string;
     onOpenQuilldTab?: () => void;
+    /** Node system logs feature flag; the log viewer and its requests are skipped when off. */
+    systemLogsEnabled?: boolean;
 }
 
 interface DiagnosticCheck {
@@ -74,9 +76,9 @@ interface LogFileEntry {
 }
 
 function statusBadgeClass(status: string): string {
-    if (status === 'ok') return 'bg-emerald-500/15 text-emerald-600';
-    if (status === 'warn') return 'bg-amber-500/15 text-amber-600';
-    return 'bg-red-500/15 text-red-600';
+    if (status === 'ok') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+    if (status === 'warn') return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
+    return 'bg-red-500/10 text-red-700 dark:text-red-400';
 }
 
 function formatBytes(bytes: number): string {
@@ -85,7 +87,7 @@ function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
-export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps) {
+export function DiagnosticsTab({ nodeId, onOpenQuilldTab, systemLogsEnabled = true }: DiagnosticsTabProps) {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -123,7 +125,10 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
     const loadAll = useCallback(async () => {
         setLoading(true);
         setError(null);
-        const [diagResult, logsResult] = await Promise.allSettled([loadDiagnostics(), loadLogFiles()]);
+        const [diagResult, logsResult] = await Promise.allSettled([
+            loadDiagnostics(),
+            systemLogsEnabled ? loadLogFiles() : Promise.resolve(),
+        ]);
         const messages: string[] = [];
         if (diagResult.status === 'rejected') {
             messages.push(
@@ -139,11 +144,11 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
                     : t('admin.webNodes.diagnostics.logs_list_failed'),
             );
         }
-        if (messages.length === 2) {
+        if (messages.length === (systemLogsEnabled ? 2 : 1)) {
             setError(messages.join(' · '));
         }
         setLoading(false);
-    }, [loadDiagnostics, loadLogFiles, t]);
+    }, [loadDiagnostics, loadLogFiles, systemLogsEnabled, t]);
 
     const fetchLogContent = useCallback(async () => {
         if (!selectedFile) return;
@@ -176,10 +181,10 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
     }, [loadAll]);
 
     useEffect(() => {
-        if (!loading && selectedFile) {
+        if (!loading && selectedFile && systemLogsEnabled) {
             void fetchLogContent();
         }
-    }, [loading, selectedFile, fetchLogContent]);
+    }, [loading, selectedFile, fetchLogContent, systemLogsEnabled]);
 
     const checks = useMemo(() => diagnostics?.checks || [], [diagnostics?.checks]);
     const failCount = checks.filter((c) => c.status === 'fail').length;
@@ -255,7 +260,7 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
             </div>
 
             {error && (
-                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-2xl border p-4'>
+                <div className='bg-destructive/10 border-destructive/20 flex items-start gap-3 rounded-lg border p-4'>
                     <AlertCircle className='text-destructive mt-0.5 h-5 w-5 shrink-0' />
                     <p className='text-destructive text-sm'>{error}</p>
                 </div>
@@ -265,23 +270,23 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
                 <div className='mb-4 flex flex-wrap items-center gap-2'>
                     {diagnostics?.version && <Badge variant='outline'>v{diagnostics.version}</Badge>}
                     {failCount > 0 && (
-                        <Badge className='bg-red-500/15 text-red-600'>
-                            {failCount} {t('admin.webNodes.diagnostics.failed')}
+                        <Badge className='bg-red-500/10 text-red-700 dark:text-red-400'>
+                            {t('admin.webNodes.diagnostics.failedCount', { count: String(failCount) })}
                         </Badge>
                     )}
                     {warnCount > 0 && (
-                        <Badge className='bg-amber-500/15 text-amber-600'>
-                            {warnCount} {t('admin.webNodes.diagnostics.warnings')}
+                        <Badge className='bg-amber-500/10 text-amber-700 dark:text-amber-400'>
+                            {t('admin.webNodes.diagnostics.warningsCount', { count: String(warnCount) })}
                         </Badge>
                     )}
                     {failCount === 0 && warnCount === 0 && checks.length > 0 && (
-                        <Badge className='bg-emerald-500/15 text-emerald-600'>
+                        <Badge className='bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'>
                             <CheckCircle2 className='mr-1 h-3.5 w-3.5' />
                             {t('admin.webNodes.diagnostics.all_clear')}
                         </Badge>
                     )}
                     {diagnostics?.panel_reachable === false && (
-                        <Badge className='bg-amber-500/15 text-amber-600'>
+                        <Badge className='bg-amber-500/10 text-amber-700 dark:text-amber-400'>
                             {t('admin.webNodes.status.unreachable')}
                         </Badge>
                     )}
@@ -301,7 +306,9 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
                                         </p>
                                     )}
                                 </div>
-                                <Badge className={statusBadgeClass(check.status)}>{check.status}</Badge>
+                                <Badge variant='outline' className={statusBadgeClass(check.status)}>
+                                    {check.status}
+                                </Badge>
                             </div>
                         ))}
                     </div>
@@ -323,71 +330,74 @@ export function DiagnosticsTab({ nodeId, onOpenQuilldTab }: DiagnosticsTabProps)
                 )}
             </PageCard>
 
-            <PageCard
-                title={t('admin.webNodes.diagnostics.logs_title')}
-                description={t('admin.webNodes.diagnostics.logs_description')}
-                icon={ScrollText}
-            >
-                <div className='space-y-4'>
-                    {logsDirectory && (
-                        <p className='text-muted-foreground font-mono text-xs break-all'>
-                            {t('admin.webNodes.diagnostics.logs_directory')}: {logsDirectory}
-                        </p>
-                    )}
+            {systemLogsEnabled && (
+                <PageCard
+                    title={t('admin.webNodes.diagnostics.logs_title')}
+                    description={t('admin.webNodes.diagnostics.logs_description')}
+                    icon={ScrollText}
+                >
+                    <div className='space-y-4'>
+                        {logsDirectory && (
+                            <p className='text-muted-foreground font-mono text-xs break-all'>
+                                {t('admin.webNodes.diagnostics.logs_directory')}: {logsDirectory}
+                            </p>
+                        )}
 
-                    <div className='flex flex-col gap-3 sm:flex-row sm:items-end'>
-                        <div className='min-w-0 flex-1 space-y-2'>
-                            <Label>{t('admin.webNodes.diagnostics.log_file')}</Label>
-                            <select
-                                className='border-input bg-background h-10 w-full rounded-md border px-3 text-sm'
-                                value={selectedFile}
-                                onChange={(e) => setSelectedFile(e.target.value)}
-                            >
-                                {logFiles.length === 0 ? (
-                                    <option value='latest.log'>latest.log</option>
-                                ) : (
-                                    logFiles.map((file) => (
-                                        <option key={file.name} value={file.name}>
-                                            {file.name} ({formatBytes(file.size_bytes)}){file.compressed ? ' · gz' : ''}
-                                        </option>
-                                    ))
-                                )}
-                            </select>
+                        <div className='flex flex-col gap-3 sm:flex-row sm:items-end'>
+                            <div className='min-w-0 flex-1 space-y-2'>
+                                <Label>{t('admin.webNodes.diagnostics.log_file')}</Label>
+                                <select
+                                    className='fp-field w-full'
+                                    value={selectedFile}
+                                    onChange={(e) => setSelectedFile(e.target.value)}
+                                >
+                                    {logFiles.length === 0 ? (
+                                        <option value='latest.log'>latest.log</option>
+                                    ) : (
+                                        logFiles.map((file) => (
+                                            <option key={file.name} value={file.name}>
+                                                {file.name} ({formatBytes(file.size_bytes)})
+                                                {file.compressed ? ' · gz' : ''}
+                                            </option>
+                                        ))
+                                    )}
+                                </select>
+                            </div>
+                            <div className='space-y-2'>
+                                <Label>{t('admin.webNodes.diagnostics.log_lines')}</Label>
+                                <Input
+                                    type='number'
+                                    min={50}
+                                    max={5000}
+                                    value={logLines}
+                                    onChange={(e) =>
+                                        setLogLines(Math.max(50, Math.min(5000, Number(e.target.value) || 300)))
+                                    }
+                                    className='w-28'
+                                />
+                            </div>
+                            <Button variant='outline' loading={logsLoading} onClick={() => void fetchLogContent()}>
+                                <FileText className='mr-2 h-4 w-4' />
+                                {t('admin.webNodes.diagnostics.load_logs')}
+                            </Button>
+                            <Button variant='outline' disabled={!logContent} onClick={copyLogs}>
+                                <Clipboard className='mr-2 h-4 w-4' />
+                                {t('common.copy')}
+                            </Button>
                         </div>
-                        <div className='space-y-2'>
-                            <Label>{t('admin.webNodes.diagnostics.log_lines')}</Label>
-                            <Input
-                                type='number'
-                                min={50}
-                                max={5000}
-                                value={logLines}
-                                onChange={(e) =>
-                                    setLogLines(Math.max(50, Math.min(5000, Number(e.target.value) || 300)))
-                                }
-                                className='h-10 w-28'
-                            />
+
+                        {logsError && <p className='text-destructive text-sm'>{logsError}</p>}
+
+                        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
+                            <pre className='max-h-[28rem] overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-300'>
+                                {logsLoading
+                                    ? t('admin.webNodes.diagnostics.logs_loading')
+                                    : logContent || t('admin.webNodes.diagnostics.no_logs')}
+                            </pre>
                         </div>
-                        <Button variant='outline' loading={logsLoading} onClick={() => void fetchLogContent()}>
-                            <FileText className='mr-2 h-4 w-4' />
-                            {t('admin.webNodes.diagnostics.load_logs')}
-                        </Button>
-                        <Button variant='outline' disabled={!logContent} onClick={copyLogs}>
-                            <Clipboard className='mr-2 h-4 w-4' />
-                            {t('common.copy')}
-                        </Button>
                     </div>
-
-                    {logsError && <p className='text-destructive text-sm'>{logsError}</p>}
-
-                    <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
-                        <pre className='max-h-[28rem] overflow-auto p-4 font-mono text-xs leading-relaxed text-zinc-300'>
-                            {logsLoading
-                                ? t('admin.webNodes.diagnostics.logs_loading')
-                                : logContent || t('admin.webNodes.diagnostics.no_logs')}
-                        </pre>
-                    </div>
-                </div>
-            </PageCard>
+                </PageCard>
+            )}
 
             <PageCard title={t('admin.webNodes.diagnostics.quick_actions')} icon={Activity}>
                 <div className='flex flex-wrap gap-2'>

@@ -189,20 +189,20 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                 title={t('adminWingsBackups.policyBasics')}
                 description={t('adminWingsBackups.policyBasicsHelp')}
                 icon={Target}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('adminWingsBackups.name')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <Input
                             value={form.name}
                             disabled={disabled}
                             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                             placeholder={t('adminWingsBackups.policyNamePlaceholder')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                     </div>
 
@@ -248,7 +248,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                                 <div className='space-y-3'>
                                     <Label className='flex items-center gap-1.5'>
                                         {t('adminWingsBackups.nodes')}
-                                        <span className='font-bold text-red-500'>*</span>
+                                        <span className='font-semibold text-red-500'>*</span>
                                     </Label>
                                     <div className='group relative'>
                                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
@@ -257,10 +257,10 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                                             disabled={disabled}
                                             onChange={(e) => setNodeSearch(e.target.value)}
                                             placeholder={t('adminWingsBackups.searchNodes')}
-                                            className='bg-muted/30 h-11 pl-10'
+                                            className='bg-muted/30 pl-9'
                                         />
                                     </div>
-                                    <div className='bg-muted/20 border-border/50 max-h-64 space-y-1 overflow-y-auto rounded-xl border p-2'>
+                                    <div className='bg-muted/20 border-border/50 max-h-64 space-y-1 overflow-y-auto rounded-lg border p-2'>
                                         {nodes.length === 0 ? (
                                             <p className='text-muted-foreground p-3 text-sm'>
                                                 {t('adminWingsBackups.noNodes')}
@@ -311,13 +311,13 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                     title={t('adminWingsBackups.destinations')}
                     description={t('adminWingsBackups.destinationsHelp')}
                     icon={HardDrive}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('adminWingsBackups.primaryDestination')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <HeadlessSelect
                                 value={form.primary_destination_id != null ? String(form.primary_destination_id) : ''}
@@ -341,7 +341,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
 
                         <div className='space-y-3'>
                             <Label>{t('adminWingsBackups.mirrorDestinations')}</Label>
-                            <div className='bg-muted/20 border-border/50 max-h-48 space-y-1 overflow-y-auto rounded-xl border p-2'>
+                            <div className='bg-muted/20 border-border/50 max-h-48 space-y-1 overflow-y-auto rounded-lg border p-2'>
                                 {destinations.filter((d) => d.id !== form.primary_destination_id).length === 0 ? (
                                     <p className='text-muted-foreground p-3 text-sm'>
                                         {t('adminWingsBackups.noMirrorOptions')}
@@ -385,7 +385,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                     title={t('adminWingsBackups.schedule')}
                     description={t('adminWingsBackups.scheduleHelp')}
                     icon={CalendarClock}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
@@ -404,7 +404,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                                         value={form[key]}
                                         disabled={disabled}
                                         onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
-                                        className='bg-muted/30 h-11 font-mono'
+                                        className='bg-muted/30 font-mono'
                                     />
                                 </div>
                             ))}
@@ -429,7 +429,7 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                 title={t('adminWingsBackups.options')}
                 description={t('adminWingsBackups.optionsHelp')}
                 icon={Settings2}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='max-w-xs space-y-3'>
@@ -446,12 +446,12 @@ export function PolicyFormFields({ form, setForm, disabled = false, editMode = f
                                     retention_days: Math.max(1, Number(e.target.value) || 90),
                                 }))
                             }
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                         <p className='text-muted-foreground text-xs'>{t('adminWingsBackups.retentionHelp')}</p>
                     </div>
 
-                    <div className='divide-border/50 border-border/50 space-y-0 divide-y rounded-xl border'>
+                    <div className='divide-border/50 border-border/50 space-y-0 divide-y rounded-lg border'>
                         <div className='flex items-center justify-between gap-4 px-4 py-3.5'>
                             <div className='min-w-0 space-y-0.5'>
                                 <Label className='text-sm font-medium'>{t('adminWingsBackups.active')}</Label>

@@ -33,7 +33,7 @@ import {
 } from '@/lib/server-utils';
 import type { Server, ServerFolder } from '@/types/server';
 import { StatusBadge } from './StatusBadge';
-import { ResourceBar } from './ResourceBar';
+import { ResourceBar, ResourceCell } from './ResourceBar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { OverflowText } from '@/components/featherui/OverflowText';
 import { safeCssUrl } from '@/lib/safe-css-url';
@@ -88,14 +88,15 @@ export function ServerCard({
         return (
             <div
                 className={cn(
-                    'fp-surface-solid fp-lift group relative flex flex-col items-stretch gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5 md:p-6',
-                    accessible ? 'hover:border-primary' : 'opacity-60',
+                    'fp-surface-solid fp-lift group relative flex flex-col items-stretch gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:gap-5 sm:px-4',
+                    !accessible && 'opacity-60',
                 )}
             >
                 {selectable && (
                     <div className='self-start pt-1'>
                         <Checkbox
                             checked={selected}
+                            aria-label={t('servers.select_server', { name: server.name })}
                             onCheckedChange={() => onToggleSelect && onToggleSelect()}
                             className='h-4 w-4'
                         />
@@ -104,7 +105,7 @@ export function ServerCard({
                 {server.spell?.banner && (
                     <Link
                         href={serverUrl}
-                        className='block h-28 w-full shrink-0 cursor-pointer overflow-hidden rounded-lg sm:h-16 sm:w-24'
+                        className='block h-24 w-full shrink-0 cursor-pointer overflow-hidden rounded-md sm:h-10 sm:w-16'
                     >
                         <div
                             className='h-full w-full bg-cover bg-center'
@@ -118,61 +119,52 @@ export function ServerCard({
                 )}
 
                 <Link href={serverUrl} className='block w-full min-w-0 flex-1 cursor-pointer'>
-                    <div className='mb-1 flex flex-col gap-2'>
+                    <div className='flex flex-col gap-1'>
                         <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5'>
-                            <h3 className='w-full min-w-0 flex-1 text-base font-semibold sm:w-auto sm:max-w-[12rem] sm:text-lg md:max-w-none'>
+                            <h3 className='w-full min-w-0 flex-1 text-sm font-semibold sm:w-auto sm:max-w-[12rem] md:max-w-none'>
                                 <OverflowText>{server.name}</OverflowText>
                             </h3>
                             <div className='flex flex-wrap items-center gap-2'>
                                 {isSuspended ? (
-                                    <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wide text-red-600 uppercase sm:text-xs dark:text-red-400'>
-                                        {t('servers.status.suspended')}
-                                    </span>
+                                    <StatusBadge status='suspended' t={t} />
                                 ) : (
                                     <StatusBadge status={status} t={t} liveConnected={isConnected && !isSuspended} />
                                 )}
                             </div>
                         </div>
-                        {server.description ? (
-                            <p className='text-muted-foreground line-clamp-2 text-xs wrap-break-word sm:text-sm'>
-                                {server.description}
-                            </p>
-                        ) : null}
+                        <p className='text-muted-foreground line-clamp-1 text-xs wrap-break-word'>
+                            {[server.spell?.name, server.node?.name].filter(Boolean).join(' · ')}
+                            {server.description ? ` — ${server.description}` : ''}
+                        </p>
                     </div>
                 </Link>
 
                 <div className='mt-1 flex w-full flex-col gap-3 sm:mt-0 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
                     <Link
                         href={serverUrl}
-                        className='flex min-w-0 cursor-pointer flex-wrap items-start gap-x-6 gap-y-2 text-sm'
+                        tabIndex={-1}
+                        className='grid min-w-0 cursor-pointer grid-cols-3 gap-3 sm:w-72 sm:flex-none'
                     >
-                        <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('servers.node')}
-                            </div>
-                            <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
-                                <OverflowText>{server.node?.name}</OverflowText>
-                            </div>
-                        </div>
-                        <div className='min-w-0'>
-                            <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                {t('servers.spell')}
-                            </div>
-                            <div className='max-w-[10rem] text-xs font-medium sm:max-w-[14rem] sm:text-sm'>
-                                <OverflowText>{server.spell?.name}</OverflowText>
-                            </div>
-                        </div>
-                        {server.expires_at ? (
-                            <div className='min-w-0'>
-                                <div className='text-muted-foreground text-[10px] tracking-wider uppercase sm:text-xs'>
-                                    {t('service_expiry.label')}
-                                </div>
-                                <div className='mt-0.5'>
-                                    <ServiceExpiryChip expiresAt={server.expires_at} compact />
-                                </div>
-                            </div>
-                        ) : null}
+                        <ResourceBar
+                            label={t('servers.cpuShort')}
+                            used={cpu}
+                            limit={getServerCpuLimit(server)}
+                            formatter={formatCpu}
+                        />
+                        <ResourceBar
+                            label={t('servers.memoryShort')}
+                            used={memory}
+                            limit={getServerMemoryLimit(server)}
+                            formatter={formatMemory}
+                        />
+                        <ResourceBar
+                            label={t('servers.diskShort')}
+                            used={disk}
+                            limit={getServerDiskLimit(server)}
+                            formatter={formatDisk}
+                        />
                     </Link>
+                    {server.expires_at ? <ServiceExpiryChip expiresAt={server.expires_at} compact /> : null}
 
                     <div className='flex shrink-0 items-center gap-0.5 self-end sm:self-auto'>
                         {showFavoriteToggle && onToggleFavorite ? (
@@ -185,21 +177,19 @@ export function ServerCard({
                                     onToggleFavorite();
                                 }}
                                 className={cn(
-                                    'rounded-lg p-2 transition-colors focus:outline-none',
-                                    isFavorite
-                                        ? 'text-amber-500 hover:bg-amber-500/10'
-                                        : 'text-muted-foreground hover:bg-muted',
+                                    'hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none',
+                                    isFavorite ? 'text-amber-500' : 'text-muted-foreground',
                                 )}
                             >
-                                <Star className={cn('h-5 w-5', isFavorite && 'fill-current')} />
+                                <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} />
                             </button>
                         ) : null}
                         <Menu as='div' className='relative'>
                             <MenuButton
-                                className='hover:bg-muted rounded-lg p-2 transition-colors focus:outline-none'
+                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none'
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <MoreVertical className='text-muted-foreground h-5 w-5' />
+                                <MoreVertical className='h-4 w-4' />
                             </MenuButton>
                             <Transition
                                 as={Fragment}
@@ -210,7 +200,7 @@ export function ServerCard({
                                 leaveFrom='transform opacity-100 scale-100'
                                 leaveTo='transform opacity-0 scale-95'
                             >
-                                <MenuItems className='bg-popover border-border absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-xl border py-1 focus:outline-none'>
+                                <MenuItems className='fp-menu-surface absolute right-0 z-10 mt-1 w-48 origin-top-right rounded-lg border p-1 focus:outline-none'>
                                     {server.folder_id ? (
                                         <MenuItem>
                                             {({ active }) => (
@@ -220,8 +210,8 @@ export function ServerCard({
                                                         onUnassignFolder();
                                                     }}
                                                     className={cn(
-                                                        'flex w-full items-center gap-2 px-4 py-2 text-sm',
-                                                        active ? 'bg-muted' : '',
+                                                        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                        active ? 'bg-foreground/[0.06]' : '',
                                                     )}
                                                 >
                                                     <FolderMinus className='h-4 w-4' />
@@ -230,8 +220,8 @@ export function ServerCard({
                                             )}
                                         </MenuItem>
                                     ) : (
-                                        <div className='px-1 py-1'>
-                                            <div className='text-muted-foreground px-3 py-1 text-xs font-semibold tracking-wider uppercase'>
+                                        <div>
+                                            <div className='text-muted-foreground px-2.5 py-1 text-xs font-medium'>
                                                 {t('servers.moveToFolder')}
                                             </div>
                                             {folders.map((folder) => (
@@ -243,8 +233,8 @@ export function ServerCard({
                                                                 onAssignFolder(folder.id);
                                                             }}
                                                             className={cn(
-                                                                'flex w-full items-center gap-2 rounded-lg px-4 py-2 text-sm',
-                                                                active ? 'bg-muted' : '',
+                                                                'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                                active ? 'bg-foreground/[0.06]' : '',
                                                             )}
                                                         >
                                                             <FolderInput className='h-4 w-4' />
@@ -254,7 +244,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm italic'>
+                                                <div className='text-muted-foreground px-2.5 py-1.5 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}
@@ -272,64 +262,65 @@ export function ServerCard({
     return (
         <div
             className={cn(
-                'fp-surface-solid fp-lift group relative overflow-hidden rounded-xl border',
-                accessible ? 'hover:border-primary' : 'opacity-60',
+                'fp-surface-solid fp-lift group relative overflow-hidden rounded-lg border',
+                !accessible && 'opacity-60',
             )}
         >
-            {selectable && (
-                <div
-                    className='absolute top-3 right-3 z-20'
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    }}
-                >
-                    <Checkbox
-                        checked={selected}
-                        onCheckedChange={() => {
-                            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                            onToggleSelect && onToggleSelect();
-                        }}
-                        className='bg-card/80 h-4 w-4'
-                    />
-                </div>
-            )}
             <Link href={serverUrl} className='relative block cursor-pointer'>
                 {server.spell?.banner && (
-                    <div className='relative h-28 overflow-hidden sm:h-40'>
+                    <div className='relative h-24 overflow-hidden sm:h-28'>
                         <div
-                            className='absolute inset-0 bg-cover bg-center transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
+                            className='absolute inset-0 bg-cover bg-center'
                             style={{
                                 backgroundImage: safeCssUrl(
                                     resolveAttachmentUrl(server.spell.banner) || server.spell.banner,
                                 ),
                             }}
                         />
-                        <div className='from-card via-card/60 absolute inset-0 bg-linear-to-t to-transparent' />
+                        <div className='fp-fade-t absolute inset-0' />
                     </div>
                 )}
                 {isConnected && status === 'running' && (
                     <div className='absolute top-3 left-3'>
-                        <span className='flex items-center gap-1.5 rounded-lg bg-green-500/20 px-2 py-1 text-xs font-medium text-green-100 backdrop-blur-sm'>
-                            <span className='h-1.5 w-1.5 animate-pulse rounded-full bg-green-400' />
+                        <span className='inline-flex h-6 items-center gap-1.5 rounded-md bg-black/50 px-2 text-xs font-medium text-white'>
+                            <span className='h-1.5 w-1.5 rounded-full bg-emerald-400' />
                             {t('servers.live')}
                         </span>
                     </div>
                 )}
             </Link>
 
-            <div className='space-y-4 p-4 sm:p-6'>
-                <div className='flex items-start justify-between gap-4'>
+            <div className='space-y-3 p-4'>
+                <div className='flex items-start justify-between gap-3'>
                     <Link href={serverUrl} className='block min-w-0 flex-1 cursor-pointer'>
-                        <h3 className='mb-1 text-xl font-bold'>
+                        <h3 className='text-[15px] font-semibold tracking-tight'>
                             <OverflowText>{server.name}</OverflowText>
                         </h3>
-                        <p className='text-muted-foreground line-clamp-2 text-sm'>
-                            {server.description || t('servers.noDescription')}
-                        </p>
+                        {server.description ? (
+                            <p className='text-muted-foreground mt-0.5 line-clamp-1 text-xs'>{server.description}</p>
+                        ) : null}
                     </Link>
 
                     <div className='flex shrink-0 items-center gap-0.5'>
+                        {selectable && (
+                            <span
+                                className='inline-flex h-7 w-7 items-center justify-center'
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }}
+                            >
+                                <Checkbox
+                                    checked={selected}
+                                    aria-label={t('servers.select_server', { name: server.name })}
+                                    onCheckedChange={() => {
+                                        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+                                        onToggleSelect && onToggleSelect();
+                                    }}
+                                    className='h-4 w-4'
+                                />
+                            </span>
+                        )}
                         {showFavoriteToggle && onToggleFavorite ? (
                             <button
                                 type='button'
@@ -340,21 +331,19 @@ export function ServerCard({
                                     onToggleFavorite();
                                 }}
                                 className={cn(
-                                    'rounded-lg p-2 transition-colors focus:outline-none',
-                                    isFavorite
-                                        ? 'text-amber-500 hover:bg-amber-500/10'
-                                        : 'text-muted-foreground hover:bg-muted',
+                                    'hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none',
+                                    isFavorite ? 'text-amber-500' : 'text-muted-foreground',
                                 )}
                             >
-                                <Star className={cn('h-5 w-5', isFavorite && 'fill-current')} />
+                                <Star className={cn('h-4 w-4', isFavorite && 'fill-current')} />
                             </button>
                         ) : null}
                         <Menu as='div' className='relative'>
                             <MenuButton
-                                className='hover:bg-muted rounded-lg p-2 transition-colors focus:outline-none'
+                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] rounded-md p-1.5 transition-colors focus:outline-none'
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <MoreVertical className='text-muted-foreground h-5 w-5' />
+                                <MoreVertical className='h-4 w-4' />
                             </MenuButton>
                             <Transition
                                 as={Fragment}
@@ -365,7 +354,7 @@ export function ServerCard({
                                 leaveFrom='transform opacity-100 scale-100'
                                 leaveTo='transform opacity-0 scale-95'
                             >
-                                <MenuItems className='bg-popover border-border absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-xl border py-1 focus:outline-none'>
+                                <MenuItems className='fp-menu-surface absolute right-0 z-10 mt-1 w-48 origin-top-right rounded-lg border p-1 focus:outline-none'>
                                     {server.folder_id ? (
                                         <MenuItem>
                                             {({ active }) => (
@@ -375,8 +364,8 @@ export function ServerCard({
                                                         onUnassignFolder();
                                                     }}
                                                     className={cn(
-                                                        'flex w-full items-center gap-2 px-4 py-2 text-sm',
-                                                        active ? 'bg-muted' : '',
+                                                        'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                        active ? 'bg-foreground/[0.06]' : '',
                                                     )}
                                                 >
                                                     <FolderMinus className='h-4 w-4' />
@@ -385,8 +374,8 @@ export function ServerCard({
                                             )}
                                         </MenuItem>
                                     ) : (
-                                        <div className='px-1 py-1'>
-                                            <div className='text-muted-foreground px-3 py-1 text-xs font-semibold tracking-wider uppercase'>
+                                        <div>
+                                            <div className='text-muted-foreground px-2.5 py-1 text-xs font-medium'>
                                                 {t('servers.moveToFolder')}
                                             </div>
                                             {folders.map((folder) => (
@@ -398,8 +387,8 @@ export function ServerCard({
                                                                 onAssignFolder(folder.id);
                                                             }}
                                                             className={cn(
-                                                                'flex w-full items-center gap-2 rounded-lg px-4 py-2 text-sm',
-                                                                active ? 'bg-muted' : '',
+                                                                'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm',
+                                                                active ? 'bg-foreground/[0.06]' : '',
                                                             )}
                                                         >
                                                             <FolderInput className='h-4 w-4' />
@@ -409,7 +398,7 @@ export function ServerCard({
                                                 </MenuItem>
                                             ))}
                                             {folders.length === 0 && (
-                                                <div className='text-muted-foreground px-4 py-2 text-sm italic'>
+                                                <div className='text-muted-foreground px-2.5 py-1.5 text-sm'>
                                                     {t('servers.noFolders')}
                                                 </div>
                                             )}
@@ -421,47 +410,50 @@ export function ServerCard({
                     </div>
                 </div>
 
-                <Link href={serverUrl} className='flex cursor-pointer flex-wrap items-center gap-2'>
-                    {isSuspended ? (
-                        <span className='rounded-lg border border-red-500/30 bg-red-500/20 px-2 py-1 text-xs font-bold text-red-600 uppercase dark:text-red-400'>
-                            {t('servers.status.suspended')}
+                <Link
+                    href={serverUrl}
+                    className='flex min-w-0 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 text-xs'
+                >
+                    {isSuspended ? <StatusBadge status='suspended' t={t} /> : <StatusBadge status={status} t={t} />}
+                    <span className='text-muted-foreground min-w-0 truncate'>
+                        {[server.spell?.name, server.node?.name].filter(Boolean).join(' · ')}
+                    </span>
+                    {(server.team_access?.length ?? 0) > 0 ? (
+                        <span
+                            className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs'
+                            title={server.team_access?.map((team) => team.name).join(', ')}
+                            data-testid='server-team-badge'
+                        >
+                            {t('servers.teamAccess', { team: server.team_access?.[0]?.name ?? '' })}
                         </span>
                     ) : (
-                        <StatusBadge status={status} t={t} />
-                    )}
-                    {server.is_subuser && (
-                        <span className='rounded-lg bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500'>
-                            {t('servers.subuser')}
-                        </span>
+                        server.is_subuser && (
+                            <span className='border-border text-muted-foreground inline-flex h-6 items-center rounded-md border px-2 text-xs'>
+                                {t('servers.subuser')}
+                            </span>
+                        )
                     )}
                     <ServiceExpiryChip expiresAt={server.expires_at} compact />
                 </Link>
 
-                <Link href={serverUrl} className='grid cursor-pointer grid-cols-1 gap-3 pt-2 min-[400px]:grid-cols-2'>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('servers.node')}</div>
-                        <OverflowText className='font-medium'>{server.node?.name || 'N/A'}</OverflowText>
-                    </div>
-                    <div className='min-w-0 text-sm'>
-                        <div className='text-muted-foreground mb-1 text-xs'>{t('servers.spell')}</div>
-                        <OverflowText className='font-medium'>{server.spell?.name || 'N/A'}</OverflowText>
-                    </div>
-                </Link>
-
-                <Link href={serverUrl} className='block min-w-0 cursor-pointer space-y-2 pt-2 sm:space-y-2.5'>
-                    <ResourceBar
+                <Link
+                    href={serverUrl}
+                    className='fp-surface-inset grid cursor-pointer grid-cols-3 divide-x divide-[var(--fp-surface-border)] rounded-md border'
+                >
+                    <ResourceCell
+                        label={t('servers.cpuShort')}
+                        used={cpu}
+                        limit={getServerCpuLimit(server)}
+                        formatter={formatCpu}
+                        showPercent={false}
+                    />
+                    <ResourceCell
                         label={t('servers.memoryShort')}
                         used={memory}
                         limit={getServerMemoryLimit(server)}
                         formatter={formatMemory}
                     />
-                    <ResourceBar
-                        label={t('servers.cpuShort')}
-                        used={cpu}
-                        limit={getServerCpuLimit(server)}
-                        formatter={formatCpu}
-                    />
-                    <ResourceBar
+                    <ResourceCell
                         label={t('servers.diskShort')}
                         used={disk}
                         limit={getServerDiskLimit(server)}

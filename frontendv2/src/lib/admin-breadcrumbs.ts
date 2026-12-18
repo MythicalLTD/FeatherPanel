@@ -105,9 +105,22 @@ export function buildAdminBreadcrumbs(pathname: string, items: NavigationItem[],
 
     let rest: string[];
     if (match) {
-        const section = groupLabel(match.group, t);
-        if (section) crumbs.push({ label: section, kind: 'section' });
-        crumbs.push({ label: match.title || match.name, href: matchPath, kind: 'item' });
+        // Pages of a hub sit under the hub (linked to its overview); the hub entry itself needs no
+        // section crumb. Other pages keep their sidebar group as plain context.
+        const hubEntry = match.hub
+            ? items.find((item) => item.hubOverviewUrl && item.hub === match!.hub && item !== match)
+            : undefined;
+        const itemLabel = match.title || match.name;
+        if (hubEntry?.hubOverviewUrl) {
+            // "Servers › Servers" says nothing twice: keep the hub crumb only when it adds context.
+            if (hubEntry.name !== itemLabel) {
+                crumbs.push({ label: hubEntry.name, href: hubEntry.hubOverviewUrl, kind: 'section' });
+            }
+        } else if (!match.hubItems) {
+            const section = groupLabel(match.group, t);
+            if (section) crumbs.push({ label: section, kind: 'section' });
+        }
+        crumbs.push({ label: itemLabel, href: matchPath, kind: 'item' });
         rest = path.slice(matchPath.length).split('/').filter(Boolean);
     } else {
         rest = path.slice('/admin'.length).split('/').filter(Boolean);
@@ -115,14 +128,18 @@ export function buildAdminBreadcrumbs(pathname: string, items: NavigationItem[],
 
     // Trailing segments are labels only: "/admin/nodes/7" is not a page even though
     // "/admin/nodes/7/edit" is, so linking them would lead to 404s.
-    for (const raw of rest) {
+    const isWord = (raw: string) => SEGMENT_SET.has(decodeURIComponent(raw).toLowerCase());
+    rest.forEach((raw, i) => {
         const word = decodeURIComponent(raw).toLowerCase();
+        // An id followed by an action ("/servers/12/edit") reads as "Servers › Edit": the bare
+        // "Details" crumb in between is not a page and adds nothing.
+        if (!isWord(raw) && i + 1 < rest.length && isWord(rest[i + 1])) return;
         const label = SEGMENT_SET.has(word) ? t(`breadcrumbs.segments.${word}`) : t('breadcrumbs.details');
         // Two ids in a row (e.g. /servers/12/runs/5 -> both "Details") read better as one crumb.
         const prev = crumbs[crumbs.length - 1];
-        if (prev.kind === 'segment' && prev.label === label) continue;
+        if (prev.kind === 'segment' && prev.label === label) return;
         crumbs.push({ label, kind: 'segment' });
-    }
+    });
 
     return crumbs;
 }

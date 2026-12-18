@@ -257,7 +257,7 @@ function GraphCard({
             function GraphTooltip({ active, payload, label }: TooltipContentProps) {
                 if (!active || !payload?.length) return null;
                 return (
-                    <div className='bg-popover/95 border-border space-y-1 rounded-lg border px-3 py-2 text-xs shadow-lg backdrop-blur'>
+                    <div className='bg-popover border-border space-y-1 rounded-lg border px-3 py-2 text-xs shadow-lg'>
                         <p className='text-muted-foreground'>{new Date(Number(label) * 1000).toLocaleString()}</p>
                         {payload.map((p) => {
                             const s = series.find((x) => x.key === p.dataKey);
@@ -276,7 +276,7 @@ function GraphCard({
     );
 
     return (
-        <div className='fp-surface-solid hover:border-primary/25 min-w-0 rounded-xl border p-4 transition-colors sm:p-5'>
+        <div className='fp-surface-solid hover:border-primary/25 min-w-0 rounded-lg border p-4 transition-colors sm:p-5'>
             <div className='mb-3 flex items-center justify-between gap-2'>
                 <h3 className='flex min-w-0 items-center gap-2 text-sm font-medium'>
                     <Icon className='text-muted-foreground h-4 w-4 shrink-0' />

@@ -13,7 +13,7 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-import axios from 'axios';
+import { getUserPreferences, patchUserPreferences } from '@/lib/user-preferences-request';
 import { useCallback, useEffect, useState } from 'react';
 
 const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -36,7 +36,7 @@ export function useFavoriteServerUuids() {
         let cancelled = false;
         (async () => {
             try {
-                const { data } = await axios.get('/api/user/preferences');
+                const { data } = await getUserPreferences();
                 if (
                     data?.success &&
                     data.data?.preferences &&
@@ -63,7 +63,7 @@ export function useFavoriteServerUuids() {
         setFavoriteUuids((prev) => {
             const has = prev.includes(serverUuid);
             const next = has ? prev.filter((u) => u !== serverUuid) : [...prev, serverUuid];
-            void axios.patch('/api/user/preferences', { favorite_server_uuids: next }).catch(() => {
+            void patchUserPreferences({ favorite_server_uuids: next }).catch(() => {
                 setFavoriteUuids(prev);
             });
             return next;

@@ -147,7 +147,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                     icon={Terminal}
                     className='h-full'
                 >
-                    <h3 className='text-primary font-mono text-3xl font-bold'>
+                    <h3 className='text-primary font-mono text-base font-semibold'>
                         {!currentVersionReady ? (
                             <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                         ) : (
@@ -163,7 +163,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                     className='h-full'
                 >
                     <div className='flex items-center gap-4'>
-                        <h3 className='font-mono text-3xl font-bold'>
+                        <h3 className='font-mono text-base font-semibold'>
                             {loading ? (
                                 <RefreshCw className='text-primary h-8 w-8 animate-spin' />
                             ) : (
@@ -171,7 +171,7 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                             )}
                         </h3>
                         {versionStatus?.update_available && (
-                            <div className='rounded-md border border-orange-500/20 bg-orange-500/10 px-2 py-1 text-[10px] font-bold tracking-wider text-orange-500 uppercase'>
+                            <div className='rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400'>
                                 {t('admin.node.view.self_update.update_ready')}
                             </div>
                         )}
@@ -189,13 +189,15 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                         <button
                             type='button'
                             onClick={() => setOptions({ ...options, source: 'github' })}
-                            className={`flex items-start gap-4 rounded-2xl border p-4 text-left ${
+                            className={`flex items-start gap-4 rounded-lg border p-4 text-left ${
                                 options.source === 'github' ? 'bg-primary/5 border-primary' : 'border-border/50'
                             }`}
                         >
                             <GitBranch className='h-5 w-5' />
                             <div>
-                                <h4 className='text-sm font-bold'>{t('admin.node.view.self_update.source_github')}</h4>
+                                <h4 className='text-sm font-semibold'>
+                                    {t('admin.node.view.self_update.source_github')}
+                                </h4>
                                 <p className='text-muted-foreground mt-1 text-xs'>
                                     {t('admin.node.view.self_update.source_github_help')}
                                 </p>
@@ -204,13 +206,13 @@ export function SelfUpdateTab({ nodeId, currentVersion, onRefresh }: SelfUpdateT
                         <button
                             type='button'
                             onClick={() => setOptions({ ...options, source: 'url' })}
-                            className={`flex items-start gap-4 rounded-2xl border p-4 text-left ${
-                                options.source === 'url' ? 'border-blue-500 bg-blue-500/5' : 'border-border/50'
+                            className={`flex items-start gap-4 rounded-lg border p-4 text-left ${
+                                options.source === 'url' ? 'border-sky-500 bg-sky-500/5' : 'border-border/50'
                             }`}
                         >
                             <Globe className='h-5 w-5' />
                             <div>
-                                <h4 className='text-sm font-bold'>{t('admin.node.view.self_update.source_url')}</h4>
+                                <h4 className='text-sm font-semibold'>{t('admin.node.view.self_update.source_url')}</h4>
                                 <p className='text-muted-foreground mt-1 text-xs'>
                                     {t('admin.node.view.self_update.source_url_help')}
                                 </p>

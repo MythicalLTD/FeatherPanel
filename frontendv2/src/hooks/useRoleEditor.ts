@@ -280,22 +280,6 @@ export function useRoleEditor({ mode, roleId, defaultRoleCount = 0, initialTab =
         }
     };
 
-    const handleDeleteRole = async () => {
-        if (!editorRoleId || !confirm(t('admin.roles.delete_confirm'))) return;
-
-        setIsSubmitting(true);
-        try {
-            await axios.delete(`/api/admin/roles/${editorRoleId}`);
-            toast.success(t('admin.roles.messages.deleted'));
-            router.push('/admin/roles');
-        } catch (error: unknown) {
-            console.error('Error deleting role:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.roles.messages.delete_failed'));
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
     return {
         loading,
         form,
@@ -313,7 +297,6 @@ export function useRoleEditor({ mode, roleId, defaultRoleCount = 0, initialTab =
         nameManuallyEdited,
         handleDisplayNameChange,
         handleSaveRole,
-        handleDeleteRole,
         togglePermission,
         bulkTogglePermissions,
         isRootLocked: (value: string) => isRootLocked(value, editorRoleId),

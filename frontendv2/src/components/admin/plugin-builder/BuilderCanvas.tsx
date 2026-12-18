@@ -175,7 +175,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'desktop' ? 'default' : 'outline'}
+                        variant={device === 'desktop' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-desktop'
                         onClick={() => setDevice('desktop')}
                     >
@@ -185,7 +185,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'tablet' ? 'default' : 'outline'}
+                        variant={device === 'tablet' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-tablet'
                         onClick={() => setDevice('tablet')}
                     >
@@ -195,7 +195,7 @@ export function BuilderCanvas({
                     <Button
                         type='button'
                         size='sm'
-                        variant={device === 'mobile' ? 'default' : 'outline'}
+                        variant={device === 'mobile' ? 'selected' : 'outline'}
                         data-testid='plugin-builder-device-mobile'
                         onClick={() => setDevice('mobile')}
                     >
@@ -212,7 +212,7 @@ export function BuilderCanvas({
                                 : t('admin.dev.plugin_builder.canvas.no_surface')
                         }
                         onDropPayload={(payload) => applyDrop(payload, null, 0, -1)}
-                        className='fp-surface min-h-[480px] rounded-2xl border p-4'
+                        className='fp-surface min-h-[480px] rounded-lg border p-4'
                         testId='plugin-builder-canvas'
                     >
                         {blocks.map((block) => (
@@ -233,7 +233,7 @@ export function BuilderCanvas({
                 </div>
                 {surface && blocks.length > 0 && (
                     <div
-                        className={cn('fp-surface mx-auto w-full rounded-2xl border p-4', frameClass)}
+                        className={cn('fp-surface mx-auto w-full rounded-lg border p-4', frameClass)}
                         data-testid='plugin-builder-native-preview'
                     >
                         <PluginSurfaceRenderer
@@ -318,10 +318,11 @@ function SurfaceList({
     };
 
     return (
-        <div className='fp-surface space-y-3 rounded-2xl border p-3'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3'>
             <div className='flex items-center justify-between'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.pages')}</h3>
                 <Button
+                    aria-label={t('common.add')}
                     type='button'
                     size='sm'
                     variant='outline'
@@ -349,6 +350,7 @@ function SurfaceList({
             <div className='flex items-center justify-between pt-2'>
                 <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.surfaces.widgets')}</h3>
                 <Button
+                    aria-label={t('common.add')}
                     type='button'
                     size='sm'
                     variant='outline'
@@ -419,19 +421,27 @@ function SurfaceButton({
     onClick: () => void;
     onRemove: () => void;
 }) {
+    const { t } = useTranslation();
     return (
         <li>
             <div
                 className={cn(
-                    'flex items-center gap-1 rounded-xl border px-2 py-1.5 text-left text-sm',
+                    'flex items-center gap-1 rounded-lg border px-2 py-1.5 text-left text-sm',
                     active ? 'border-primary/40 bg-primary/5' : 'bg-muted/40 border-transparent',
                 )}
             >
                 <button type='button' className='min-w-0 flex-1 text-left' onClick={onClick}>
                     <div className='truncate font-medium'>{label}</div>
-                    <div className='text-muted-foreground truncate text-[11px]'>{hint}</div>
+                    <div className='text-muted-foreground truncate text-xs'>{hint}</div>
                 </button>
-                <Button type='button' size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={onRemove}>
+                <Button
+                    aria-label={t('common.remove')}
+                    type='button'
+                    size='sm'
+                    variant='ghost'
+                    className='h-7 w-7 p-0'
+                    onClick={onRemove}
+                >
                     <Trash2 className='h-3.5 w-3.5' />
                 </Button>
             </div>
@@ -461,14 +471,12 @@ function BlockPalette({
     }, [catalog]);
 
     return (
-        <div className='fp-surface space-y-3 rounded-2xl border p-3' data-testid='plugin-builder-palette'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3' data-testid='plugin-builder-palette'>
             <h3 className='text-sm font-semibold'>{t('admin.dev.plugin_builder.palette.title')}</h3>
             <p className='text-muted-foreground text-xs'>{t('admin.dev.plugin_builder.palette.hint')}</p>
             {groups.map(([group, items]) => (
                 <div key={group} className='space-y-1'>
-                    <div className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
-                        {group}
-                    </div>
+                    <div className='text-muted-foreground text-xs font-medium'>{group}</div>
                     {items.map((item) => (
                         <button
                             key={item.id}
@@ -479,13 +487,13 @@ function BlockPalette({
                                 setPayload(event, { kind: 'new', type: item.id as BlockType }, 'copy')
                             }
                             onClick={() => onAdd(item.id as BlockType)}
-                            className='hover:bg-muted/70 flex w-full items-start gap-2 rounded-xl border border-transparent px-2 py-1.5 text-left text-sm disabled:opacity-50'
+                            className='hover:bg-muted/70 flex w-full items-start gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left text-sm disabled:opacity-50'
                             data-testid={`plugin-builder-palette-${item.id}`}
                         >
                             <GripVertical className='text-muted-foreground mt-0.5 h-3.5 w-3.5 shrink-0' />
                             <span className='min-w-0'>
                                 <span className='block font-medium'>{item.name}</span>
-                                <span className='text-muted-foreground block text-[11px]'>{item.description}</span>
+                                <span className='text-muted-foreground block text-xs'>{item.description}</span>
                             </span>
                         </button>
                     ))}
@@ -565,7 +573,7 @@ function CanvasBlock({
     return (
         <div
             className={cn(
-                'bg-background/80 rounded-xl border p-2',
+                'bg-background/80 rounded-lg border p-2',
                 selected ? 'border-primary/50' : 'border-border/70',
             )}
             onClick={(event) => {
@@ -583,12 +591,13 @@ function CanvasBlock({
                 <GripVertical className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                 <BlockGlyph type={block.type} />
                 <div className='min-w-0 flex-1'>
-                    <div className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>
+                    <div className='text-muted-foreground text-xs font-medium'>
                         {t(`admin.dev.plugin_builder.blocks.${block.type}`)}
                     </div>
                     {label && <div className='truncate text-sm'>{label}</div>}
                 </div>
                 <Button
+                    aria-label={t('common.delete')}
                     type='button'
                     size='sm'
                     variant='ghost'
@@ -684,7 +693,7 @@ function Inspector({
     const selected = selectedBlockId && current ? findBlock(current.blocks, selectedBlockId) : null;
 
     return (
-        <div className='fp-surface space-y-4 rounded-2xl border p-3' data-testid='plugin-builder-inspector'>
+        <div className='fp-surface space-y-4 rounded-lg border p-3' data-testid='plugin-builder-inspector'>
             <h3 className='text-sm font-semibold'>
                 {selected
                     ? t('admin.dev.plugin_builder.inspector.block')
@@ -806,7 +815,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     return (
         <div className='space-y-1.5'>
             <Label className='text-xs font-semibold'>{label}</Label>
-            {hint ? <p className='text-muted-foreground text-[11px] leading-snug'>{hint}</p> : null}
+            {hint ? <p className='text-muted-foreground text-xs leading-snug'>{hint}</p> : null}
             {children}
         </div>
     );
@@ -1206,6 +1215,7 @@ function BlockFields({
                                             }}
                                         />
                                         <Button
+                                            aria-label={t('common.delete')}
                                             type='button'
                                             size='sm'
                                             variant='ghost'

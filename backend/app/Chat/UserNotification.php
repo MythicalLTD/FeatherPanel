@@ -39,6 +39,7 @@ class UserNotification
     public const KIND_VDS_HIGH_CPU = 'vds_high_cpu';
     public const KIND_VDS_BACKUP_FAILED = 'vds_backup_failed';
     public const KIND_VDS_BANDWIDTH = 'vds_bandwidth';
+    public const KIND_SERVER_BANDWIDTH = 'server_bandwidth';
     public const KIND_VDS_EXPIRING = 'vds_expiring';
     public const KIND_STORAGE_DISCONNECTED = 'storage_disconnected';
     public const KIND_NODE_ALERT = 'node_alert';
@@ -63,6 +64,7 @@ class UserNotification
         self::KIND_VDS_HIGH_CPU,
         self::KIND_VDS_BACKUP_FAILED,
         self::KIND_VDS_BANDWIDTH,
+        self::KIND_SERVER_BANDWIDTH,
         self::KIND_VDS_EXPIRING,
         self::KIND_STORAGE_DISCONNECTED,
         self::KIND_NODE_ALERT,

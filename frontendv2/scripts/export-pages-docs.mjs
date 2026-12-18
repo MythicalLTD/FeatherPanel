@@ -19,6 +19,7 @@ import { fileURLToPath } from 'url';
 import {
     DOCS_BASE,
     escapeHtml,
+    escapeMarkdownTableCell,
     ensureDir,
     hero,
     renderDocsPage,
@@ -680,7 +681,7 @@ function pagesIndexMarkdown(pages) {
             const rows = byArea[area]
                 .map(
                     (p) =>
-                        `| \`${p.route}\` | ${p.title.replace(/\|/g, '\\|')} | ${(p.description || '').replace(/\|/g, '\\|').slice(0, 120)} | [md](./${p.file_slug}.md) |`,
+                        `| \`${p.route}\` | ${escapeMarkdownTableCell(p.title)} | ${escapeMarkdownTableCell((p.description || '').slice(0, 120))} | [md](./${p.file_slug}.md) |`,
                 )
                 .join('\n');
             return `## ${area}\n\n| Route | Title | What it is | Doc |\n| --- | --- | --- | --- |\n${rows}`;

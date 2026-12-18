@@ -13,6 +13,7 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
+import type { ReactNode } from 'react';
 import { Button } from '@/components/featherui/Button';
 import {
     RefreshCw,
@@ -24,42 +25,209 @@ import {
     FolderUp,
     Download,
     Archive,
-    Settings,
     Move,
     Copy,
     ShieldCheck,
-    MoreVertical,
+    MoreHorizontal,
     X,
     Boxes,
     ChevronDown,
     Code2,
     Send,
+    Plus,
+    Link2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/contexts/TranslationContext';
 
-interface FileActionToolbarProps {
+const iconBtn =
+    'text-muted-foreground hover:text-foreground hover:bg-muted/60 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none disabled:opacity-50';
+
+interface FileToolbarActionsProps {
     loading: boolean;
-    selectedCount: number;
     onRefresh: () => void;
     onCreateFile: () => void;
     onCreateFolder: () => void;
-    /** Single upload action (legacy). If both onUploadFiles and onUploadFolders are set, they are used instead. */
-    onUpload?: () => void;
     onUploadFiles?: () => void;
     onUploadFolders?: () => void;
-    onDeleteSelected: () => void;
-    onArchiveSelected: () => void;
-    onClearSelection: () => void;
-    onPullFile: () => void;
+    onPullFile?: () => void;
     onWipeAll?: () => void;
     onIgnoredContent?: () => void;
+    onOpenInIDE?: () => void;
+    onOpenInCalagopus?: () => void;
+    canCreate: boolean;
+    canDelete: boolean;
+    currentDirectory: string;
+}
+
+/**
+ * Folder actions that sit at the end of the breadcrumb bar: refresh, a "New" menu,
+ * the primary upload menu and an overflow menu for everything used less often.
+ */
+export function FileToolbarActions({
+    loading,
+    onRefresh,
+    onCreateFile,
+    onCreateFolder,
+    onUploadFiles,
+    onUploadFolders,
+    onPullFile,
+    onWipeAll,
+    onIgnoredContent,
+    onOpenInIDE,
+    onOpenInCalagopus,
+    canCreate,
+    canDelete,
+    currentDirectory,
+}: FileToolbarActionsProps) {
+    const { t } = useTranslation();
+    const canWipe = Boolean(onWipeAll) && canDelete && currentDirectory === '/';
+    const pullInMore = Boolean(onPullFile) && !canCreate;
+    const hasMore = Boolean(onOpenInIDE || onOpenInCalagopus || onIgnoredContent || canWipe || pullInMore);
+    const hasUpload = canCreate && Boolean(onUploadFiles || onUploadFolders);
+
+    return (
+        <div className='flex shrink-0 items-center gap-1'>
+            <button
+                type='button'
+                onClick={onRefresh}
+                disabled={loading}
+                className={iconBtn}
+                aria-label={t('files.toolbar.refresh')}
+                title={`${t('files.toolbar.refresh')} (F5)`}
+            >
+                <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin motion-reduce:animate-none')} />
+            </button>
+
+            {canCreate && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        as={Button}
+                        variant='outline'
+                        size='sm'
+                        className='h-8 gap-1.5 px-2 sm:px-2.5'
+                        aria-label={t('files.toolbar.new')}
+                    >
+                        <Plus className='h-4 w-4' />
+                        <span className='hidden sm:inline'>{t('files.toolbar.new')}</span>
+                        <ChevronDown className='text-muted-foreground hidden h-3.5 w-3.5 sm:block' />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end' className='min-w-44'>
+                        <DropdownMenuItem onClick={onCreateFile}>
+                            <FilePlus className='mr-2 h-4 w-4' />
+                            {t('files.toolbar.new_file')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={onCreateFolder}>
+                            <FolderPlus className='mr-2 h-4 w-4' />
+                            {t('files.toolbar.new_folder')}
+                        </DropdownMenuItem>
+                        {onPullFile && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={onPullFile}>
+                                    <Link2 className='mr-2 h-4 w-4' />
+                                    {t('files.toolbar.pull_from_url')}
+                                </DropdownMenuItem>
+                            </>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+
+            {hasUpload && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        as={Button}
+                        size='sm'
+                        className='h-8 gap-1.5 px-2 sm:px-3'
+                        aria-label={t('files.toolbar.upload')}
+                    >
+                        <Upload className='h-4 w-4' />
+                        <span className='hidden sm:inline'>{t('files.toolbar.upload')}</span>
+                        <ChevronDown className='hidden h-3.5 w-3.5 opacity-70 sm:block' />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end' className='min-w-44'>
+                        {onUploadFiles && (
+                            <DropdownMenuItem onClick={onUploadFiles}>
+                                <FileUp className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.upload_files')}
+                            </DropdownMenuItem>
+                        )}
+                        {onUploadFolders && (
+                            <DropdownMenuItem onClick={onUploadFolders}>
+                                <FolderUp className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.upload_folders')}
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+
+            {hasMore && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        className={iconBtn}
+                        aria-label={t('files.toolbar.more_actions')}
+                        title={t('files.toolbar.more_actions')}
+                    >
+                        <MoreHorizontal className='h-4 w-4' />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end' className='min-w-48'>
+                        {onOpenInIDE && (
+                            <DropdownMenuItem onClick={onOpenInIDE}>
+                                <Boxes className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.open_in_ide')}
+                            </DropdownMenuItem>
+                        )}
+                        {onOpenInCalagopus && (
+                            <DropdownMenuItem onClick={onOpenInCalagopus}>
+                                <Code2 className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.open_in_vscode')}
+                            </DropdownMenuItem>
+                        )}
+                        {pullInMore && onPullFile && (
+                            <DropdownMenuItem onClick={onPullFile}>
+                                <Link2 className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.pull_from_url')}
+                            </DropdownMenuItem>
+                        )}
+                        {onIgnoredContent && (
+                            <DropdownMenuItem onClick={onIgnoredContent}>
+                                <ShieldCheck className='mr-2 h-4 w-4' />
+                                {t('files.toolbar.ignored_content')}
+                            </DropdownMenuItem>
+                        )}
+                        {canWipe && onWipeAll && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onClick={onWipeAll}
+                                    className='text-red-600 focus:bg-red-500/10 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400'
+                                >
+                                    <Trash2 className='mr-2 h-4 w-4' />
+                                    {t('files.toolbar.wipe_all')}
+                                </DropdownMenuItem>
+                            </>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+        </div>
+    );
+}
+
+interface FileSelectionBarProps {
+    selectedCount: number;
+    onClearSelection: () => void;
+    onArchiveSelected: () => void;
+    onDeleteSelected: () => void;
     onCopySelected: () => void;
     onMoveSelected: () => void;
     onPermissionsSelected: () => void;
@@ -67,353 +235,126 @@ interface FileActionToolbarProps {
     onDownloadSelected?: () => void;
     /** Copy or move the selection to another server. */
     onTransferSelected?: () => void;
-    onOpenInIDE?: () => void;
-    onOpenInCalagopus?: () => void;
-    canCreate: boolean;
     canDelete: boolean;
-    currentDirectory: string;
-    /** Secondary row inside the toolbar card (sort, view and panel controls), aligned right. */
-    secondary?: React.ReactNode;
 }
 
-export function FileActionToolbar({
-    loading,
+function BarButton({
+    icon,
+    label,
+    onClick,
+    className,
+}: {
+    icon: ReactNode;
+    label: string;
+    onClick: () => void;
+    className?: string;
+}) {
+    return (
+        <button
+            type='button'
+            onClick={onClick}
+            title={label}
+            aria-label={label}
+            className={cn(
+                'text-foreground/80 hover:text-foreground hover:bg-muted/70 focus-visible:ring-ring/60 inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none xl:px-2.5',
+                className,
+            )}
+        >
+            {icon}
+            <span className='hidden xl:inline'>{label}</span>
+        </button>
+    );
+}
+
+/**
+ * Floating bar shown while files are selected. It sticks to the bottom of the
+ * viewport, so the breadcrumbs stay in place as drop targets.
+ */
+export function FileSelectionBar({
     selectedCount,
-    onRefresh,
-    onCreateFile,
-    onCreateFolder,
-    onUpload,
-    onUploadFiles,
-    onUploadFolders,
-    onDeleteSelected,
-    onArchiveSelected,
     onClearSelection,
-    onPullFile,
-    onWipeAll,
-    onIgnoredContent,
+    onArchiveSelected,
+    onDeleteSelected,
     onCopySelected,
     onMoveSelected,
     onPermissionsSelected,
     onDownloadSelected,
     onTransferSelected,
-    onOpenInIDE,
-    onOpenInCalagopus,
-    canCreate,
     canDelete,
-    currentDirectory,
-    secondary,
-}: FileActionToolbarProps) {
+}: FileSelectionBarProps) {
     const { t } = useTranslation();
-    const hasSelection = selectedCount > 0;
+    if (selectedCount === 0) return null;
+    const ic = 'h-4 w-4 shrink-0';
 
     return (
-        <div className='sticky top-0 z-20 pb-4'>
-            <div className='fp-surface rounded-xl border p-1.5 sm:p-2'>
-                <div className='flex flex-row items-center justify-between gap-2 sm:gap-4'>
-                    {hasSelection ? (
-                        <>
-                            <div className='flex shrink-0 items-center gap-2 pl-1'>
-                                <Button
-                                    variant='ghost'
-                                    size='icon'
-                                    onClick={onClearSelection}
-                                    className='text-muted-foreground hover:text-foreground h-8 w-8'
-                                    title={t('files.toolbar.clear_selection')}
-                                    aria-label={t('files.toolbar.clear_selection')}
-                                >
-                                    <X className='h-4 w-4' />
-                                </Button>
-                                <span className='bg-primary text-primary-foreground animate-in zoom-in-50 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums duration-300 motion-reduce:animate-none'>
-                                    {selectedCount}
-                                </span>
-                                <span className='text-foreground hidden text-sm font-medium sm:inline'>
-                                    {t('files.toolbar.selected')}
-                                </span>
-                            </div>
-                            <div className='no-scrollbar flex items-center gap-1.5 overflow-x-auto pl-2'>
-                                <Button variant='secondary' size='sm' onClick={onArchiveSelected} className='h-9 px-3'>
-                                    <Archive className='mr-2 h-4 w-4' />
-                                    <span className='hidden sm:inline'>{t('files.toolbar.compress')}</span>
-                                </Button>
-                                {onTransferSelected && (
-                                    <Button
-                                        variant='secondary'
-                                        size='sm'
-                                        onClick={onTransferSelected}
-                                        className='h-9 px-3'
-                                        title={t('files.transfer.title')}
-                                        aria-label={t('files.transfer.title')}
-                                    >
-                                        <Send className='h-4 w-4 sm:mr-2' />
-                                        <span className='hidden sm:inline'>{t('files.transfer.button')}</span>
-                                    </Button>
-                                )}
-                                {onDownloadSelected && (
-                                    <Button
-                                        variant='secondary'
-                                        size='sm'
-                                        onClick={onDownloadSelected}
-                                        className='h-9 px-3'
-                                        title={t('files.toolbar.download_selected')}
-                                        aria-label={t('files.toolbar.download_selected')}
-                                    >
-                                        <Download className='h-4 w-4 sm:mr-2' />
-                                        <span className='hidden sm:inline'>{t('files.toolbar.download')}</span>
-                                    </Button>
-                                )}
-                                <Button
-                                    variant='secondary'
-                                    size='sm'
-                                    onClick={onPermissionsSelected}
-                                    className='h-9 px-3'
-                                    title={t('files.toolbar.permissions')}
-                                    aria-label={t('files.toolbar.permissions')}
-                                >
-                                    <ShieldCheck className='h-4 w-4 sm:mr-2' />
-                                    <span className='hidden sm:inline'>{t('files.toolbar.chmod')}</span>
-                                </Button>
-                                <Button
-                                    variant='secondary'
-                                    size='sm'
-                                    onClick={onMoveSelected}
-                                    className='h-9 px-3'
-                                    title={t('files.toolbar.move')}
-                                    aria-label={t('files.toolbar.move')}
-                                >
-                                    <Move className='h-4 w-4 sm:mr-2' />
-                                    <span className='hidden sm:inline'>{t('files.toolbar.move')}</span>
-                                </Button>
-                                <Button
-                                    variant='secondary'
-                                    size='sm'
-                                    onClick={onDeleteSelected}
-                                    className='h-9 bg-red-500/10 px-3 text-red-700 hover:bg-red-500/20 dark:text-red-400'
-                                    title={t('files.toolbar.delete_selected')}
-                                    aria-label={t('files.toolbar.delete_selected')}
-                                >
-                                    <Trash2 className='h-4 w-4 lg:mr-2' />
-                                    <span className='hidden lg:inline'>{t('common.delete')}</span>
-                                </Button>
-
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger as={Button} variant='ghost' size='icon' className='h-9 w-9'>
-                                        <MoreVertical className='h-4 w-4' />
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align='end'>
-                                        <DropdownMenuItem onClick={onMoveSelected}>
-                                            <Move className='mr-2 h-4 w-4' /> {t('files.toolbar.move')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={onCopySelected}>
-                                            <Copy className='mr-2 h-4 w-4' /> {t('files.toolbar.copy')}
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={onPermissionsSelected}>
-                                            <ShieldCheck className='mr-2 h-4 w-4' /> {t('files.toolbar.permissions')}
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            <div className='flex min-w-0 items-center gap-0.5 sm:flex-wrap sm:gap-1.5'>
-                                <Button
-                                    variant='ghost'
-                                    size='sm'
-                                    onClick={onRefresh}
-                                    disabled={loading}
-                                    className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
-                                    aria-label={t('files.toolbar.refresh')}
-                                    title={t('files.toolbar.refresh')}
-                                >
-                                    <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
-                                    <span className='hidden sm:inline'>{t('files.toolbar.refresh')}</span>
-                                </Button>
-                                {canCreate && (
-                                    <>
-                                        <div className='bg-border mx-1 hidden h-4 w-px sm:block' />
-                                        <Button
-                                            variant='ghost'
-                                            size='sm'
-                                            onClick={onCreateFile}
-                                            className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
-                                            aria-label={t('files.toolbar.new_file')}
-                                            title={t('files.toolbar.new_file')}
-                                        >
-                                            <FilePlus className='h-4 w-4 lg:mr-2' />
-                                            <span className='hidden lg:inline'>{t('files.toolbar.new_file')}</span>
-                                        </Button>
-                                        <Button
-                                            variant='ghost'
-                                            size='sm'
-                                            onClick={onCreateFolder}
-                                            className='text-muted-foreground hover:text-foreground h-9 px-2.5 hover:bg-black/5 sm:px-3 dark:hover:bg-white/5'
-                                            aria-label={t('files.toolbar.new_folder')}
-                                            title={t('files.toolbar.new_folder')}
-                                        >
-                                            <FolderPlus className='h-4 w-4 lg:mr-2' />
-                                            <span className='hidden lg:inline'>{t('files.toolbar.new_folder')}</span>
-                                        </Button>
-                                    </>
-                                )}
-                            </div>
-
-                            <div className='flex shrink-0 items-center gap-1 sm:gap-2'>
-                                <Button
-                                    variant='ghost'
-                                    size='sm'
-                                    onClick={onPullFile}
-                                    className='text-muted-foreground hover:text-foreground hidden h-9 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
-                                >
-                                    <Download className='mr-2 h-4 w-4' />
-                                    <span className='xs:inline hidden'>{t('files.toolbar.pull')}</span>
-                                </Button>
-
-                                {canCreate &&
-                                    (onUpload || onUploadFiles || onUploadFolders) &&
-                                    (onUploadFiles || onUploadFolders ? (
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger
-                                                as={Button}
-                                                variant='default'
-                                                size='sm'
-                                                className='h-9 px-3 font-semibold shadow-sm sm:px-6'
-                                            >
-                                                <Upload className='mr-2 h-4 w-4' />
-                                                {t('files.toolbar.upload')}
-                                                <ChevronDown className='ml-1 h-4 w-4 opacity-70 sm:ml-2' />
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align='start'>
-                                                {onUploadFiles && (
-                                                    <DropdownMenuItem onClick={onUploadFiles}>
-                                                        <FileUp className='mr-2 h-4 w-4' />
-                                                        {t('files.toolbar.upload_files')}
-                                                    </DropdownMenuItem>
-                                                )}
-                                                {onUploadFolders && (
-                                                    <DropdownMenuItem onClick={onUploadFolders}>
-                                                        <FolderUp className='mr-2 h-4 w-4' />
-                                                        {t('files.toolbar.upload_folders')}
-                                                    </DropdownMenuItem>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    ) : (
-                                        <Button
-                                            variant='default'
-                                            size='sm'
-                                            onClick={onUpload}
-                                            className='h-9 px-3 font-semibold shadow-sm sm:px-6'
-                                        >
-                                            <Upload className='mr-2 h-4 w-4' />
-                                            {t('files.toolbar.upload')}
-                                        </Button>
-                                    ))}
-
-                                {onOpenInIDE && (
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        onClick={onOpenInIDE}
-                                        className='text-muted-foreground hover:text-foreground hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
-                                    >
-                                        <Boxes className='mr-2 h-4 w-4 shrink-0' />
-                                        <span className='xs:inline hidden'>{t('files.toolbar.open_in_ide')}</span>
-                                    </Button>
-                                )}
-
-                                {onOpenInCalagopus && (
-                                    <Button
-                                        variant='ghost'
-                                        size='sm'
-                                        onClick={onOpenInCalagopus}
-                                        className='text-muted-foreground hover:text-foreground hidden h-9 shrink-0 px-3 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
-                                    >
-                                        <Code2 className='mr-2 h-4 w-4 shrink-0' />
-                                        <span className='xs:inline hidden'>{t('files.toolbar.open_in_vscode')}</span>
-                                    </Button>
-                                )}
-
-                                {(onIgnoredContent || (onWipeAll && canDelete && currentDirectory === '/')) && (
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger
-                                            as={Button}
-                                            variant='ghost'
-                                            size='sm'
-                                            className='text-muted-foreground hover:text-foreground hidden h-9 w-9 shrink-0 p-0 hover:bg-black/5 sm:inline-flex dark:hover:bg-white/5'
-                                            aria-label={t('files.toolbar.more_actions')}
-                                        >
-                                            <Settings className='h-4 w-4 shrink-0' />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align='end'>
-                                            {onIgnoredContent && (
-                                                <DropdownMenuItem onClick={onIgnoredContent}>
-                                                    <ShieldCheck className='mr-2 h-4 w-4' />
-                                                    {t('files.toolbar.ignored_content')}
-                                                </DropdownMenuItem>
-                                            )}
-                                            {onWipeAll && canDelete && currentDirectory === '/' && (
-                                                <DropdownMenuItem
-                                                    onClick={onWipeAll}
-                                                    className='text-red-500 focus:bg-red-500/10 focus:text-red-500'
-                                                >
-                                                    <Trash2 className='mr-2 h-4 w-4' /> {t('files.toolbar.wipe_all')}
-                                                </DropdownMenuItem>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                )}
-
-                                <div className='sm:hidden'>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger
-                                            as={Button}
-                                            variant='ghost'
-                                            size='sm'
-                                            className='text-muted-foreground hover:text-foreground h-9 w-9 shrink-0 p-0'
-                                            aria-label={t('files.toolbar.more_actions')}
-                                        >
-                                            <MoreVertical className='h-4 w-4' />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align='end'>
-                                            <DropdownMenuItem onClick={onPullFile}>
-                                                <Download className='mr-2 h-4 w-4' /> {t('files.toolbar.pull')}
-                                            </DropdownMenuItem>
-                                            {onOpenInIDE && (
-                                                <DropdownMenuItem onClick={onOpenInIDE}>
-                                                    <Boxes className='mr-2 h-4 w-4' /> {t('files.toolbar.open_in_ide')}
-                                                </DropdownMenuItem>
-                                            )}
-                                            {onOpenInCalagopus && (
-                                                <DropdownMenuItem onClick={onOpenInCalagopus}>
-                                                    <Code2 className='mr-2 h-4 w-4' />{' '}
-                                                    {t('files.toolbar.open_in_vscode')}
-                                                </DropdownMenuItem>
-                                            )}
-                                            {onIgnoredContent && (
-                                                <DropdownMenuItem onClick={onIgnoredContent}>
-                                                    <ShieldCheck className='mr-2 h-4 w-4' />
-                                                    {t('files.toolbar.ignored_content')}
-                                                </DropdownMenuItem>
-                                            )}
-                                            {onWipeAll && canDelete && currentDirectory === '/' && (
-                                                <DropdownMenuItem
-                                                    onClick={onWipeAll}
-                                                    className='text-red-500 focus:bg-red-500/10 focus:text-red-500'
-                                                >
-                                                    <Trash2 className='mr-2 h-4 w-4' /> {t('files.toolbar.wipe_all')}
-                                                </DropdownMenuItem>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
-                            </div>
-                        </>
+        <div className='pointer-events-none sticky bottom-4 z-30 flex justify-center px-2'>
+            <div
+                role='toolbar'
+                aria-label={t('files.footer.selected', { count: String(selectedCount) })}
+                className='fp-menu-surface animate-in fade-in slide-in-from-bottom-2 pointer-events-auto flex max-w-full items-center gap-1 rounded-xl border p-1.5 shadow-lg duration-200 motion-reduce:animate-none'
+            >
+                <button
+                    type='button'
+                    onClick={onClearSelection}
+                    className='text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors'
+                    title={`${t('files.toolbar.clear_selection')} (Esc)`}
+                    aria-label={t('files.toolbar.clear_selection')}
+                >
+                    <X className='h-4 w-4' />
+                </button>
+                <span className='pr-2 pl-0.5 text-sm font-medium whitespace-nowrap tabular-nums'>
+                    <span className='sm:hidden'>{selectedCount}</span>
+                    <span className='hidden sm:inline'>
+                        {t('files.footer.selected', { count: String(selectedCount) })}
+                    </span>
+                </span>
+                <div className='bg-border mx-0.5 h-5 w-px shrink-0' aria-hidden />
+                <div className='no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto'>
+                    {onDownloadSelected && (
+                        <BarButton
+                            icon={<Download className={ic} />}
+                            label={t('files.toolbar.download')}
+                            onClick={onDownloadSelected}
+                        />
                     )}
+                    <BarButton
+                        icon={<Move className={ic} />}
+                        label={t('files.toolbar.move')}
+                        onClick={onMoveSelected}
+                    />
+                    <BarButton
+                        icon={<Copy className={ic} />}
+                        label={t('files.toolbar.copy')}
+                        onClick={onCopySelected}
+                    />
+                    <BarButton
+                        icon={<Archive className={ic} />}
+                        label={t('files.toolbar.compress')}
+                        onClick={onArchiveSelected}
+                    />
+                    {onTransferSelected && (
+                        <BarButton
+                            icon={<Send className={ic} />}
+                            label={t('files.toolbar.send_to_server')}
+                            onClick={onTransferSelected}
+                        />
+                    )}
+                    <BarButton
+                        icon={<ShieldCheck className={ic} />}
+                        label={t('files.toolbar.permissions')}
+                        onClick={onPermissionsSelected}
+                    />
                 </div>
-                {secondary && (
-                    <div className='mt-1.5 border-t border-[var(--fp-surface-border)] pt-1.5 sm:mt-2 sm:pt-2'>
-                        {secondary}
-                    </div>
+                {canDelete && (
+                    <>
+                        <div className='bg-border mx-0.5 h-5 w-px shrink-0' aria-hidden />
+                        <BarButton
+                            icon={<Trash2 className={ic} />}
+                            label={t('common.delete')}
+                            onClick={onDeleteSelected}
+                            className='text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-red-400 dark:hover:text-red-400'
+                        />
+                    </>
                 )}
             </div>
         </div>

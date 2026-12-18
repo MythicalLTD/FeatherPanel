@@ -26,6 +26,13 @@ use Symfony\Component\HttpFoundation\Response;
 class CheckWebSpacePermission
 {
     /**
+     * Test hook: replace WebSpaceGateway::hasPermission without booting App/DB.
+     *
+     * @var (callable(string, array<string, mixed>, string): bool)|null
+     */
+    public static $hasPermission;
+
+    /**
      * @param array<string, mixed> $space
      */
     public static function require(Request $request, array $space, string $permission): ?Response
@@ -35,7 +42,7 @@ class CheckWebSpacePermission
             return ApiResponse::error('User not authenticated', 'NOT_AUTHENTICATED', 401);
         }
 
-        if (!WebSpaceGateway::hasPermission((string) $user['uuid'], $space, $permission)) {
+        if (!self::allowed((string) $user['uuid'], $space, $permission)) {
             return ApiResponse::error(
                 'You do not have permission to perform this action',
                 'PERMISSION_DENIED',
@@ -59,7 +66,7 @@ class CheckWebSpacePermission
 
         $uuid = (string) $user['uuid'];
         foreach ($permissions as $permission) {
-            if (WebSpaceGateway::hasPermission($uuid, $space, $permission)) {
+            if (self::allowed($uuid, $space, $permission)) {
                 return null;
             }
         }
@@ -69,5 +76,17 @@ class CheckWebSpacePermission
             'PERMISSION_DENIED',
             403
         );
+    }
+
+    /**
+     * @param array<string, mixed> $space
+     */
+    private static function allowed(string $userUuid, array $space, string $permission): bool
+    {
+        if (self::$hasPermission !== null) {
+            return (bool) (self::$hasPermission)($userUuid, $space, $permission);
+        }
+
+        return WebSpaceGateway::hasPermission($userUuid, $space, $permission);
     }
 }

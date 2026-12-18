@@ -159,7 +159,7 @@ export function CronEditor({ value, onChange, labels }: CronEditorProps) {
                             key={preset.id}
                             type='button'
                             size='sm'
-                            variant={active === preset.id ? 'default' : 'outline'}
+                            variant={active === preset.id ? 'selected' : 'outline'}
                             onClick={() => onChange({ ...preset.fields })}
                         >
                             {t(preset.labelKey)}

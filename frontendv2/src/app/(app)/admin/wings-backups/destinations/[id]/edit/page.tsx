@@ -105,7 +105,7 @@ export default function EditWingsBackupDestinationPage() {
             />
             <form onSubmit={handleSubmit} className='space-y-6' data-fp-save-shortcut>
                 <DestinationFormFields form={form} setForm={setForm} disabled={saving} editMode />
-                <div className='fp-surface sticky bottom-4 z-10 flex flex-wrap justify-end gap-2 rounded-2xl border p-4'>
+                <div className='fp-surface sticky bottom-4 z-10 flex flex-wrap justify-end gap-2 rounded-lg border p-4'>
                     <Button type='button' variant='outline' onClick={() => safeBack(router, '/admin/wings-backups')}>
                         {t('common.cancel')}
                     </Button>

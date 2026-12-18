@@ -254,7 +254,7 @@ export default function EditPluginPage() {
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <EmptyState
                     title={t('admin.dev.developerModeRequired')}
                     description={t('admin.dev.developerModeDescription')}
@@ -280,7 +280,7 @@ export default function EditPluginPage() {
     return (
         <>
             <WidgetRenderer widgets={getWidgets('admin-dev-plugins-edit', 'top-of-page')} />
-            <div className='mx-auto max-w-4xl px-4 py-8'>
+            <div className='max-w-4xl pb-20'>
                 <PageHeader
                     title={t('admin.dev.plugins.edit.title')}
                     description={t('admin.dev.plugins.edit.description')}
@@ -318,7 +318,7 @@ export default function EditPluginPage() {
                         <div className='space-y-6'>
                             <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.dev.plugins.create.name')} *
                                     </Label>
                                     <Input
@@ -329,7 +329,7 @@ export default function EditPluginPage() {
                                     />
                                 </div>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.dev.plugins.create.identifier')}
                                     </Label>
                                     <Input value={form.identifier} disabled className='bg-muted lowercase' />
@@ -340,7 +340,7 @@ export default function EditPluginPage() {
                             </div>
 
                             <div>
-                                <Label className='mb-2 block text-sm font-semibold'>
+                                <Label className='mb-1.5 block text-sm font-medium'>
                                     {t('admin.dev.plugins.create.description')}
                                 </Label>
                                 <Textarea
@@ -353,7 +353,7 @@ export default function EditPluginPage() {
 
                             <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.dev.plugins.create.version')}
                                     </Label>
                                     <Input
@@ -363,7 +363,7 @@ export default function EditPluginPage() {
                                     />
                                 </div>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.dev.plugins.create.target')}
                                     </Label>
                                     <Select
@@ -642,7 +642,7 @@ export default function EditPluginPage() {
 
                                     <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.field_name')} *
                                             </Label>
                                             <Input
@@ -657,7 +657,7 @@ export default function EditPluginPage() {
                                             />
                                         </div>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.display_name')} *
                                             </Label>
                                             <Input
@@ -678,7 +678,7 @@ export default function EditPluginPage() {
 
                                     <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.field_type')}
                                             </Label>
                                             <Select
@@ -701,7 +701,7 @@ export default function EditPluginPage() {
                                             </Select>
                                         </div>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.default_value')}
                                             </Label>
                                             <Input
@@ -721,7 +721,7 @@ export default function EditPluginPage() {
                                     </div>
 
                                     <div>
-                                        <Label className='mb-1 block text-xs font-medium'>
+                                        <Label className='mb-1.5 block text-sm font-medium'>
                                             {t('admin.dev.plugins.create.description')}
                                         </Label>
                                         <Textarea
@@ -742,7 +742,7 @@ export default function EditPluginPage() {
 
                                     <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.validation_regex')}
                                             </Label>
                                             <Input
@@ -763,7 +763,7 @@ export default function EditPluginPage() {
                                             />
                                         </div>
                                         <div>
-                                            <Label className='mb-1 block text-xs font-medium'>
+                                            <Label className='mb-1.5 block text-sm font-medium'>
                                                 {t('admin.dev.plugins.create.validation_message')}
                                             </Label>
                                             <Input

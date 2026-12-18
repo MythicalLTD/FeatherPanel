@@ -242,6 +242,7 @@ class WebPushNotifier
             'file_transfer_completed' => 'File transfer completed',
             'file_transfer_failed' => 'File transfer failed',
             'resource_limit' => 'Resource limit',
+            'server_bandwidth' => 'Server traffic quota',
             'transfer_power_failed' => 'Server not started',
             'vds_down' => 'VDS went down',
             'vds_high_cpu' => 'VDS high CPU',

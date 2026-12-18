@@ -98,11 +98,11 @@ export function DashboardRecentMails() {
     const getStatusVariant = (status: string) => {
         switch (status) {
             case 'sent':
-                return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+                return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200';
             case 'failed':
                 return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
             default:
-                return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+                return 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200';
         }
     };
 
@@ -129,7 +129,7 @@ export function DashboardRecentMails() {
 
     if (loading) {
         return (
-            <div className='fp-surface space-y-3 rounded-xl border p-4'>
+            <div className='fp-surface space-y-3 rounded-lg border p-4'>
                 <div className='flex items-center justify-between'>
                     <div className='bg-muted h-6 w-36 animate-pulse rounded' />
                     <div className='bg-muted h-4 w-24 animate-pulse rounded' />
@@ -149,7 +149,7 @@ export function DashboardRecentMails() {
     }
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex min-w-0 items-center justify-between gap-3 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <Mail className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -196,7 +196,7 @@ export function DashboardRecentMails() {
                         </span>
                         <span
                             className={cn(
-                                'max-w-28 shrink-0 truncate rounded px-2 py-0.5 text-[10px] font-medium',
+                                'max-w-28 shrink-0 truncate rounded px-2 py-0.5 text-[11px] font-medium',
                                 getStatusVariant(mail.status),
                             )}
                         >
@@ -212,7 +212,7 @@ export function DashboardRecentMails() {
                 className='flex max-h-[90vh] max-w-5xl flex-col'
             >
                 <DialogHeader>
-                    <DialogTitle className='text-xl'>{selectedMail?.subject}</DialogTitle>
+                    <DialogTitle>{selectedMail?.subject}</DialogTitle>
                     <div className='text-muted-foreground mt-2 flex items-center gap-4 text-sm'>
                         <div className='flex items-center gap-2'>
                             <Clock className='h-4 w-4' />

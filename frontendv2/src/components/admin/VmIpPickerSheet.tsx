@@ -226,7 +226,7 @@ export function VmIpPickerSheet({
             onSearchChange={setSearch}
             showBrowseChrome={mode === 'browse'}
             toolbar={
-                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-xl border p-1'>
+                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-lg border p-1'>
                     <button
                         type='button'
                         onClick={() => setMode('browse')}
@@ -258,12 +258,12 @@ export function VmIpPickerSheet({
         >
             {mode === 'create' ? (
                 <div className='space-y-6'>
-                    <div className='bg-muted/50 flex gap-1 rounded-xl p-1'>
+                    <div className='bg-muted/50 flex gap-1 rounded-lg p-1'>
                         <Button
                             type='button'
                             variant='ghost'
                             className={cn(
-                                'h-9 flex-1 rounded-lg text-xs',
+                                'h-9 flex-1 text-xs',
                                 createType === 'single' && 'bg-background hover:bg-background shadow-sm',
                             )}
                             onClick={() => setCreateType('single')}
@@ -274,7 +274,7 @@ export function VmIpPickerSheet({
                             type='button'
                             variant='ghost'
                             className={cn(
-                                'h-9 flex-1 rounded-lg text-xs',
+                                'h-9 flex-1 text-xs',
                                 createType === 'bulk' && 'bg-background hover:bg-background shadow-sm',
                             )}
                             onClick={() => setCreateType('bulk')}
@@ -284,7 +284,7 @@ export function VmIpPickerSheet({
                     </div>
                     {createType === 'bulk' && (
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.bulk_list')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.vdsNodes.ips.bulk_list')}</Label>
                             <Textarea
                                 placeholder={'10.0.0.10\n10.0.0.11\n10.0.0.12'}
                                 value={bulkIpsInput}
@@ -296,50 +296,44 @@ export function VmIpPickerSheet({
                     )}
                     {createType === 'single' && (
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_ip')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.vdsNodes.ips.col_ip')}</Label>
                             <Input
                                 placeholder='192.168.1.100'
                                 data-fp-sensitive=''
                                 value={createForm.ip}
-                                className='h-11 font-mono'
+                                className='font-mono'
                                 onChange={(e) => setCreateForm((p) => ({ ...p, ip: e.target.value }))}
                             />
-                            {createErrors.ip && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.ip}</p>
-                            )}
+                            {createErrors.ip && <p className='text-destructive text-xs'>{createErrors.ip}</p>}
                         </div>
                     )}
                     <div className='grid grid-cols-2 gap-4'>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_cidr')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.vdsNodes.ips.col_cidr')}</Label>
                             <Input
                                 type='number'
                                 placeholder='24'
                                 min={0}
                                 max={32}
                                 value={createForm.cidr}
-                                className='h-11 font-mono'
+                                className='font-mono'
                                 onChange={(e) => setCreateForm((p) => ({ ...p, cidr: e.target.value }))}
                             />
-                            {createErrors.cidr && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.cidr}</p>
-                            )}
+                            {createErrors.cidr && <p className='text-destructive text-xs'>{createErrors.cidr}</p>}
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_gateway')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.vdsNodes.ips.col_gateway')}</Label>
                             <Input
                                 placeholder='192.168.1.1'
                                 value={createForm.gateway}
-                                className='h-11 font-mono'
+                                className='font-mono'
                                 onChange={(e) => setCreateForm((p) => ({ ...p, gateway: e.target.value }))}
                             />
-                            {createErrors.gateway && (
-                                <p className='text-[10px] font-bold text-red-500 uppercase'>{createErrors.gateway}</p>
-                            )}
+                            {createErrors.gateway && <p className='text-destructive text-xs'>{createErrors.gateway}</p>}
                         </div>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.vdsNodes.ips.col_notes')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.vdsNodes.ips.col_notes')}</Label>
                         <Textarea
                             placeholder={t('admin.vdsNodes.ips.notes_placeholder')}
                             value={createForm.notes}
@@ -373,7 +367,7 @@ export function VmIpPickerSheet({
                             onOpenChange(false);
                         }}
                         className={cn(
-                            'w-full rounded-xl border p-3 text-left transition-all',
+                            'w-full rounded-lg border p-3 text-left transition-all',
                             selectedIpId === ip.id
                                 ? 'border-primary bg-primary/5'
                                 : 'border-border/50 hover:border-primary hover:bg-primary/5',
@@ -388,12 +382,12 @@ export function VmIpPickerSheet({
                                     <span className='font-mono font-semibold'>
                                         <Sensitive>{ip.ip}</Sensitive>
                                     </span>
-                                    <span className='text-muted-foreground text-[10px] font-medium uppercase'>
+                                    <span className='text-muted-foreground text-xs font-medium'>
                                         {(ip.address_scope ?? 'public') === 'private'
                                             ? t('admin.vdsNodes.ips.scope_private')
                                             : t('admin.vdsNodes.ips.scope_public')}
                                     </span>
-                                    <span className='text-muted-foreground text-[10px] font-medium uppercase'>
+                                    <span className='text-muted-foreground text-xs font-medium'>
                                         {(ip.assignment_mode ?? 'static') === 'dhcp'
                                             ? t('admin.vdsNodes.ips.mode_dhcp')
                                             : t('admin.vdsNodes.ips.mode_static')}

@@ -576,7 +576,7 @@ class ServerAnalytics
         $stmt = $pdo->query('
             SELECT COUNT(*) 
             FROM featherpanel_server_activities 
-            WHERE DATE(created_at) = CURDATE()
+            WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY
         ');
         $today = (int) $stmt->fetchColumn();
 
@@ -688,17 +688,25 @@ class ServerAnalytics
                 DATE(created_at) as date,
                 COUNT(*) as count
             FROM featherpanel_servers
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY) + INTERVAL 1 DAY
             GROUP BY DATE(created_at)
             ORDER BY date ASC
         ');
         $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $byDate = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $byDate[(string) $row['date']] = (int) $row['count'];
+        }
+
+        $results = [];
+        foreach (self::lastDays($pdo, $days) as $date) {
+            $results[] = ['date' => $date, 'count' => $byDate[$date] ?? 0];
+        }
 
         return [
             'period_days' => $days,
             'data' => $results,
-            'total_new_servers' => array_sum(array_column($results, 'count')),
+            'total_new_servers' => array_sum($byDate),
         ];
     }
 
@@ -721,18 +729,30 @@ class ServerAnalytics
                 AVG(cpu) as avg_cpu,
                 COUNT(*) as server_count
             FROM featherpanel_servers
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY) + INTERVAL 1 DAY
             GROUP BY DATE(created_at)
             ORDER BY date ASC
         ');
         $stmt->execute(['days' => $days]);
-        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $byDate = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $item) {
+            $byDate[(string) $item['date']] = [
+                'avg_memory' => round((float) $item['avg_memory'], 2),
+                'avg_disk' => round((float) $item['avg_disk'], 2),
+                'avg_cpu' => round((float) $item['avg_cpu'], 2),
+                'server_count' => (int) $item['server_count'],
+            ];
+        }
 
-        foreach ($results as &$item) {
-            $item['avg_memory'] = round((float) $item['avg_memory'], 2);
-            $item['avg_disk'] = round((float) $item['avg_disk'], 2);
-            $item['avg_cpu'] = round((float) $item['avg_cpu'], 2);
-            $item['server_count'] = (int) $item['server_count'];
+        // Days without new servers have no average: null leaves a gap instead of a fake zero.
+        $results = [];
+        foreach (self::lastDays($pdo, $days) as $date) {
+            $results[] = ['date' => $date] + ($byDate[$date] ?? [
+                'avg_memory' => null,
+                'avg_disk' => null,
+                'avg_cpu' => null,
+                'server_count' => 0,
+            ]);
         }
 
         return [
@@ -874,20 +894,10 @@ class ServerAnalytics
         ");
         $cpuDistribution = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-        foreach ($memoryDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-        foreach ($diskDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-        foreach ($cpuDistribution as &$item) {
-            $item['count'] = (int) $item['count'];
-        }
-
         return [
-            'memory' => $memoryDistribution,
-            'disk' => $diskDistribution,
-            'cpu' => $cpuDistribution,
+            'memory' => self::intCountRows($memoryDistribution),
+            'disk' => self::intCountRows($diskDistribution),
+            'cpu' => self::intCountRows($cpuDistribution),
         ];
     }
 
@@ -900,17 +910,18 @@ class ServerAnalytics
     {
         $pdo = Database::getPdoConnection();
 
-        // Total installed servers
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE installed_at IS NOT NULL');
-        $installed = (int) $stmt->fetchColumn();
-
-        // Not yet installed
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE installed_at IS NULL');
-        $notInstalled = (int) $stmt->fetchColumn();
-
-        // Servers with errors
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE last_error IS NOT NULL');
-        $withErrors = (int) $stmt->fetchColumn();
+        // Installed, not installed and failed counts in one pass over the table.
+        $stmt = $pdo->query('
+            SELECT
+                COALESCE(SUM(installed_at IS NOT NULL), 0) AS installed,
+                COALESCE(SUM(installed_at IS NULL), 0) AS not_installed,
+                COALESCE(SUM(last_error IS NOT NULL), 0) AS with_errors
+            FROM featherpanel_servers
+        ');
+        $counts = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $installed = (int) ($counts['installed'] ?? 0);
+        $notInstalled = (int) ($counts['not_installed'] ?? 0);
+        $withErrors = (int) ($counts['with_errors'] ?? 0);
 
         // Average installation time (from created_at to installed_at), excluding invalid and anomalous records.
         // We only include successful/non-failure statuses, non-negative durations, and durations <= 6 hours.
@@ -948,25 +959,22 @@ class ServerAnalytics
     {
         $pdo = Database::getPdoConnection();
 
-        // Servers with skip_scripts enabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE skip_scripts = 1');
-        $skipScripts = (int) $stmt->fetchColumn();
-
-        // Servers with OOM disabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE oom_disabled = 1');
-        $oomDisabled = (int) $stmt->fetchColumn();
-
-        // Servers with suspended flag
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE suspended = 1');
-        $suspended = (int) $stmt->fetchColumn();
-
-        // Servers with swap enabled
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE swap > 0');
-        $withSwap = (int) $stmt->fetchColumn();
-
-        // Servers with thread limit
-        $stmt = $pdo->query('SELECT COUNT(*) FROM featherpanel_servers WHERE threads IS NOT NULL');
-        $withThreadLimit = (int) $stmt->fetchColumn();
+        // All flags in one pass over the table instead of one scan per flag.
+        $stmt = $pdo->query('
+            SELECT
+                COALESCE(SUM(skip_scripts = 1), 0) AS skip_scripts,
+                COALESCE(SUM(oom_disabled = 1), 0) AS oom_disabled,
+                COALESCE(SUM(suspended = 1), 0) AS suspended,
+                COALESCE(SUM(swap > 0), 0) AS with_swap,
+                COALESCE(SUM(threads IS NOT NULL), 0) AS with_thread_limit
+            FROM featherpanel_servers
+        ');
+        $counts = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+        $skipScripts = (int) ($counts['skip_scripts'] ?? 0);
+        $oomDisabled = (int) ($counts['oom_disabled'] ?? 0);
+        $suspended = (int) ($counts['suspended'] ?? 0);
+        $withSwap = (int) ($counts['with_swap'] ?? 0);
+        $withThreadLimit = (int) ($counts['with_thread_limit'] ?? 0);
 
         return [
             'skip_scripts_enabled' => $skipScripts,
@@ -1006,5 +1014,41 @@ class ServerAnalytics
             'installation_stats' => self::getInstallationStats(),
             'configuration_patterns' => self::getConfigurationPatterns(),
         ];
+    }
+
+    /**
+     * Cast distribution row counts to int (SQL drivers may return strings).
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function intCountRows(array $rows): array
+    {
+        foreach ($rows as &$item) {
+            if (array_key_exists('count', $item)) {
+                $item['count'] = (int) $item['count'];
+            }
+        }
+        unset($item);
+
+        return $rows;
+    }
+
+    /**
+     * The last $days calendar days up to today (database clock), oldest first, as Y-m-d strings.
+     *
+     * @return list<string>
+     */
+    private static function lastDays(\PDO $pdo, int $days): array
+    {
+        $days = max(1, $days);
+        $today = new \DateTimeImmutable((string) $pdo->query('SELECT CURDATE()')->fetchColumn());
+        $dates = [];
+        for ($i = $days - 1; $i >= 0; --$i) {
+            $dates[] = $today->modify('-' . $i . ' days')->format('Y-m-d');
+        }
+
+        return $dates;
     }
 }

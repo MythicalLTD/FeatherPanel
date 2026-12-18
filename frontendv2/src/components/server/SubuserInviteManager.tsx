@@ -135,7 +135,7 @@ export function SubuserInviteManager({
                 disabled={disabled}
                 className='order-2 sm:order-1'
             >
-                <Link2 className='h-5 w-5 sm:mr-2' />
+                <Link2 className='h-4 w-4 sm:mr-2' />
                 <span className='hidden sm:inline'>{t('serverSubusers.invites.button')}</span>
             </Button>
             <Dialog open={open} onClose={() => setOpen(false)} className='max-w-2xl'>
@@ -150,11 +150,11 @@ export function SubuserInviteManager({
                 ) : (
                     <div className='space-y-5 pt-4'>
                         {link && (
-                            <div className='bg-primary/5 border-primary/20 space-y-2 rounded-xl border p-4'>
+                            <div className='bg-primary/5 border-primary/20 space-y-2 rounded-lg border p-4'>
                                 <p className='text-sm font-semibold'>{t('serverSubusers.invites.linkReady')}</p>
                                 <div className='flex gap-2'>
                                     <Input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-                                    <Button variant='outline' onClick={() => copy(link)}>
+                                    <Button aria-label={t('common.copy')} variant='outline' onClick={() => copy(link)}>
                                         <Copy className='h-4 w-4' />
                                     </Button>
                                 </div>
@@ -167,8 +167,8 @@ export function SubuserInviteManager({
                             presets={isWebSpace ? WEBSPACE_SUBUSER_PRESETS : undefined}
                             i18nPrefix={isWebSpace ? 'webSpaces.users.presets' : undefined}
                         />
-                        <div className='max-h-56 overflow-y-auto rounded-xl border p-3'>
-                            <div className='grid gap-1 sm:grid-cols-2'>
+                        <div className='max-h-56 overflow-y-auto rounded-lg border p-3'>
+                            <div className='grid gap-1 sm:grid-cols-2 lg:grid-cols-3'>
                                 {available.map((perm) => (
                                     <label key={perm} className='flex cursor-pointer items-center gap-2 text-xs'>
                                         <input
@@ -185,7 +185,7 @@ export function SubuserInviteManager({
                             <label className='space-y-1 text-xs font-semibold'>
                                 <span>{t('serverSubusers.invites.expiresIn')}</span>
                                 <select
-                                    className='bg-background w-full rounded-lg border p-2 text-sm'
+                                    className='fp-field w-full'
                                     value={hours}
                                     onChange={(e) => setHours(e.target.value)}
                                 >
@@ -220,7 +220,7 @@ export function SubuserInviteManager({
                                     <div
                                         key={inv.id}
                                         className={cn(
-                                            'flex items-center justify-between rounded-xl border p-3 text-xs',
+                                            'flex items-center justify-between rounded-lg border p-3 text-xs',
                                         )}
                                     >
                                         <div>

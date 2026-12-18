@@ -14,6 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { AppWindow } from 'lucide-react';
+import { EmptyState } from '@/components/featherui/EmptyState';
 
 interface WebSpaceEmptyStateProps {
     searchQuery: string;
@@ -22,12 +23,10 @@ interface WebSpaceEmptyStateProps {
 
 export function WebSpaceEmptyState({ searchQuery, t }: WebSpaceEmptyStateProps) {
     return (
-        <div className='flex flex-col items-center justify-center py-24 text-center'>
-            <AppWindow className='text-muted-foreground/30 mb-6 h-20 w-20' />
-            <h3 className='mb-2 text-2xl font-bold'>{t('webSpaces.noWebSpacesFound')}</h3>
-            <p className='text-muted-foreground max-w-md'>
-                {searchQuery ? t('webSpaces.adjustFilters') : t('webSpaces.getStarted')}
-            </p>
-        </div>
+        <EmptyState
+            icon={AppWindow}
+            title={t('webSpaces.noWebSpacesFound')}
+            description={searchQuery ? t('webSpaces.adjustFilters') : t('webSpaces.getStarted')}
+        />
     );
 }

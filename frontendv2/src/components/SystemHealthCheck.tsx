@@ -95,9 +95,11 @@ async function checkSystemHealth(): Promise<boolean> {
 export default function SystemHealthCheck() {
     const pathname = usePathname();
     const router = useRouter();
+    const onMaintenancePage = pathname === '/maintenance';
 
+    // Keyed on the maintenance flag, not the path: navigating shouldn't restart the timer.
     useEffect(() => {
-        if (pathname === '/maintenance') {
+        if (onMaintenancePage) {
             return;
         }
 
@@ -130,7 +132,7 @@ export default function SystemHealthCheck() {
                 window.clearInterval(intervalId);
             }
         };
-    }, [pathname, router]);
+    }, [onMaintenancePage, router]);
 
     return null;
 }

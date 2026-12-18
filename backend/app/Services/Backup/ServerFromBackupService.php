@@ -491,6 +491,25 @@ class ServerFromBackupService
         if (ServerBackupRestore::hasActiveForBackup((int) $backup['id'])) {
             throw new ServerFromBackupException('This backup is being restored right now. Delete it once the restore has finished.', 'BACKUP_RESTORE_IN_PROGRESS', 409);
         }
+        try {
+            self::deleteKeptFromStorage($backup);
+        } catch (ServerFromBackupException $e) {
+            BackupDeletionFailures::record((int) $backup['id'], $e->getMessage());
+
+            throw $e;
+        }
+        if (!Backup::deleteBackup((int) $backup['id'])) {
+            throw new ServerFromBackupException('Failed to delete backup record', 'DELETION_FAILED', 500);
+        }
+    }
+
+    /**
+     * Remove a kept backup from the node or remote storage without touching its row.
+     *
+     * @throws ServerFromBackupException
+     */
+    public static function deleteKeptFromStorage(array $backup): void
+    {
         $source = self::sourceServerFor($backup);
         if (BackupStorageService::isRemote($backup)) {
             if ($source !== null) {
@@ -513,9 +532,6 @@ class ServerFromBackupService
                     throw new ServerFromBackupException('Failed to delete the backup on Wings: ' . $response->getError(), 'WINGS_ERROR', 502);
                 }
             }
-        }
-        if (!Backup::deleteBackup((int) $backup['id'])) {
-            throw new ServerFromBackupException('Failed to delete backup record', 'DELETION_FAILED', 500);
         }
     }
 

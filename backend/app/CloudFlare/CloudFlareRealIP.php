@@ -68,11 +68,11 @@ class CloudFlareRealIP
      * Get the real client IP address, considering Cloudflare and various proxy headers.
      *
      * Order of precedence:
-     * 1. HTTP_CF_CONNECTING_IP (Cloudflare)
-     * 2. HTTP_X_FORWARDED_FOR (load balancers, proxies)
-     * 3. HTTP_X_REAL_IP (Nginx, other proxies)
-     * 4. HTTP_X_CLIENT_IP (some proxies)
-     * 5. HTTP_CLIENT_IP (some proxies)
+     * 1. HTTP_CF_CONNECTING_IP (only when the request provably came through Cloudflare)
+     * 2. HTTP_X_FORWARDED_FOR (from a trusted proxy, read right-to-left)
+     * 3. HTTP_X_REAL_IP (only with TRUST_PROXY_HEADERS=true)
+     * 4. HTTP_X_CLIENT_IP (only with TRUST_PROXY_HEADERS=true)
+     * 5. HTTP_CLIENT_IP (only with TRUST_PROXY_HEADERS=true)
      * 6. REMOTE_ADDR (fallback)
      *
      * @return string Real client IP address
@@ -84,13 +84,24 @@ class CloudFlareRealIP
         // Cloudflare - highest priority
         if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
             $cfIP = $_SERVER['HTTP_CF_CONNECTING_IP'];
-            // The header is only trusted when the direct peer is Cloudflare
-            // itself or a local/trusted proxy (e.g. cloudflared on 127.0.0.1).
-            // Accepting it from every sender merely because it looks like an IP
-            // let any direct caller pick their own address, which fed the
-            // API-key IP allowlist, the rate-limit key and the audit logs.
-            if (self::isFromCloudflare($remoteAddr) || (self::shouldTrustProxyHeaders() && self::isValidIP($cfIP))) {
+            // The header is only trusted when the request provably came through
+            // Cloudflare: the direct peer is Cloudflare, or a trusted local proxy
+            // reports a Cloudflare address as the hop it received the request from.
+            // A local proxy (nginx, Caddy) passes a client-supplied CF-Connecting-IP
+            // straight through, so "the peer is local" alone is not enough: that let
+            // any client pick their own address for the API-key IP allowlist, the
+            // login/reset rate limits, the security center and the audit logs.
+            // Setups where Cloudflare reaches the panel without X-Forwarded-For
+            // (for example a cloudflared tunnel straight to PHP) can opt in with
+            // TRUST_CF_CONNECTING_IP=true once the origin is only reachable via Cloudflare.
+            if (self::isFromCloudflare($remoteAddr)) {
                 return $cfIP;
+            }
+            if (self::isValidIP($cfIP) && self::shouldTrustProxyHeaders()) {
+                $previousHop = self::closestUntrustedForwardedHop($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+                if (($previousHop !== '' && self::isFromCloudflare($previousHop)) || self::envFlag('TRUST_CF_CONNECTING_IP')) {
+                    return $cfIP;
+                }
             }
         }
 
@@ -113,6 +124,14 @@ class CloudFlareRealIP
                 if (self::isValidIP($realIP)) {
                     return $realIP;
                 }
+            }
+
+            // The headers below are passed through unchanged by most proxies
+            // (Caddy, Traefik, and nginx for X-Client-IP / Client-IP), so a client
+            // could set them itself. They are only read when the operator explicitly
+            // trusts the proxy in front of the panel to set them (TRUST_PROXY_HEADERS=true).
+            if (!self::envFlag('TRUST_PROXY_HEADERS')) {
+                return $remoteAddr;
             }
 
             // X-Real-IP (Nginx, other proxies)
@@ -261,8 +280,7 @@ class CloudFlareRealIP
     private static function shouldTrustProxyHeaders()
     {
         // Check environment variable first
-        $trustProxy = $_ENV['TRUST_PROXY_HEADERS'] ?? getenv('TRUST_PROXY_HEADERS') ?: '';
-        if ($trustProxy === 'true' || $trustProxy === '1') {
+        if (self::envFlag('TRUST_PROXY_HEADERS')) {
             return true;
         }
 
@@ -294,6 +312,43 @@ class CloudFlareRealIP
 
         // Returns false for private and reserved ranges - exactly what we want here.
         return filter_var($remoteAddr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    }
+
+    /**
+     * Whether an environment flag is explicitly enabled ("true" or "1").
+     */
+    private static function envFlag(string $name): bool
+    {
+        $value = $_ENV[$name] ?? getenv($name) ?: '';
+
+        return $value === 'true' || $value === '1';
+    }
+
+    /**
+     * The address the closest trusted proxy received the request from: scans
+     * X-Forwarded-For right-to-left and skips only local/private proxy hops.
+     * Entries left of the first untrusted hop may be client-supplied and are ignored.
+     */
+    private static function closestUntrustedForwardedHop($xff): string
+    {
+        if (!is_string($xff) || trim($xff) === '') {
+            return '';
+        }
+
+        $forwardedIPs = array_values(array_filter(array_map('trim', explode(',', $xff)), static fn ($ip) => $ip !== ''));
+        for ($i = count($forwardedIPs) - 1; $i >= 0; --$i) {
+            $ip = $forwardedIPs[$i];
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                return '';
+            }
+            if (self::isTrustedProxyPeer($ip)) {
+                continue;
+            }
+
+            return $ip;
+        }
+
+        return '';
     }
 
     /**

@@ -113,7 +113,7 @@ export function AiHelperDialog({ uuidShort, open, onOpenChange, request, onApply
                 {!loading && result && (
                     <div className='space-y-4'>
                         {result.redacted && (
-                            <p className='text-muted-foreground rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs'>
+                            <p className='text-muted-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs'>
                                 {t('servers.aiHelper.redactedNotice')}
                             </p>
                         )}
@@ -123,7 +123,7 @@ export function AiHelperDialog({ uuidShort, open, onOpenChange, request, onApply
                         {result.unified_diff && (
                             <div>
                                 <p className='mb-2 text-sm font-medium'>{t('servers.aiHelper.suggestedDiff')}</p>
-                                <pre className='bg-muted/50 border-border/50 max-h-64 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
+                                <pre className='fp-surface-inset max-h-64 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                                     {result.unified_diff}
                                 </pre>
                             </div>

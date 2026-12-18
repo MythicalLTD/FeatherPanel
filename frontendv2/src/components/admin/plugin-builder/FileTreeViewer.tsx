@@ -29,7 +29,7 @@ export function FileTreeViewer({ files }: { files: GeneratedFile[] }) {
     if (files.length === 0) {
         return (
             <div
-                className='text-muted-foreground fp-surface rounded-2xl border p-8 text-center text-sm'
+                className='text-muted-foreground fp-surface rounded-lg border p-8 text-center text-sm'
                 data-testid='plugin-builder-files'
             >
                 {t('admin.dev.plugin_builder.files.empty')}
@@ -39,14 +39,14 @@ export function FileTreeViewer({ files }: { files: GeneratedFile[] }) {
 
     return (
         <div className='grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]' data-testid='plugin-builder-files'>
-            <div className='fp-surface space-y-1 rounded-2xl border p-3'>
+            <div className='fp-surface space-y-1 rounded-lg border p-3'>
                 {files.map((file) => (
                     <button
                         key={file.path}
                         type='button'
                         onClick={() => setActive(file.path)}
                         className={cn(
-                            'flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm',
+                            'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm',
                             file.path === current?.path ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/60',
                         )}
                     >
@@ -55,7 +55,7 @@ export function FileTreeViewer({ files }: { files: GeneratedFile[] }) {
                     </button>
                 ))}
             </div>
-            <div className='fp-surface overflow-hidden rounded-2xl border'>
+            <div className='fp-surface overflow-hidden rounded-lg border'>
                 <div className='text-muted-foreground border-b px-4 py-2 text-xs'>
                     {current?.path} · {current?.bytes} {t('admin.dev.plugin_builder.files.bytes')}
                 </div>

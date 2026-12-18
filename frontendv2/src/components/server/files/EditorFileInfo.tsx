@@ -89,8 +89,8 @@ export function EditorFileInfo({ fileName, directory, engineLabel, dirty, saving
 
     return (
         <div className='flex min-w-0 items-center gap-3'>
-            <div className='bg-primary/10 text-primary border-primary/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border'>
-                <FileCode className='h-5 w-5' />
+            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                <FileCode className='h-4 w-4' />
             </div>
             <div className='flex min-w-0 flex-col gap-0.5'>
                 <div className='flex min-w-0 items-center gap-2'>
@@ -98,7 +98,7 @@ export function EditorFileInfo({ fileName, directory, engineLabel, dirty, saving
                         {fileName}
                     </span>
                     {language && (
-                        <span className='border-border/60 bg-muted/60 text-muted-foreground shrink-0 rounded-md border px-1.5 py-px text-[10px] font-medium'>
+                        <span className='border-border/60 bg-muted/60 text-muted-foreground shrink-0 rounded-md border px-1.5 py-px text-xs font-medium'>
                             {language}
                         </span>
                     )}
@@ -126,7 +126,7 @@ export function EditorFileInfo({ fileName, directory, engineLabel, dirty, saving
                 </div>
                 <nav
                     aria-label={t('files.editor.path_label')}
-                    className='text-muted-foreground flex min-w-0 items-center gap-0.5 overflow-hidden text-[11px]'
+                    className='text-muted-foreground flex min-w-0 items-center gap-0.5 overflow-hidden text-xs'
                 >
                     <span className='shrink-0'>/</span>
                     {segments.map((seg, i) => (

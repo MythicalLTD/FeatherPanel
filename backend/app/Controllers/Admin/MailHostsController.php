@@ -21,6 +21,7 @@ use App\Chat\WebNode;
 use App\Chat\MailHost;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\MailHostsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,7 +31,10 @@ class MailHostsController
     #[OA\Get(path: '/api/admin/mail-hosts', summary: 'List mail hosts', tags: ['Admin - Mail Hosts'])]
     public function index(Request $request): Response
     {
-        $hosts = MailHost::listAll();
+        $hosts = array_values(array_filter(
+            MailHost::listAll(),
+            static fn (array $host): bool => NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $host['web_node_id'] ?? null)
+        ));
         foreach ($hosts as &$host) {
             self::redactSecrets($host);
         }
@@ -43,7 +47,7 @@ class MailHostsController
     public function show(Request $request, int $id): Response
     {
         $host = MailHost::getById($id);
-        if (!$host) {
+        if (!$host || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $host['web_node_id'] ?? null)) {
             return ApiResponse::error('Mail host not found', 'NOT_FOUND', 404);
         }
 
@@ -63,6 +67,9 @@ class MailHostsController
         $error = $this->validate($body, true);
         if ($error !== null) {
             return $error;
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $body['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $id = MailHost::create($body);
@@ -84,8 +91,11 @@ class MailHostsController
     public function update(Request $request, int $id): Response
     {
         $existing = MailHost::getById($id);
-        if (!$existing) {
+        if (!$existing || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
             return ApiResponse::error('Mail host not found', 'NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $body = json_decode($request->getContent(), true);
@@ -96,6 +106,9 @@ class MailHostsController
         $error = $this->validate($body, false);
         if ($error !== null) {
             return $error;
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', array_key_exists('web_node_id', $body) ? $body['web_node_id'] : ($existing['web_node_id'] ?? null))) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         if (!MailHost::update($id, $body)) {
@@ -119,7 +132,7 @@ class MailHostsController
     public function ensureNode(Request $request, int $webNodeId): Response
     {
         $webNode = WebNode::getWebNodeById($webNodeId);
-        if (!$webNode) {
+        if (!$webNode || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
         }
 
@@ -144,8 +157,11 @@ class MailHostsController
     public function delete(Request $request, int $id): Response
     {
         $existing = MailHost::getById($id);
-        if (!$existing) {
+        if (!$existing || !NodeVisibilityService::canViewScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
             return ApiResponse::error('Mail host not found', 'NOT_FOUND', 404);
+        }
+        if (!NodeVisibilityService::canManageScoped($request->attributes->get('user'), 'web', $existing['web_node_id'] ?? null)) {
+            return ApiResponse::error('You cannot manage hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         if (!MailHost::delete($id)) {

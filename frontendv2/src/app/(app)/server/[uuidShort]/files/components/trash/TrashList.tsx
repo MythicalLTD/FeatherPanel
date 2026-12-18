@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { EmptyState } from '@/components/featherui/EmptyState';
 import type { MouseEvent } from 'react';
 import { useMemo } from 'react';
 import { TrashEntry } from '@/lib/files-api';
@@ -23,7 +24,7 @@ import { formatDateTimeInTz, formatRelativeTime, parseApiDate } from '@/lib/date
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { FileText, Folder, Loader2, Trash2 } from 'lucide-react';
+import { FileText, Folder, Info, Loader2, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 
 interface TrashListProps {
@@ -32,6 +33,8 @@ interface TrashListProps {
     selectedIds: string[];
     onToggle: (id: string) => void;
     onToggleAll: () => void;
+    /** wings_rs: open the entry details (partial restore, restorations). */
+    onOpenDetails?: (entry: TrashEntry) => void;
 }
 
 function formatPath(entry: TrashEntry): string {
@@ -43,11 +46,14 @@ function TrashRow({
     entry,
     selected,
     onToggle,
+    onOpenDetails,
 }: {
     entry: TrashEntry;
     selected: boolean;
     onToggle: (id: string) => void;
+    onOpenDetails?: (entry: TrashEntry) => void;
 }) {
+    const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const { modifiedRelative, modifiedTitle } = useMemo(() => {
         if (!parseApiDate(entry.deleted_at)) {
@@ -76,19 +82,15 @@ function TrashRow({
             )}
         >
             <div className='pointer-events-auto shrink-0' onClick={(e: MouseEvent) => e.stopPropagation()}>
-                <Checkbox
-                    checked={selected}
-                    onCheckedChange={() => onToggle(entry.id)}
-                    className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary'
-                />
+                <Checkbox checked={selected} onCheckedChange={() => onToggle(entry.id)} />
             </div>
 
             <div
                 className={cn(
-                    'border-border/40 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all group-hover:scale-110',
+                    'border-border/40 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                     entry.is_directory
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                        : 'bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400',
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                        : 'bg-muted text-muted-foreground',
                 )}
             >
                 {entry.is_directory ? (
@@ -100,7 +102,7 @@ function TrashRow({
 
             <div className='pointer-events-auto min-w-0 flex-1 overflow-hidden'>
                 <span className='text-primary block truncate text-sm font-semibold'>{entry.original_name}</span>
-                <span className='text-muted-foreground block truncate font-mono text-[10px] font-medium tracking-wide'>
+                <span className='text-muted-foreground block truncate font-mono text-xs font-medium tracking-wide'>
                     {formatPath(entry)}
                 </span>
             </div>
@@ -120,53 +122,52 @@ function TrashRow({
                 {modifiedRelative}
             </div>
 
-            <div className='w-9 shrink-0' aria-hidden />
+            {onOpenDetails ? (
+                <button
+                    type='button'
+                    className='text-muted-foreground hover:text-foreground hover:bg-muted flex h-8 w-9 shrink-0 items-center justify-center rounded-lg'
+                    title={t('files.trash.entry.open')}
+                    aria-label={t('files.trash.entry.open')}
+                    data-testid='trash-entry-open'
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDetails(entry);
+                    }}
+                >
+                    <Info className='h-4 w-4' />
+                </button>
+            ) : (
+                <div className='w-9 shrink-0' aria-hidden />
+            )}
         </div>
     );
 }
 
-export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll }: TrashListProps) {
+export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll, onOpenDetails }: TrashListProps) {
     const { t } = useTranslation();
 
     if (loading && entries.length === 0) {
         return (
-            <div className='fp-surface flex h-64 items-center justify-center rounded-xl border'>
+            <div className='fp-surface flex h-64 items-center justify-center rounded-lg border'>
                 <Loader2 className='text-primary h-8 w-8 animate-spin' />
             </div>
         );
     }
 
     if (entries.length === 0) {
-        return (
-            <div className='fp-surface text-muted-foreground flex h-[400px] flex-col items-center justify-center gap-6 rounded-xl border border-dashed'>
-                <div className='fp-icon-tile flex h-24 w-24 items-center justify-center rounded-2xl'>
-                    <Trash2 className='h-10 w-10 opacity-40' />
-                </div>
-
-                <div className='space-y-2 text-center'>
-                    <h3 className='text-foreground text-xl font-bold'>{t('files.trash.empty_title')}</h3>
-                    <p className='text-muted-foreground mx-auto max-w-[280px] text-sm leading-relaxed'>
-                        {t('files.trash.empty')}
-                    </p>
-                </div>
-            </div>
-        );
+        return <EmptyState icon={Trash2} title={t('files.trash.empty_title')} description={t('files.trash.empty')} />;
     }
 
     const allSelected = entries.length > 0 && selectedIds.length === entries.length;
 
     return (
-        <div className='fp-surface overflow-hidden rounded-xl border'>
+        <div className='fp-surface overflow-hidden rounded-lg border'>
             <div
-                className='text-muted-foreground border-border/60 flex items-center gap-3 border-b px-4 py-4 text-[10px] font-bold tracking-[0.2em] uppercase'
+                className='text-muted-foreground border-border/60 flex items-center gap-3 border-b px-4 py-4 text-xs font-semibold'
                 style={{ color: 'hsl(var(--foreground))', opacity: 0.6 }}
             >
                 <div className='flex shrink-0 items-center'>
-                    <Checkbox
-                        checked={allSelected}
-                        onCheckedChange={onToggleAll}
-                        className='border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-colors'
-                    />
+                    <Checkbox checked={allSelected} onCheckedChange={onToggleAll} />
                 </div>
                 <div className='w-9 shrink-0' aria-hidden />
                 <div className='min-w-0 flex-1 truncate'>{t('files.trash.list.header_name')}</div>
@@ -179,13 +180,14 @@ export function TrashList({ entries, loading, selectedIds, onToggle, onToggleAll
                 <div className='w-9 shrink-0' aria-hidden />
             </div>
 
-            <div className='divide-y divide-gray-200 dark:divide-white/5'>
+            <div className='divide-y divide-zinc-200 dark:divide-white/5'>
                 {entries.map((entry) => (
                     <TrashRow
                         key={entry.id}
                         entry={entry}
                         selected={selectedIds.includes(entry.id)}
                         onToggle={onToggle}
+                        onOpenDetails={onOpenDetails}
                     />
                 ))}
             </div>

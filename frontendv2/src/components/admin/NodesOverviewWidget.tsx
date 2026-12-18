@@ -17,15 +17,35 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { AdminWidgetLoading } from './AdminWidgetLoading';
 
-import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import axios from 'axios';
-import { Lock, HardDrive } from 'lucide-react';
+
+import { HardDrive } from 'lucide-react';
 import { PageCard } from '@/components/featherui/PageCard';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
 import type { HealthNode } from '@/hooks/useSystemHealth';
 import { Sensitive } from '@/components/common/Sensitive';
+
+function LoadMeter({ label, percent }: { label: string; percent: number | null }) {
+    const pct = percent ?? 0;
+    const tone = pct > 90 ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-emerald-500';
+    return (
+        <div className='w-24 sm:w-28'>
+            <div className='text-muted-foreground flex items-baseline justify-between gap-2 text-[11px]'>
+                <span>{label}</span>
+                <span className='text-foreground font-semibold tabular-nums'>
+                    {percent === null ? '…' : `${percent}%`}
+                </span>
+            </div>
+            <div className='bg-muted/60 mt-1 h-1.5 overflow-hidden rounded-full'>
+                <div
+                    className={cn('h-full rounded-full transition-[width] duration-500', tone)}
+                    style={{ width: `${Math.min(100, pct)}%` }}
+                />
+            </div>
+        </div>
+    );
+}
 
 interface NodesOverviewWidgetProps {
     nodes: HealthNode[];
@@ -81,7 +101,7 @@ export function NodesOverviewWidget({ nodes, loading, unavailable }: NodesOvervi
                             <Link
                                 key={node.id}
                                 href={`/admin/nodes/${node.id}/edit`}
-                                className='hover:bg-accent flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-md py-4 transition-colors'
+                                className='hover:bg-muted/30 -mx-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-md px-2 py-3.5 transition-colors'
                             >
                                 <div className='min-w-0 flex-1 basis-36 space-y-1'>
                                     <p className='text-sm font-medium wrap-break-word'>{node.name}</p>
@@ -98,34 +118,38 @@ export function NodesOverviewWidget({ nodes, loading, unavailable }: NodesOvervi
                                 </div>
                                 <div className='flex flex-wrap items-center gap-4 text-xs'>
                                     {utilization && (
-                                        <dl className='text-muted-foreground flex gap-4 tabular-nums'>
-                                            <div className='space-y-1'>
-                                                <dt>CPU</dt>
-                                                <dd className='text-foreground'>{cpu === null ? '…' : `${cpu}%`}</dd>
-                                            </div>
-                                            <div className='space-y-1'>
-                                                <dt>RAM</dt>
-                                                <dd className='text-foreground'>
-                                                    {memoryPct === null ? '…' : `${memoryPct}%`}
-                                                </dd>
-                                            </div>
-                                        </dl>
+                                        <div className='flex gap-4'>
+                                            <LoadMeter label='CPU' percent={cpu} />
+                                            <LoadMeter label='RAM' percent={memoryPct} />
+                                        </div>
                                     )}
-                                    <span
-                                        className={cn(
-                                            'rounded-md px-2 py-1 font-medium',
-                                            !knownStatus
-                                                ? 'bg-muted text-muted-foreground'
-                                                : healthy
-                                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                                                  : 'bg-red-500/10 text-red-700 dark:text-red-400',
-                                        )}
-                                    >
-                                        {healthy
-                                            ? t('admin.nodes_overview.healthy')
-                                            : knownStatus
-                                              ? t('admin.nodes_overview.unhealthy')
-                                              : t('common.unknown')}
+                                    <span className='inline-flex min-w-[5.5rem] items-center gap-1.5 font-medium'>
+                                        <span
+                                            className={cn(
+                                                'h-2 w-2 rounded-full',
+                                                !knownStatus
+                                                    ? 'bg-muted-foreground/50'
+                                                    : healthy
+                                                      ? 'bg-emerald-500'
+                                                      : 'bg-red-500',
+                                            )}
+                                            aria-hidden
+                                        />
+                                        <span
+                                            className={cn(
+                                                !knownStatus
+                                                    ? 'text-muted-foreground'
+                                                    : healthy
+                                                      ? 'text-foreground'
+                                                      : 'text-red-700 dark:text-red-400',
+                                            )}
+                                        >
+                                            {healthy
+                                                ? t('admin.nodes_overview.healthy')
+                                                : knownStatus
+                                                  ? t('admin.nodes_overview.unhealthy')
+                                                  : t('common.unknown')}
+                                        </span>
                                     </span>
                                 </div>
                             </Link>
@@ -135,37 +159,4 @@ export function NodesOverviewWidget({ nodes, loading, unavailable }: NodesOvervi
             )}
         </PageCard>
     );
-}
-
-export function NodesOverviewWidgetStandalone() {
-    const { t } = useTranslation();
-    const [nodes, setNodes] = useState<HealthNode[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [forbidden, setForbidden] = useState(false);
-    const [unavailable, setUnavailable] = useState(false);
-    const fetchNodes = useCallback(async () => {
-        try {
-            const res = await axios.get('/api/admin/nodes/status/global');
-            if (res.data.success) setNodes(res.data.data.nodes || []);
-            else setUnavailable(true);
-        } catch (err) {
-            if (axios.isAxiosError(err) && err.response?.status === 403) setForbidden(true);
-            else setUnavailable(true);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-    useEffect(() => {
-        fetchNodes();
-    }, [fetchNodes]);
-    if (forbidden)
-        return (
-            <PageCard title={t('admin.nodes_overview.title')}>
-                <div className='text-muted-foreground flex items-center gap-3 py-8 text-sm'>
-                    <Lock className='h-4 w-4' aria-hidden />
-                    {t('admin.recent_servers.no_permission')}
-                </div>
-            </PageCard>
-        );
-    return <NodesOverviewWidget nodes={nodes} loading={loading} unavailable={unavailable} />;
 }

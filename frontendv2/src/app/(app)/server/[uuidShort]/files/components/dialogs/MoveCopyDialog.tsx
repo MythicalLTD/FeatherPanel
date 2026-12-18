@@ -140,8 +140,8 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            {action === 'move' ? <Move className='h-5 w-5' /> : <Copy className='h-5 w-5' />}
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
+                            {action === 'move' ? <Move className='h-4 w-4' /> : <Copy className='h-5 w-5' />}
                         </div>
                         <div>
                             <DialogTitle className='capitalize'>
@@ -161,7 +161,7 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                 <div className='flex flex-col gap-4 py-4'>
                     {action === 'move' ? (
                         <div className='space-y-3'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-sm font-medium'>
                                 {t('files.dialogs.move_copy.destination_label')}
                             </label>
                             <div className='flex flex-wrap gap-2'>
@@ -169,7 +169,7 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                                     <Button
                                         key={path}
                                         type='button'
-                                        variant={destination === path ? 'default' : 'ghost'}
+                                        variant={destination === path ? 'selected' : 'ghost'}
                                         onClick={() => setDestination(path)}
                                         className='animate-in fade-in zoom-in-95 duration-200'
                                     >
@@ -194,7 +194,7 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                                 {t('files.dialogs.move_copy.destination_selected', { path: destination })}
                             </p>
                             <div className='bg-muted/30 animate-in fade-in slide-in-from-top-1 border-border/60 rounded-lg border p-2 duration-200'>
-                                <p className='text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-2 text-xs font-semibold'>
                                     {t('files.dialogs.move_copy.path_quick_pick')}
                                 </p>
                                 <div className='flex flex-wrap gap-2'>
@@ -220,16 +220,13 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                                         placeholder='/'
                                         value={destination}
                                         onChange={(e) => setDestination(e.target.value)}
-                                        className='border-border/60 bg-muted/40'
                                     />
                                 </div>
                             )}
                         </div>
                     ) : (
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                                {t('files.dialogs.move_copy.new_name_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.dialogs.move_copy.new_name_label')}</label>
                             {files.length === 1 ? (
                                 <Input
                                     placeholder={t('files.dialogs.move_copy.new_name_placeholder', {
@@ -237,10 +234,9 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                                     })}
                                     value={newName}
                                     onChange={(e) => setNewName(e.target.value)}
-                                    className='border-border/60 bg-muted/40'
                                 />
                             ) : (
-                                <p className='text-muted-foreground border-border/60 bg-muted/40 rounded-md border px-3 py-2 text-sm'>
+                                <p className='fp-surface-inset text-muted-foreground rounded-md border px-3 py-2 text-sm'>
                                     {t('files.dialogs.move_copy.new_name_multi_hint')}
                                 </p>
                             )}
@@ -256,7 +252,7 @@ export function MoveCopyDialog({ open, onOpenChange, uuid, root, files, action, 
                         variant='default'
                         onClick={handleAction}
                         disabled={loading || (action === 'move' && !destination)}
-                        className='h-10 px-6 capitalize'
+                        className='px-6 capitalize'
                     >
                         {action === 'move' ? t('files.dialogs.move_copy.move') : t('files.dialogs.move_copy.copy')}
                     </Button>

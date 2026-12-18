@@ -14,27 +14,40 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { cn } from '@/lib/utils';
+import { COLOUR_TONE_DOT, stripColourClasses, toneFromClasses } from '@/lib/status-tone';
 
 interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
     variant?: 'default' | 'secondary' | 'destructive' | 'outline';
 }
 
-export function Badge({ className, variant = 'default', ...props }: BadgeProps) {
+/**
+ * A small label. Status colour shows as a dot in front of the text, never as a tinted pill, so a
+ * page of badges stays calm and every status reads the same way across the panel.
+ */
+export function Badge({ className, variant = 'default', children, ...props }: BadgeProps) {
+    const tone = variant === 'destructive' ? 'critical' : toneFromClasses(className);
+    const rest = stripColourClasses(className);
+
     const variants = {
-        default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground border border-input hover:bg-accent hover:text-accent-foreground',
+        default: 'border-border text-foreground/85',
+        secondary: 'border-transparent bg-secondary text-secondary-foreground',
+        destructive: 'border-border text-foreground/85',
+        outline: 'text-muted-foreground border-border',
     };
 
     return (
         <div
             className={cn(
-                'focus:ring-ring inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none',
+                'focus:ring-ring inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] leading-none font-medium transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none',
                 variants[variant],
-                className,
+                rest,
             )}
             {...props}
-        />
+        >
+            {tone ? (
+                <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', COLOUR_TONE_DOT[tone])} />
+            ) : null}
+            {children}
+        </div>
     );
 }

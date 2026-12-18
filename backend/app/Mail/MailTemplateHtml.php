@@ -291,7 +291,7 @@ final class MailTemplateHtml
      */
     private static function headerBlock(array $block): string
     {
-        $align = self::align($block['align'] ?? 'center');
+        $align = self::align($block['align'] ?? null, 'center');
         $showLogo = !isset($block['show_logo']) || $block['show_logo'] !== false;
         $logo = $showLogo ? '{app_logo_html}' : '';
 
@@ -308,7 +308,7 @@ final class MailTemplateHtml
     private static function headingBlock(array $block): string
     {
         $text = self::inlineText((string) ($block['text'] ?? ''));
-        $align = self::align($block['align'] ?? 'left');
+        $align = self::align($block['align'] ?? null, 'left');
 
         return self::row(
             '<h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:' . self::TEXT . ';text-align:' . $align . ';">'
@@ -324,7 +324,7 @@ final class MailTemplateHtml
     private static function textBlock(array $block): string
     {
         $text = self::multiline((string) ($block['text'] ?? ''));
-        $align = self::align($block['align'] ?? 'left');
+        $align = self::align($block['align'] ?? null, 'left');
 
         return self::row(
             '<p style="margin:0;font-size:15px;line-height:1.7;color:' . self::TEXT_SECONDARY . ';text-align:' . $align . ';">'
@@ -533,11 +533,9 @@ final class MailTemplateHtml
         return '<tr><td style="' . $tdStyle . '">' . $inner . '</td></tr>';
     }
 
-    private static function align(mixed $value): string
+    private static function align(mixed $value, string $default = 'left'): string
     {
-        $align = is_string($value) ? $value : 'left';
-
-        return in_array($align, ['left', 'center', 'right'], true) ? $align : 'left';
+        return is_string($value) && in_array($value, ['left', 'center', 'right'], true) ? $value : $default;
     }
 
     private static function inlineText(string $text): string

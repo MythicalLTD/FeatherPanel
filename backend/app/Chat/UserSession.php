@@ -159,6 +159,23 @@ class UserSession
         }
     }
 
+    /**
+     * Number of sessions listActive() would return for the same user and account token.
+     */
+    public static function countActive(int $userId, string $accountToken): int
+    {
+        try {
+            $stmt = Database::getPdoConnection()->prepare(
+                'SELECT COUNT(*) FROM ' . self::$table . ' WHERE user_id = :user_id AND account_token_hash = :account AND revoked_at IS NULL AND created_at > (NOW() - INTERVAL ' . self::LIFETIME_SECONDS . ' SECOND)'
+            );
+            $stmt->execute(['user_id' => $userId, 'account' => self::hash($accountToken)]);
+
+            return (int) $stmt->fetchColumn();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
     public static function revoke(int $id, int $userId): bool
     {
         $stmt = Database::getPdoConnection()->prepare(

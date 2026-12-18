@@ -309,11 +309,13 @@ export function BukkitConfigurationEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>{t('files.editors.bukkitConfig.title')}</CardTitle>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                            {t('files.editors.bukkitConfig.title')}
+                        </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
                             {t('files.editors.bukkitConfig.description')}
                         </CardDescription>
@@ -335,26 +337,26 @@ export function BukkitConfigurationEditor({
             <div className='flex-1 space-y-10 overflow-y-auto p-8'>
                 <section className='space-y-6'>
                     <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                        <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
                             <Settings2 className='text-primary h-5 w-5' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h3 className='text-base font-semibold tracking-tight'>
                                 {t('files.editors.bukkitConfig.sections.settings')}
                             </h3>
-                            <p className='text-muted-foreground text-xs font-medium opacity-50'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.sectionsDescriptions.settings')}
                             </p>
                         </div>
                     </div>
                     <div className='grid grid-cols-1 gap-6 xl:grid-cols-2'>
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bukkitConfig.fields.allowEnd.label')}
                                     </label>
-                                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('files.editors.bukkitConfig.fields.allowEnd.description')}
                                     </p>
                                 </div>
@@ -366,13 +368,13 @@ export function BukkitConfigurationEditor({
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bukkitConfig.fields.warnOnOverload.label')}
                                     </label>
-                                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('files.editors.bukkitConfig.fields.warnOnOverload.description')}
                                     </p>
                                 </div>
@@ -384,9 +386,9 @@ export function BukkitConfigurationEditor({
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='space-y-2'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.permissionsFile.label')}
                                 </label>
                                 <Input
@@ -396,15 +398,15 @@ export function BukkitConfigurationEditor({
                                     readOnly={readonly}
                                     placeholder={t('files.editors.bukkitConfig.fields.permissionsFile.placeholder')}
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.permissionsFile.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='space-y-2'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.updateFolder.label')}
                                 </label>
                                 <Input
@@ -414,19 +416,19 @@ export function BukkitConfigurationEditor({
                                     readOnly={readonly}
                                     placeholder={t('files.editors.bukkitConfig.fields.updateFolder.placeholder')}
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.updateFolder.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bukkitConfig.fields.pluginProfiling.label')}
                                     </label>
-                                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('files.editors.bukkitConfig.fields.pluginProfiling.description')}
                                     </p>
                                 </div>
@@ -438,9 +440,9 @@ export function BukkitConfigurationEditor({
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='space-y-2'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.connectionThrottle.label')}
                                 </label>
                                 <Input
@@ -452,19 +454,19 @@ export function BukkitConfigurationEditor({
                                     readOnly={readonly}
                                     min={-1}
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.connectionThrottle.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bukkitConfig.fields.queryPlugins.label')}
                                     </label>
-                                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('files.editors.bukkitConfig.fields.queryPlugins.description')}
                                     </p>
                                 </div>
@@ -476,9 +478,9 @@ export function BukkitConfigurationEditor({
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='space-y-2'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.deprecatedVerbose.label')}
                                 </label>
                                 <Select
@@ -498,15 +500,15 @@ export function BukkitConfigurationEditor({
                                         {t('files.editors.bukkitConfig.options.deprecatedVerbose.false')}
                                     </option>
                                 </Select>
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.deprecatedVerbose.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all xl:col-span-2'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all xl:col-span-2'>
                             <div className='space-y-2'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.shutdownMessage.label')}
                                 </label>
                                 <Textarea
@@ -515,15 +517,15 @@ export function BukkitConfigurationEditor({
                                     readOnly={readonly}
                                     rows={2}
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.shutdownMessage.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
                             <div className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bukkitConfig.fields.minimumApi.label')}
                                 </label>
                                 <Input
@@ -533,19 +535,19 @@ export function BukkitConfigurationEditor({
                                     readOnly={readonly}
                                     placeholder={t('files.editors.bukkitConfig.fields.minimumApi.placeholder')}
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.bukkitConfig.fields.minimumApi.description')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bukkitConfig.fields.useMapColorCache.label')}
                                     </label>
-                                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('files.editors.bukkitConfig.fields.useMapColorCache.description')}
                                     </p>
                                 </div>
@@ -561,11 +563,11 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
-                            <Activity className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Activity className='h-4 w-4' />
                         </div>
                         <div>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('files.editors.bukkitConfig.sections.spawnLimits')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -574,8 +576,8 @@ export function BukkitConfigurationEditor({
                         </div>
                     </div>
                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3'>
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.monsters.label')}
                             </label>
                             <Input
@@ -587,13 +589,13 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.monsters.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.animals.label')}
                             </label>
                             <Input
@@ -605,13 +607,13 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.animals.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.waterAnimals.label')}
                             </label>
                             <Input
@@ -626,13 +628,13 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.waterAnimals.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.waterAmbient.label')}
                             </label>
                             <Input
@@ -647,13 +649,13 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.waterAmbient.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.waterUndergroundCreature.label')}
                             </label>
                             <Input
@@ -668,15 +670,15 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t(
                                     'files.editors.bukkitConfig.fields.spawnLimits.waterUndergroundCreature.description',
                                 )}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.axolotls.label')}
                             </label>
                             <Input
@@ -688,13 +690,13 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.axolotls.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.ambient.label')}
                             </label>
                             <Input
@@ -706,7 +708,7 @@ export function BukkitConfigurationEditor({
                                 min={0}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.spawnLimits.ambient.description')}
                             </p>
                         </div>
@@ -715,11 +717,11 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
-                            <Gauge className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Gauge className='h-4 w-4' />
                         </div>
                         <div>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('files.editors.bukkitConfig.sections.ticksPer')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -728,8 +730,8 @@ export function BukkitConfigurationEditor({
                         </div>
                     </div>
                     <div className='grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3'>
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.animalSpawns.label')}
                             </label>
                             <Input
@@ -741,13 +743,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.animalSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.monsterSpawns.label')}
                             </label>
                             <Input
@@ -759,13 +761,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.monsterSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.waterSpawns.label')}
                             </label>
                             <Input
@@ -777,13 +779,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.waterSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.waterAmbientSpawns.label')}
                             </label>
                             <Input
@@ -798,13 +800,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.waterAmbientSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.waterUndergroundCreatureSpawns.label')}
                             </label>
                             <Input
@@ -819,15 +821,15 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t(
                                     'files.editors.bukkitConfig.fields.ticksPer.waterUndergroundCreatureSpawns.description',
                                 )}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.axolotlSpawns.label')}
                             </label>
                             <Input
@@ -839,13 +841,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.axolotlSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.ambientSpawns.label')}
                             </label>
                             <Input
@@ -857,13 +859,13 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.ambientSpawns.description')}
                             </p>
                         </div>
 
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.autosave.label')}
                             </label>
                             <Input
@@ -875,7 +877,7 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.ticksPer.autosave.description')}
                             </p>
                         </div>
@@ -884,11 +886,11 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
-                            <Layers className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <Layers className='h-4 w-4' />
                         </div>
                         <div>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('files.editors.bukkitConfig.sections.chunkGc')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -897,8 +899,8 @@ export function BukkitConfigurationEditor({
                         </div>
                     </div>
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-2 rounded-xl border p-5 transition-all'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset hover:border-border/40 space-y-2 rounded-lg border p-5 transition-all'>
+                            <label className='text-sm font-medium'>
                                 {t('files.editors.bukkitConfig.fields.chunkGc.periodInTicks.label')}
                             </label>
                             <Input
@@ -910,7 +912,7 @@ export function BukkitConfigurationEditor({
                                 min={1}
                                 readOnly={readonly}
                             />
-                            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.bukkitConfig.fields.chunkGc.periodInTicks.description')}
                             </p>
                         </div>
@@ -919,11 +921,11 @@ export function BukkitConfigurationEditor({
 
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
-                            <FileText className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <FileText className='h-4 w-4' />
                         </div>
                         <div>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('files.editors.bukkitConfig.sections.aliases')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -931,8 +933,8 @@ export function BukkitConfigurationEditor({
                             </p>
                         </div>
                     </div>
-                    <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-2 rounded-xl border p-5 transition-all'>
-                        <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                    <div className='fp-surface-inset hover:border-border/40 space-y-2 rounded-lg border p-5 transition-all'>
+                        <label className='text-sm font-medium'>
                             {t('files.editors.bukkitConfig.fields.aliases.label')}
                         </label>
                         <Input
@@ -942,7 +944,7 @@ export function BukkitConfigurationEditor({
                             readOnly={readonly}
                             placeholder={t('files.editors.bukkitConfig.fields.aliases.placeholder')}
                         />
-                        <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editors.bukkitConfig.fields.aliases.description')}
                         </p>
                     </div>

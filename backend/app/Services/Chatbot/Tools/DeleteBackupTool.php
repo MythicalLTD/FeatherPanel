@@ -163,8 +163,9 @@ class DeleteBackupTool implements ToolInterface
             }
             $response = $wings->getServer()->deleteBackup($server['uuid'], $backup['uuid'], $this->pbsSnapshotForBackup($backup));
 
-            if (!$response->isSuccessful()) {
+            if (!$response->isSuccessful() && $response->getStatusCode() !== 404) {
                 $error = $response->getError();
+                \App\Services\Backup\BackupDeletionFailures::record((int) $backup['id'], 'Wings returned ' . $response->getStatusCode() . ': ' . $error);
 
                 return [
                     'success' => false,
@@ -174,6 +175,7 @@ class DeleteBackupTool implements ToolInterface
             }
         } catch (\Exception $e) {
             $this->app->getLogger()->error('DeleteBackupTool error: ' . $e->getMessage());
+            \App\Services\Backup\BackupDeletionFailures::record((int) $backup['id'], $e->getMessage());
 
             return [
                 'success' => false,

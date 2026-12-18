@@ -15,21 +15,27 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { WebSpaceResourceGraphs } from '@/components/webspace/WebSpaceResourceGraphs';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
-import { Activity, AlertTriangle, BarChart3, Globe, Loader2, RefreshCw, TrendingUp } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, Globe, RefreshCw, TrendingUp } from 'lucide-react';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Button } from '@/components/featherui/Button';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Progress } from '@/components/ui/progress';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { parseWebSpaceUtilization, type WebSpaceUtilization } from '@/components/webspace/WebSpaceInfoCards';
 import { cn, formatFileSize } from '@/lib/utils';
+
+// Loaded on demand so recharts isn't pulled in when this page is only prefetched.
+const WebSpaceResourceGraphs = lazy(() =>
+    import('@/components/webspace/WebSpaceResourceGraphs').then((m) => ({ default: m.WebSpaceResourceGraphs })),
+);
 
 interface AnalyticsSummary {
     total: number;
@@ -115,8 +121,8 @@ function StatCard({
     className?: string;
 }) {
     return (
-        <div className={cn('fp-surface rounded-xl border p-5', className)}>
-            <p className='text-3xl font-semibold tracking-tight'>{value}</p>
+        <div className={cn('fp-surface rounded-lg border p-5', className)}>
+            <p className='text-2xl font-semibold tracking-tight tabular-nums'>{value}</p>
             <p className='text-muted-foreground mt-1 text-sm'>{label}</p>
             {hint ? <p className='text-muted-foreground/80 mt-2 text-xs'>{hint}</p> : null}
         </div>
@@ -152,7 +158,7 @@ function DayBars({
                                 title={`${row.date}: ${value.toLocaleString()}`}
                             />
                         </div>
-                        <span className='text-muted-foreground hidden truncate font-mono text-[10px] sm:block'>
+                        <span className='text-muted-foreground hidden truncate font-mono text-xs sm:block'>
                             {label}
                         </span>
                     </div>
@@ -319,36 +325,37 @@ export default function WebSpaceAnalyticsPage() {
                     }
                 />
 
-                <WebSpaceResourceGraphs
-                    uuidShort={uuidShort}
-                    memoryLimitBytes={util?.memory_limit_bytes ?? 0}
-                    diskLimitBytes={util?.disk_limit_bytes ?? 0}
-                />
+                <Suspense fallback={null}>
+                    <WebSpaceResourceGraphs
+                        uuidShort={uuidShort}
+                        memoryLimitBytes={util?.memory_limit_bytes ?? 0}
+                        diskLimitBytes={util?.disk_limit_bytes ?? 0}
+                    />
+                </Suspense>
 
                 {loading ? (
-                    <div className='flex flex-col items-center justify-center py-24'>
-                        <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                        <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-                    </div>
+                    <PageLoading />
                 ) : (
                     <>
-                        {trafficError ? (
-                            <div className='flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100'>
+                        {trafficError && hasTraffic ? (
+                            <div className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3 text-sm [&_svg]:text-amber-500'>
                                 <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                                 <div>
                                     <p className='font-medium'>{t('webSpaces.analytics.trafficUnavailable')}</p>
-                                    <p className='opacity-80'>{trafficError}</p>
+                                    <p className='text-muted-foreground'>{trafficError}</p>
                                 </div>
                             </div>
                         ) : null}
 
                         <section className='space-y-4'>
                             <div className='flex items-center gap-2'>
-                                <Globe className='text-primary h-5 w-5' />
+                                <Globe className='text-muted-foreground h-5 w-5' />
                                 <h2 className='text-lg font-semibold'>{t('webSpaces.analytics.trafficSection')}</h2>
                             </div>
 
-                            {!hasTraffic ? (
+                            {trafficError && !hasTraffic ? (
+                                <ErrorState message={trafficError} onRetry={() => void load(true)} />
+                            ) : !hasTraffic ? (
                                 <EmptyState
                                     icon={BarChart3}
                                     title={t('webSpaces.analytics.noTrafficTitle')}
@@ -386,7 +393,7 @@ export default function WebSpaceAnalyticsPage() {
                                     </div>
 
                                     {bandwidthPct != null ? (
-                                        <div className='fp-surface rounded-xl border p-5'>
+                                        <div className='fp-surface rounded-lg border p-5'>
                                             <div className='mb-2 flex items-center justify-between text-sm'>
                                                 <span className='font-medium'>
                                                     {t('webSpaces.analytics.bandwidthQuota')}
@@ -405,7 +412,7 @@ export default function WebSpaceAnalyticsPage() {
                                         </div>
                                     ) : null}
 
-                                    <div className='fp-surface rounded-xl border p-5'>
+                                    <div className='fp-surface rounded-lg border p-5'>
                                         <h3 className='mb-4 text-sm font-medium'>
                                             {t('webSpaces.analytics.httpByDay')}
                                         </h3>
@@ -413,7 +420,7 @@ export default function WebSpaceAnalyticsPage() {
                                     </div>
 
                                     <div className='grid gap-4 lg:grid-cols-2'>
-                                        <div className='fp-surface rounded-xl border p-5'>
+                                        <div className='fp-surface rounded-lg border p-5'>
                                             <h3 className='mb-4 text-sm font-medium'>
                                                 {t('webSpaces.analytics.statusGroups')}
                                             </h3>
@@ -442,7 +449,7 @@ export default function WebSpaceAnalyticsPage() {
                                             </ul>
                                         </div>
 
-                                        <div className='fp-surface rounded-xl border p-5'>
+                                        <div className='fp-surface rounded-lg border p-5'>
                                             <h3 className='mb-4 text-sm font-medium'>
                                                 {t('webSpaces.analytics.statusCodes')}
                                             </h3>
@@ -474,7 +481,7 @@ export default function WebSpaceAnalyticsPage() {
                                     </div>
 
                                     {domainRows.length > 1 ? (
-                                        <div className='fp-surface rounded-xl border p-5'>
+                                        <div className='fp-surface rounded-lg border p-5'>
                                             <h3 className='mb-4 text-sm font-medium'>
                                                 {t('webSpaces.analytics.byDomain')}
                                             </h3>
@@ -514,12 +521,12 @@ export default function WebSpaceAnalyticsPage() {
 
                         <section className='space-y-4'>
                             <div className='flex items-center gap-2'>
-                                <Activity className='text-primary h-5 w-5' />
+                                <Activity className='text-muted-foreground h-5 w-5' />
                                 <h2 className='text-lg font-semibold'>{t('webSpaces.analytics.activitySection')}</h2>
                             </div>
 
                             {!hasActivity ? (
-                                <div className='border-border/50 bg-card/50 text-muted-foreground rounded-xl border p-8 text-center text-sm'>
+                                <div className='border-border/50 bg-card/50 text-muted-foreground rounded-lg border p-8 text-center text-sm'>
                                     {t('webSpaces.analytics.noData')}
                                 </div>
                             ) : (
@@ -530,7 +537,7 @@ export default function WebSpaceAnalyticsPage() {
                                         value={(summary?.total ?? 0).toLocaleString()}
                                         hint={t('webSpaces.analytics.periodHint', { days: String(dayCount) })}
                                     />
-                                    <div className='fp-surface rounded-xl border p-5 lg:col-span-2'>
+                                    <div className='fp-surface rounded-lg border p-5 lg:col-span-2'>
                                         <div className='mb-4 flex items-center gap-2'>
                                             <TrendingUp className='text-muted-foreground h-4 w-4' />
                                             <h3 className='text-sm font-medium'>{t('webSpaces.analytics.byDay')}</h3>
@@ -542,7 +549,7 @@ export default function WebSpaceAnalyticsPage() {
                                             barClassName='bg-violet-500/80 group-hover:bg-violet-500'
                                         />
                                     </div>
-                                    <div className='fp-surface rounded-xl border p-5 lg:col-span-3'>
+                                    <div className='fp-surface rounded-lg border p-5 lg:col-span-3'>
                                         <h3 className='mb-4 text-sm font-medium'>
                                             {t('webSpaces.analytics.topEvents')}
                                         </h3>

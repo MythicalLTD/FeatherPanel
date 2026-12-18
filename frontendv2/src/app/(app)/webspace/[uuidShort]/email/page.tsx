@@ -15,6 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -27,7 +29,6 @@ import {
     ExternalLink,
     Reply,
     Mail,
-    Loader2,
     RefreshCw,
     MoreVertical,
     Eye,
@@ -61,7 +62,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useWebSpace } from '@/contexts/WebSpaceContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
-import { cn } from '@/lib/utils';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 
 interface MailboxRow {
@@ -190,6 +191,8 @@ export default function WebSpaceEmailPage() {
         [webspace?.domains],
     );
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const load = useCallback(async () => {
         try {
             const [listRes, hostsRes, dnsRes, deliverabilityRes, webmailRes, fwdRes, listsRes] = await Promise.all([
@@ -209,8 +212,9 @@ export default function WebSpaceEmailPage() {
             setWebmailInstalled(!!webmailRes?.data?.data?.installed);
             setForwarders((fwdRes?.data?.data?.data || []) as ForwarderRow[]);
             setMailingLists((listsRes?.data?.data?.data || []) as MailingListRow[]);
+            setLoadError(null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'webSpaces.email.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -442,10 +446,21 @@ export default function WebSpaceEmailPage() {
     const pageForwarders = useClientPagination(forwarders);
     const pageMailingLists = useClientPagination(mailingLists);
     if (loading || permissionsLoading) {
+        return <PageLoading />;
+    }
+
+    // Without the mailbox list the page would show a misleading "no mailboxes" state.
+    if (loadError && rows.length === 0) {
         return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
+            <div className='space-y-8 pb-12'>
+                <PageHeader title={t('webSpaces.email.title')} description={t('webSpaces.email.description')} />
+                <ErrorState
+                    message={loadError}
+                    onRetry={() => {
+                        setLoading(true);
+                        void load();
+                    }}
+                />
             </div>
         );
     }
@@ -453,11 +468,8 @@ export default function WebSpaceEmailPage() {
     const showHeaderCreate = canCreate && rows.length > 0 && hosts.length > 0 && domains.length > 0 && !atLimit;
     const primaryMailbox = rows.find((r) => r.enabled !== 0 && r.enabled !== false) ?? rows[0];
 
-    const statusChipClass = (status: string) => {
-        if (status === 'pass') return 'bg-emerald-500/15 text-emerald-600';
-        if (status === 'warn') return 'bg-amber-500/15 text-amber-700 dark:text-amber-400';
-        return 'bg-destructive/15 text-destructive';
-    };
+    // DNS checks answer pass / warn / fail; map them onto the shared status tones.
+    const checkStatus = (status: string) => (status === 'pass' ? 'success' : status === 'warn' ? 'warning' : 'failed');
 
     return (
         <WebSpacePageWidgets pageId='webspace-email'>
@@ -467,23 +479,23 @@ export default function WebSpaceEmailPage() {
                     description={
                         <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                             <span>{t('webSpaces.email.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
+                            <span className='bg-primary/5 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold whitespace-nowrap'>
                                 {rows.length}
                                 {mailboxLimit > 0 ? ` / ${mailboxLimit}` : ''}
                             </span>
                         </div>
                     }
                     actions={
-                        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3'>
+                        <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3'>
                             {showHeaderCreate && (
                                 <Button size='default' onClick={() => setCreateOpen(true)}>
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.email.createMailbox')}
                                 </Button>
                             )}
                             {canCreate && forwarders.length > 0 && hosts.length > 0 && domains.length > 0 && (
                                 <Button variant='glass' size='default' onClick={() => setFwdOpen(true)}>
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.email.addForwarder')}
                                 </Button>
                             )}
@@ -493,7 +505,7 @@ export default function WebSpaceEmailPage() {
                                     size='default'
                                     onClick={() => void openWebmail(primaryMailbox.id)}
                                 >
-                                    <ExternalLink className='mr-2 h-5 w-5' />
+                                    <ExternalLink className='mr-2 h-4 w-4' />
                                     {t('webSpaces.email.openWebmail')}
                                 </Button>
                             )}
@@ -503,7 +515,7 @@ export default function WebSpaceEmailPage() {
                                 onClick={() => void load()}
                                 aria-label={t('common.refresh')}
                             >
-                                <RefreshCw className='h-5 w-5 sm:mr-2' />
+                                <RefreshCw className='h-4 w-4 sm:mr-2' />
                                 <span className='hidden sm:inline'>{t('common.refresh')}</span>
                             </Button>
                         </div>
@@ -529,12 +541,8 @@ export default function WebSpaceEmailPage() {
                         icon={Mail}
                         action={
                             canCreate && !atLimit && hosts.length > 0 && domains.length > 0 ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => setCreateOpen(true)}
-                                    className='h-14 px-10 text-lg'
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => setCreateOpen(true)}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.email.createMailbox')}
                                 </Button>
                             ) : undefined
@@ -556,25 +564,25 @@ export default function WebSpaceEmailPage() {
                                         key={row.id}
                                         icon={Mail}
                                         title={email}
-                                        badges={
-                                            <>
-                                                {!enabled && (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
-                                                        {t('webSpaces.email.disabled')}
-                                                    </span>
-                                                )}
-                                                {arOn && (
-                                                    <span className='rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-emerald-500 uppercase'>
-                                                        {t('webSpaces.email.autorespond')}
-                                                    </span>
-                                                )}
-                                                {!spamOn && (
-                                                    <span className='rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-amber-600 uppercase'>
-                                                        {t('webSpaces.email.spamFilterOff')}
-                                                    </span>
-                                                )}
-                                            </>
-                                        }
+                                        badges={[
+                                            ...(!enabled ? [{ label: t('webSpaces.email.disabled') }] : []),
+                                            ...(arOn
+                                                ? [
+                                                      {
+                                                          label: t('webSpaces.email.autorespond'),
+                                                          className: 'text-emerald-600',
+                                                      },
+                                                  ]
+                                                : []),
+                                            ...(!spamOn
+                                                ? [
+                                                      {
+                                                          label: t('webSpaces.email.spamFilterOff'),
+                                                          className: 'text-amber-600',
+                                                      },
+                                                  ]
+                                                : []),
+                                        ]}
                                         description={
                                             <>
                                                 <div className='text-muted-foreground flex items-center gap-2'>
@@ -596,20 +604,20 @@ export default function WebSpaceEmailPage() {
                                         actions={
                                             (canViewPassword || canReset || canDelete) && (
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
                                                         align='end'
-                                                        className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
+                                                        className='bg-card/90 border-border/40 w-56 rounded-lg p-2'
                                                     >
                                                         {canViewPassword && (
                                                             <DropdownMenuItem
                                                                 onClick={() => setViewingMailbox(row)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Eye className='text-primary h-4 w-4' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.email.view')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -617,10 +625,10 @@ export default function WebSpaceEmailPage() {
                                                         {webmailInstalled && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void openWebmail(row.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
-                                                                <ExternalLink className='h-4 w-4 text-blue-500' />
-                                                                <span className='font-bold'>
+                                                                <ExternalLink className='h-4 w-4 text-sky-500' />
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.email.webmail')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -628,10 +636,10 @@ export default function WebSpaceEmailPage() {
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void toggleSpamFilter(row)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Shield className='h-4 w-4 text-violet-500' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {spamOn
                                                                         ? t('webSpaces.email.disableSpamFilter')
                                                                         : t('webSpaces.email.enableSpamFilter')}
@@ -641,10 +649,10 @@ export default function WebSpaceEmailPage() {
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => openAutorespond(row)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Reply className='h-4 w-4 text-sky-500' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.email.autorespondTitle')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -652,10 +660,10 @@ export default function WebSpaceEmailPage() {
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void toggleEnabled(row)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <Power className='h-4 w-4 text-amber-500' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {enabled
                                                                         ? t('webSpaces.email.disable')
                                                                         : t('webSpaces.email.enable')}
@@ -665,10 +673,10 @@ export default function WebSpaceEmailPage() {
                                                         {canReset && (
                                                             <DropdownMenuItem
                                                                 onClick={() => void resetPassword(row.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                             >
                                                                 <KeyRound className='h-4 w-4 text-amber-500' />
-                                                                <span className='font-bold'>
+                                                                <span className='font-semibold'>
                                                                     {t('webSpaces.email.resetPassword')}
                                                                 </span>
                                                             </DropdownMenuItem>
@@ -678,10 +686,10 @@ export default function WebSpaceEmailPage() {
                                                                 <DropdownMenuSeparator className='bg-border/40 my-1' />
                                                                 <DropdownMenuItem
                                                                     onClick={() => void removeMailbox(row.id)}
-                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                                 >
                                                                     <Trash2 className='h-4 w-4' />
-                                                                    <span className='font-bold'>
+                                                                    <span className='font-semibold'>
                                                                         {t('common.delete')}
                                                                     </span>
                                                                 </DropdownMenuItem>
@@ -716,7 +724,7 @@ export default function WebSpaceEmailPage() {
                                 action={
                                     canCreate && hosts.length > 0 && domains.length > 0 ? (
                                         <Button size='default' onClick={() => setFwdOpen(true)}>
-                                            <Plus className='mr-2 h-5 w-5' />
+                                            <Plus className='mr-2 h-4 w-4' />
                                             {t('webSpaces.email.addForwarder')}
                                         </Button>
                                     ) : undefined
@@ -734,7 +742,7 @@ export default function WebSpaceEmailPage() {
                                                 title={`${source} → ${row.destination}`}
                                                 badges={
                                                     (row.is_catch_all || row.source_local === '*') && (
-                                                        <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
+                                                        <span className='bg-primary/10 text-primary border-primary/20 inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold'>
                                                             {t('webSpaces.email.catchAllBadge')}
                                                         </span>
                                                     )
@@ -750,6 +758,7 @@ export default function WebSpaceEmailPage() {
                                                 actions={
                                                     canDelete && (
                                                         <Button
+                                                            aria-label={t('common.delete')}
                                                             variant='ghost'
                                                             size='sm'
                                                             onClick={() => void removeForwarder(row.id)}
@@ -808,6 +817,7 @@ export default function WebSpaceEmailPage() {
                                             actions={
                                                 canDelete && (
                                                     <Button
+                                                        aria-label={t('common.delete')}
                                                         variant='ghost'
                                                         size='sm'
                                                         onClick={() => void removeMailingList(list)}
@@ -833,7 +843,7 @@ export default function WebSpaceEmailPage() {
                 )}
 
                 {dns?.client_settings && (
-                    <div className='fp-surface rounded-xl border p-4'>
+                    <div className='fp-surface rounded-lg border p-4'>
                         <h3 className='mb-2 text-sm font-medium'>{t('webSpaces.email.clientSettings')}</h3>
                         <p className='text-muted-foreground font-mono text-xs'>
                             {t('ui.webspace.email.iMAP')} {dns.client_settings.imap_host}:
@@ -850,17 +860,13 @@ export default function WebSpaceEmailPage() {
                         <p className='text-muted-foreground text-sm'>{t('webSpaces.email.deliverability.help')}</p>
                         <div className='grid grid-cols-1 gap-4'>
                             {deliverability.map((block) => (
-                                <div key={block.domain} className='fp-surface rounded-xl border p-4'>
+                                <div key={block.domain} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
-                                        <span
-                                            className={cn(
-                                                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase',
-                                                statusChipClass(block.overall),
-                                            )}
-                                        >
-                                            {block.overall}
-                                        </span>
+                                        <StatusBadge
+                                            status={checkStatus(block.overall)}
+                                            label={t(`webSpaces.email.checkStatus.${block.overall}`)}
+                                        />
                                     </div>
                                     <ul className='space-y-2'>
                                         {block.checks.map((check) => (
@@ -875,14 +881,10 @@ export default function WebSpaceEmailPage() {
                                                     ) : null}
                                                 </div>
                                                 <div className='flex items-center gap-2'>
-                                                    <span
-                                                        className={cn(
-                                                            'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
-                                                            statusChipClass(check.status),
-                                                        )}
-                                                    >
-                                                        {check.status}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status={checkStatus(check.status)}
+                                                        label={t(`webSpaces.email.checkStatus.${check.status}`)}
+                                                    />
                                                     {check.fixable && canCreate && canProvisionDns && (
                                                         <Button
                                                             size='sm'
@@ -915,14 +917,15 @@ export default function WebSpaceEmailPage() {
                         </div>
                         <div className='grid grid-cols-1 gap-4'>
                             {dns.domains.map((block) => (
-                                <div key={block.domain} className='fp-surface rounded-xl border p-4'>
+                                <div key={block.domain} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
                                         <p className='font-mono text-sm font-medium'>{block.domain}</p>
                                         <div className='flex flex-wrap items-center gap-2'>
                                             {block.dkim_ready === false && (
-                                                <span className='rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-400'>
-                                                    {t('webSpaces.email.dkimPending')}
-                                                </span>
+                                                <StatusBadge
+                                                    status='pending'
+                                                    label={t('webSpaces.email.dkimPending')}
+                                                />
                                             )}
                                             {dns.can_provision && canCreate && (
                                                 <Button
@@ -950,13 +953,15 @@ export default function WebSpaceEmailPage() {
                                                     {rec.value}
                                                 </span>
                                                 {rec.source === 'provisioned' ? (
-                                                    <span className='rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-600'>
-                                                        {t('webSpaces.email.dnsProvisioned')}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status='success'
+                                                        label={t('webSpaces.email.dnsProvisioned')}
+                                                    />
                                                 ) : rec.source === 'manual' ? (
-                                                    <span className='bg-muted rounded px-1.5 py-0.5 text-[10px]'>
-                                                        {t('webSpaces.email.dnsManual')}
-                                                    </span>
+                                                    <StatusBadge
+                                                        status='skipped'
+                                                        label={t('webSpaces.email.dnsManual')}
+                                                    />
                                                 ) : null}
                                             </li>
                                         ))}
@@ -1113,7 +1118,7 @@ export default function WebSpaceEmailPage() {
                             </Select>
                         </div>
                         <textarea
-                            className='border-border bg-background min-h-[100px] w-full rounded-xl border px-3 py-2 text-sm'
+                            className='border-border bg-background min-h-[100px] w-full rounded-lg border px-3 py-2 text-sm'
                             placeholder={t('webSpaces.email.listMembersPlaceholder')}
                             value={listMembers}
                             onChange={(e) => setListMembers(e.target.value)}
@@ -1148,7 +1153,7 @@ export default function WebSpaceEmailPage() {
                             onChange={(e) => setArSubject(e.target.value)}
                         />
                         <textarea
-                            className='border-border bg-background min-h-[100px] w-full rounded-xl border px-3 py-2 text-sm'
+                            className='border-border bg-background min-h-[100px] w-full rounded-lg border px-3 py-2 text-sm'
                             placeholder={t('webSpaces.email.messageBody')}
                             value={arBody}
                             onChange={(e) => setArBody(e.target.value)}

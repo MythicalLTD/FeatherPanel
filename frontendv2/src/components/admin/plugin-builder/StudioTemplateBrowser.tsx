@@ -84,7 +84,12 @@ export function StudioTemplateBrowser({ open, presets, onClose, onSelect }: Stud
                     >
                         {t('admin.dev.plugin_builder.actions.use_template')}
                     </button>
-                    <button type='button' className='fp-builder-toolbtn fp-builder-toolbtn--ghost' onClick={onClose}>
+                    <button
+                        aria-label={t('common.close')}
+                        type='button'
+                        className='fp-builder-toolbtn fp-builder-toolbtn--ghost'
+                        onClick={onClose}
+                    >
                         <X className='h-3.5 w-3.5' />
                     </button>
                 </div>

@@ -1,4 +1,6 @@
 #!/bin/bash
+# LEGACY: only installer/install.bash still runs this. FeatherCli installs, updates and removes
+# source installs natively (cli/Installer/Services/SourcePanelService.cs); change both until install.bash is retired.
 # FeatherPanel source install: FrankenPHP backend (worker mode + Mercure).
 #
 # Sourced by init/panel.bash (fresh install) and init/update.bash (existing

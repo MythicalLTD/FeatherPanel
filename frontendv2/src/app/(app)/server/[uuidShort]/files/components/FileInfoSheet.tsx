@@ -65,7 +65,7 @@ export function FileInfoSheet({
                 </SheetHeader>
                 <dl className='mt-6 space-y-3 text-sm'>
                     {rows.map(([label, value]) => (
-                        <div key={label} className='fp-surface-inset rounded-xl border p-3'>
+                        <div key={label} className='fp-surface-inset rounded-lg border p-3'>
                             <dt className='text-muted-foreground text-xs'>{label}</dt>
                             <dd className='mt-1 font-mono text-xs break-all'>{value}</dd>
                         </div>

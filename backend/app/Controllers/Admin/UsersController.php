@@ -46,7 +46,9 @@ use App\Helpers\EmailDomainValidator;
 use App\Mail\templates\AccountBanned;
 use App\Helpers\ModerationReasonHelper;
 use App\Mail\templates\AccountUnBanned;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\UserEvent;
+use App\Services\User\UserOverviewService;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
@@ -77,6 +79,7 @@ use App\Services\Servers\UserServerAccessRevoker;
         ], description: 'User role information'),
         new OA\Property(property: 'activities', type: 'array', items: new OA\Items(type: 'object'), description: 'User activities'),
         new OA\Property(property: 'mails', type: 'array', items: new OA\Items(ref: '#/components/schemas/UserMail'), description: 'User mail history (subject, status and date; open one mail with /api/admin/users/{uuid}/mails/{id})'),
+        new OA\Property(property: 'overview', type: 'object', description: 'Counts of linked resources (servers, VDS, web spaces, keys, sessions, tickets and more), linked sign-in identities and the names of the linked OIDC / LDAP providers'),
     ]
 )]
 #[OA\Schema(
@@ -496,6 +499,7 @@ class UsersController
         ];
 
         $user['email_verified'] = !isset($user['mail_verify']) || trim((string) $user['mail_verify']) === '';
+        $accountToken = (string) ($user['remember_token'] ?? '');
         $user = User::stripSensitiveFields($user);
 
         $user['activities'] = array_map(function ($activity) use ($app) {
@@ -515,7 +519,8 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
     }
@@ -584,6 +589,7 @@ class UsersController
         ];
 
         $user['email_verified'] = !isset($user['mail_verify']) || trim((string) $user['mail_verify']) === '';
+        $accountToken = (string) ($user['remember_token'] ?? '');
         $user = User::stripSensitiveFields($user);
 
         $user['activities'] = array_map(function ($activity) use ($app) {
@@ -604,7 +610,8 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
     }
@@ -701,7 +708,7 @@ class UsersController
         }
         // Hash password
         $tempPassword = $data['password'];
-        $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+        $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
         // Generate UUID
         $data['uuid'] = UUIDUtils::generateV4();
         $config = App::getInstance(true)->getConfig();
@@ -710,13 +717,35 @@ class UsersController
         // decision: with every role grantable here, `admin.users.create` alone
         // was enough to create a second full administrator.
         $actor = $request->attributes->get('user');
-        if (isset($data['role_id']) && (int) $data['role_id'] > 0 && (int) $data['role_id'] !== 1) {
+        $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1;
+        if (isset($data['role_id']) && (int) $data['role_id'] > 0 && (int) $data['role_id'] !== $defaultRoleId) {
             if (!\App\Helpers\AdminRank::isRoot(is_array($actor) ? $actor : null)) {
                 return ApiResponse::error('Only a full administrator can assign a role', 'ROLE_ASSIGNMENT_FORBIDDEN', 403);
             }
+            if (\App\Chat\Role::getById((int) $data['role_id']) === null) {
+                return ApiResponse::error('Role not found', 'ROLE_NOT_FOUND', 404);
+            }
+            $data['role_id'] = (int) $data['role_id'];
         } else {
-            $data['role_id'] = 1;
+            $data['role_id'] = $defaultRoleId;
         }
+        // A restricted administrator may grant only roles whose effective node
+        // scope stays within the administrator's own scope. New accounts have no
+        // user-level policy yet, so the role policy determines their access.
+        if (is_array($actor)) {
+            $proposedTarget = ['uuid' => (string) $data['uuid'], 'role_id' => (int) $data['role_id']];
+            foreach (['wings', 'vm', 'web'] as $nodeType) {
+                $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                if ($actorScope === null) {
+                    continue;
+                }
+                $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
+                if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
+                    return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                }
+            }
+        }
+
         // Creating an account with admin permissions needs a confirmed session
         // (the default role is checked too: it can carry admin permissions).
         if (\App\Helpers\StepUpAuth::roleGrantsAdmin((int) $data['role_id'])) {
@@ -907,6 +936,31 @@ class UsersController
                 return ApiResponse::error('Role ID must be a positive integer', 'INVALID_DATA_TYPE', 400);
             }
             $data['role_id'] = $roleId;
+
+            // A restricted administrator must not grant a changed role that widens
+            // the target account's effective scope beyond the administrator's.
+            // Profile edits that resubmit the existing role are not new grants.
+            if ((int) ($user['role_id'] ?? 0) !== $roleId) {
+                $actor = $request->attributes->get('user');
+                if (is_array($actor)) {
+                    $proposedTarget = $user;
+                    $proposedTarget['role_id'] = $roleId;
+                    foreach (['wings', 'vm', 'web'] as $nodeType) {
+                        $actorScope = NodeVisibilityService::getEffectiveAllowedNodeIds($actor, $nodeType);
+                        if ($actorScope === null) {
+                            continue;
+                        }
+                        $targetScope = NodeVisibilityService::getEffectiveAllowedNodeIds($proposedTarget, $nodeType);
+                        if ($targetScope === null || array_diff($targetScope, $actorScope) !== []) {
+                            return ApiResponse::error('You cannot grant a role with broader node visibility than your own', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+                        }
+                    }
+                }
+            } else {
+                // Do not persist a stale unchanged role: another administrator
+                // may have narrowed it after this user record was read.
+                unset($data['role_id']);
+            }
         }
 
         // Changing two-factor state or the session token of an account changes
@@ -1018,7 +1072,7 @@ class UsersController
         }
         // Hash password if updating password
         if (isset($data['password'])) {
-            $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+            $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
             $data['remember_token'] = User::generateAccountToken();
         }
 
@@ -1061,6 +1115,21 @@ class UsersController
             } elseif ($wantsBanned && $wasBanned) {
                 unset($data['banned']);
             }
+        }
+
+        // Anti-lockout: the panel always keeps at least one active admin.root account.
+        $deactivating = $becameBanned
+            || (array_key_exists('deleted', $data) && ($data['deleted'] === 'true' || $data['deleted'] === true));
+        $newRoleId = isset($data['role_id']) ? (int) $data['role_id'] : null;
+        if (($deactivating || $newRoleId !== null) && \App\Helpers\RoleSafeguards::userChangeLocksOut($user, $newRoleId, $deactivating)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
+        }
+        if ($newRoleId !== null && \App\Chat\Role::getById($newRoleId) === null) {
+            return ApiResponse::error('Role not found', 'ROLE_NOT_FOUND', 404);
         }
 
         $unknownFields = Database::unknownColumns(User::getTableName(), $data);
@@ -1196,6 +1265,14 @@ class UsersController
             return ApiResponse::error($rankDenied, 'TARGET_OUTRANKS_ACTOR', 403);
         }
 
+        if (\App\Helpers\RoleSafeguards::userChangeLocksOut($user, null, true)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
+        }
+
         if ($app->isDemoMode()) {
             if ($user['id'] === 1) {
                 return ApiResponse::error('Unmanaged actions are not permitted in demo mode', 'UNMANAGED_ACTIONS_NOT_PERMITTED', 400);
@@ -1273,7 +1350,8 @@ class UsersController
             $limit = 100;
         }
 
-        $total = Server::getCount($search, (int) $user['id']);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $total = Server::getCount($search, (int) $user['id'], allowedNodeIds: $allowedNodeIds);
         $servers = Server::searchServers(
             page: $page,
             limit: $limit,
@@ -1282,6 +1360,7 @@ class UsersController
             sortBy: 'id',
             sortOrder: 'DESC',
             ownerId: (int) $user['id'],
+            allowedNodeIds: $allowedNodeIds,
         );
 
         $nodes = Node::getNodesByIds(array_column($servers, 'node_id'));
@@ -1402,8 +1481,9 @@ class UsersController
         }
 
         $searchTerm = is_string($search) ? trim($search) : '';
-        $total = VmInstance::countByUserUuid($uuid, $searchTerm);
-        $instances = VmInstance::getByUserUuid($uuid, $page, $limit, $searchTerm);
+        $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $total = VmInstance::countByUserUuid($uuid, $searchTerm, $allowedVmNodeIds);
+        $instances = VmInstance::getByUserUuid($uuid, $page, $limit, $searchTerm, $allowedVmNodeIds);
 
         $totalPages = max(1, (int) ceil($total / $limit));
         $from = $total > 0 ? (($page - 1) * $limit + 1) : 0;
@@ -2121,6 +2201,14 @@ class UsersController
             return ApiResponse::error('User is already banned', 'USER_ALREADY_BANNED', 400);
         }
 
+        if (\App\Helpers\RoleSafeguards::userChangeLocksOut($user, null, true)) {
+            return ApiResponse::error(
+                \App\Helpers\RoleSafeguards::message(\App\Helpers\RoleSafeguards::LAST_ROOT_USER),
+                \App\Helpers\RoleSafeguards::LAST_ROOT_USER,
+                \App\Helpers\RoleSafeguards::status(\App\Helpers\RoleSafeguards::LAST_ROOT_USER)
+            );
+        }
+
         $app = App::getInstance(true);
         if ($app->isDemoMode()) {
             if ($user['id'] === 1 || $user['id'] === 2) {
@@ -2289,6 +2377,28 @@ class UsersController
         $app->getLogger()->info('User ' . $user['uuid'] . ' unbanned by ' . ($request->attributes->get('user')['uuid'] ?? 'unknown'));
 
         return ApiResponse::success([], 'User unbanned successfully', 200);
+    }
+
+    /**
+     * Attach the linked-resource overview and drop internal-only columns from an admin user payload.
+     *
+     * Resource counts only include the nodes the acting admin may see.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private static function withOverview(array $user, mixed $actor, string $accountToken): array
+    {
+        unset($user['email_login_expires'], $user['two_fa_last_timestep'], $user['account_deletion_otp_expires']);
+        $actor = is_array($actor) ? $actor : null;
+        $user['overview'] = UserOverviewService::build($user, [
+            'wings' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'wings'),
+            'vm' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'vm'),
+            'web' => NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'web'),
+        ], $accountToken);
+
+        return $user;
     }
 
     /**

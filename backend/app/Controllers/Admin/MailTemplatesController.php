@@ -19,7 +19,6 @@ namespace App\Controllers\Admin;
 
 use App\Chat\User;
 use App\Chat\Activity;
-use App\Chat\Database;
 use App\Chat\MailList;
 use App\Chat\MailQueue;
 use App\Chat\MailTemplate;
@@ -29,6 +28,7 @@ use App\Mail\MailTemplateHtml;
 use App\Mail\MailTemplateCatalog;
 use App\Mail\MailTemplateSupport;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\MailTemplatesEvent;
@@ -99,6 +99,9 @@ use App\Plugins\Events\Events\MailTemplatesEvent;
 )]
 class MailTemplatesController
 {
+    /** Largest stored body: the column is TEXT (65535 bytes). */
+    private const MAX_BODY_BYTES = 65535;
+
     #[OA\Get(
         path: '/api/admin/mail-templates',
         summary: 'Get all mail templates',
@@ -285,44 +288,14 @@ class MailTemplatesController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (empty($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-
-        // Required fields validation
-        $requiredFields = ['name', 'subject', 'body'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types and length
-        $validationRules = [
-            'name' => ['string', 1, 255],
-            'subject' => ['string', 1, 255],
-            'body' => ['string', 1, 65535],
-        ];
-
-        foreach ($validationRules as $field => [$type, $minLength, $maxLength]) {
-            if (!is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-
-            $length = strlen($data[$field]);
-            if ($length < $minLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
-            if ($length > $maxLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
+        $data = self::validatedBody($request, [
+            'name' => 'required|string|max:255|single_line',
+            'subject' => 'required|string|max:255|single_line',
+            'body' => 'required|string|max:' . self::MAX_BODY_BYTES . '|no_control_chars',
+            'locked' => 'sometimes|string|in:true,false',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
@@ -340,11 +313,6 @@ class MailTemplatesController
         $data['deleted'] = 'false';
         $data['created_at'] = date('Y-m-d H:i:s');
         $data['updated_at'] = date('Y-m-d H:i:s');
-
-        $unknownFields = Database::unknownColumns(MailTemplate::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
-        }
 
         $templateId = MailTemplate::create($data);
         if (!$templateId) {
@@ -418,40 +386,18 @@ class MailTemplatesController
             return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (empty($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        $data = self::validatedBody($request, [
+            'name' => 'sometimes|required|string|max:255|single_line',
+            'subject' => 'sometimes|required|string|max:255|single_line',
+            'body' => 'sometimes|required|string|max:' . self::MAX_BODY_BYTES . '|no_control_chars',
+            'locked' => 'sometimes|string|in:true,false',
+            'deleted' => 'sometimes|string|in:true,false',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Remove fields that shouldn't be updated
-        unset($data['id'], $data['created_at']);
-
-        // Validate data types and length for provided fields
-        $validationRules = [
-            'name' => ['string', 1, 255],
-            'subject' => ['string', 1, 255],
-            'body' => ['string', 1, 65535],
-        ];
-
-        foreach ($data as $field => $value) {
-            if (isset($validationRules[$field])) {
-                [$type, $minLength, $maxLength] = $validationRules[$field];
-
-                if (!is_string($value)) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-                }
-
-                $length = strlen($value);
-                if ($length < $minLength) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-                }
-                if ($length > $maxLength) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-                }
-            }
-        }
-
-        if (isset($data['body']) && is_string($data['body'])) {
+        if (isset($data['body'])) {
             $data['body'] = MailTemplateHtml::sanitizeStoredBody($data['body']);
             if ($data['body'] === '') {
                 return ApiResponse::error('Body must be at least 1 characters long', 'INVALID_DATA_LENGTH', 400);
@@ -466,16 +412,12 @@ class MailTemplatesController
             }
         }
 
-        // Add updated timestamp
-        $data['updated_at'] = date('Y-m-d H:i:s');
-
-        $unknownFields = Database::unknownColumns(MailTemplate::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
-        }
         if ($data === []) {
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
         }
+
+        // Add updated timestamp
+        $data['updated_at'] = date('Y-m-d H:i:s');
 
         $updated = MailTemplate::update($id, $data);
         if (!$updated) {
@@ -707,43 +649,12 @@ class MailTemplatesController
     )]
     public function sendMassEmail(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (empty($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-
-        // Required fields validation
-        $requiredFields = ['subject', 'body'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types and length
-        $validationRules = [
-            'subject' => ['string', 1, 255],
-            'body' => ['string', 1, 65535],
-        ];
-
-        foreach ($validationRules as $field => [$type, $minLength, $maxLength]) {
-            if (!is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-
-            $length = strlen($data[$field]);
-            if ($length < $minLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
-            if ($length > $maxLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
+        $data = self::validatedBody($request, [
+            'subject' => 'required|string|max:255|single_line',
+            'body' => 'required|string|max:' . self::MAX_BODY_BYTES . '|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Get all active users with valid emails
@@ -849,48 +760,20 @@ class MailTemplatesController
     )]
     public function sendTestEmail(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (empty($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-
-        // Required fields validation
-        $requiredFields = ['email', 'subject', 'body'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
+        $data = self::validatedBody($request, [
+            'email' => 'required|string|max:255',
+            'subject' => 'required|string|max:255|single_line',
+            'body' => 'required|string|max:' . self::MAX_BODY_BYTES . '|no_control_chars',
+            'name' => 'nullable|string|max:255|single_line',
+            'values' => 'nullable|array|max:200',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Validate email format
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             return ApiResponse::error('Invalid email address format', 'INVALID_EMAIL_FORMAT', 400);
-        }
-
-        // Validate data types and length
-        $validationRules = [
-            'subject' => ['string', 1, 255],
-            'body' => ['string', 1, 65535],
-        ];
-
-        foreach ($validationRules as $field => [$type, $minLength, $maxLength]) {
-            if (!is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-
-            $length = strlen($data[$field]);
-            if ($length < $minLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
-            if ($length > $maxLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
         }
 
         $recipientEmail = trim($data['email']);
@@ -992,9 +875,24 @@ class MailTemplatesController
 
     public function preview(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        $body = RequestValidator::decodeJson($request);
+        if ($body instanceof Response) {
+            return $body;
+        }
+        // Not trimmed: builder blocks and sample values are rendered exactly as typed.
+        $data = RequestValidator::data($body, [
+            'id' => 'nullable|integer|min:1|max:2147483647',
+            'name' => 'nullable|string|max:255',
+            'subject' => 'nullable|string|max:255',
+            'body' => 'nullable|string|max:' . self::MAX_BODY_BYTES,
+            'blocks' => 'nullable|array|max:500',
+            'options' => 'nullable|array',
+            'options.title' => 'nullable|string|max:255',
+            'options.preheader' => 'nullable|string|max:1000',
+            'values' => 'nullable|array|max:200',
+        ], trim: false);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $name = isset($data['name']) && is_string($data['name']) ? $data['name'] : '';
@@ -1004,7 +902,7 @@ class MailTemplatesController
         $options = is_array($data['options'] ?? null) ? $data['options'] : [];
         $overrides = is_array($data['values'] ?? null) ? $data['values'] : [];
 
-        if (isset($data['id']) && is_numeric($data['id'])) {
+        if (isset($data['id'])) {
             $row = MailTemplate::getById((int) $data['id']);
             if (!$row) {
                 return ApiResponse::error('Mail template not found', 'TEMPLATE_NOT_FOUND', 404);
@@ -1156,5 +1054,34 @@ class MailTemplatesController
             ['id' => 'security', 'label' => 'Access'],
             ['id' => 'custom', 'label' => 'Custom'],
         ];
+    }
+
+    /**
+     * Decode and validate a JSON body, keeping the NO_DATA_PROVIDED code for an empty body and
+     * checking the body's size in bytes (the column limit) on top of its length in characters.
+     *
+     * @param array<string, mixed> $rules
+     *
+     * @return array<string, mixed>|Response
+     */
+    private static function validatedBody(Request $request, array $rules): array | Response
+    {
+        $body = RequestValidator::decodeJson($request, true);
+        if ($body instanceof Response) {
+            return $body;
+        }
+        if ($body === []) {
+            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        }
+
+        $data = RequestValidator::data($body, $rules);
+        if ($data instanceof Response) {
+            return $data;
+        }
+        if (isset($data['body']) && strlen($data['body']) > self::MAX_BODY_BYTES) {
+            return ApiResponse::error('Body must be less than ' . self::MAX_BODY_BYTES . ' bytes long', 'INVALID_DATA_LENGTH', 422);
+        }
+
+        return $data;
     }
 }

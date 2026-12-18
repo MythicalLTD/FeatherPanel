@@ -45,8 +45,10 @@ use App\Helpers\EmailDomainValidator;
 use App\Plugins\Events\Events\AuthEvent;
 use App\Plugins\Events\Events\UserEvent;
 use App\Plugins\Events\Events\TicketEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Notifications\ExternalNotifier;
 use App\Services\Servers\UserServerAccessRevoker;
 
 #[OA\Schema(
@@ -114,6 +116,9 @@ use App\Services\Servers\UserServerAccessRevoker;
 )]
 class SessionController
 {
+    /** Most preference keys one PATCH /api/user/preferences may set. */
+    private const MAX_PREFERENCE_KEYS_PER_UPDATE = 50;
+
     #[OA\Patch(
         path: '/api/user/session',
         summary: 'Update user session',
@@ -173,7 +178,7 @@ class SessionController
         }
 
         // Data was already decoded above, no need to decode again
-        if ($data == null) {
+        if (!is_array($data) || $data === []) {
             return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400, []);
         }
 
@@ -187,6 +192,29 @@ class SessionController
             'ticket_signature',
             'two_fa_enabled',
         ];
+        // Unknown fields are rejected (checked before validation, which drops them)
+        foreach (array_keys($data) as $key) {
+            if (!in_array($key, $validData, true)) {
+                return ApiResponse::error('Invalid field: ' . $key, 'INVALID_FIELD', 400);
+            }
+        }
+
+        // Types and lengths. The password is never trimmed (the validator skips it);
+        // two_fa_enabled keeps its strict boolean check below.
+        $data = RequestValidator::data($data, [
+            'username' => 'sometimes|filled|string|min:3|max:32|single_line',
+            'email' => 'sometimes|filled|string|min:3|max:255|single_line',
+            'first_name' => 'sometimes|filled|string|max:64|single_line',
+            'last_name' => 'sometimes|filled|string|max:64|single_line',
+            'password' => 'sometimes|filled|string|min:8|max:255',
+            'avatar' => 'sometimes|nullable|string|max:255|single_line',
+            'ticket_signature' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'two_fa_enabled' => 'sometimes',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
         // Validate two_fa_enabled field
         if (isset($data['two_fa_enabled'])) {
             if (!is_bool($data['two_fa_enabled'])) {
@@ -206,12 +234,6 @@ class SessionController
                 return ApiResponse::error('Your role requires two-factor authentication, so it cannot be turned off', 'TWO_FACTOR_REQUIRED_BY_POLICY', 403);
             }
             $data['two_fa_enabled'] = $data['two_fa_enabled'] ? 'true' : 'false';
-        }
-
-        foreach (['username', 'email', 'first_name', 'last_name', 'password', 'avatar', 'ticket_signature'] as $field) {
-            if (isset($data[$field]) && !is_scalar($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
         }
 
         // Check if avatar change is allowed
@@ -257,36 +279,8 @@ class SessionController
             }
         }
 
-        // Check if at least one valid field is present
-        $hasValidField = false;
-        foreach ($data as $key => $value) {
-            if (!in_array($key, $validData)) {
-                return ApiResponse::error('Invalid field: ' . $key, 'INVALID_FIELD', 400);
-            }
-            $hasValidField = true;
-        }
-
-        if (!$hasValidField) {
+        if ($data === []) {
             return ApiResponse::error('At least one valid field must be provided', 'NO_FIELDS_PROVIDED', 400);
-        }
-        // Validate data length
-        $lengthRules = [
-            'username' => [3, 32],
-            'first_name' => [1, 64],
-            'last_name' => [1, 64],
-            'email' => [3, 255],
-            'password' => [8, 255],
-        ];
-        foreach ($lengthRules as $field => [$min, $max]) {
-            if (isset($data[$field])) {
-                $len = strlen($data[$field]);
-                if ($len < $min) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $min characters long", 'INVALID_DATA_LENGTH');
-                }
-                if ($len > $max) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $max characters long", 'INVALID_DATA_LENGTH');
-                }
-            }
         }
         // Same charset as registration; login only accepts usernames matching it.
         if (isset($data['username']) && $data['username'] !== $user['username'] && (!is_string($data['username']) || !preg_match('/^[a-zA-Z0-9_]+$/', $data['username']))) {
@@ -329,7 +323,7 @@ class SessionController
             if ($policyError !== null) {
                 return ApiResponse::error($policyError, 'PASSWORD_POLICY_VIOLATION', 422);
             }
-            $data['password'] = password_hash($data['password'], PASSWORD_BCRYPT);
+            $data['password'] = \App\Helpers\PasswordHasher::hash($data['password']);
             $data['remember_token'] = User::generateAccountToken();
         }
 
@@ -410,7 +404,7 @@ class SessionController
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
         // Same (request-memoised) lookup the permission checks below use.
-        $permissions = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $permissions = PermissionHelper::effectiveNodesForUser($user);
 
         // Load role information for the current user
         $roleId = $user['role_id'] ?? null;
@@ -874,14 +868,28 @@ class SessionController
         }
 
         // Written only through /api/user/preferences/ui so its merge stays atomic.
-        unset($data[UserPreference::UI_STATE_KEY]);
+        unset($data[UserPreference::UI_STATE_KEY], $data[ExternalNotifier::PREF_KEY]);
+        // Written only through /api/user/notification-settings, which checks the webhook URL.
 
-        if (array_key_exists('favorite_server_uuids', $data)) {
-            if (!is_array($data['favorite_server_uuids'])) {
-                return ApiResponse::error('favorite_server_uuids must be an array', 'INVALID_PREFERENCES', 400, []);
+        // Free-form store: other keys are kept, but bounded in number and name.
+        if (count($data) > self::MAX_PREFERENCE_KEYS_PER_UPDATE) {
+            return ApiResponse::error('Too many preferences in one update', 'INVALID_PREFERENCES', 400, []);
+        }
+        foreach (array_keys($data) as $key) {
+            if (!is_string($key) || preg_match('/^[A-Za-z0-9_.:-]{1,64}$/', $key) !== 1) {
+                return ApiResponse::error('Invalid preference key', 'INVALID_PREFERENCES', 400, []);
+            }
+        }
+
+        foreach (['favorite_server_uuids', 'favorite_webspace_uuids'] as $favoritesKey) {
+            if (!array_key_exists($favoritesKey, $data)) {
+                continue;
+            }
+            if (!is_array($data[$favoritesKey])) {
+                return ApiResponse::error($favoritesKey . ' must be an array', 'INVALID_PREFERENCES', 400, []);
             }
             $cleanFavorites = [];
-            foreach ($data['favorite_server_uuids'] as $u) {
+            foreach ($data[$favoritesKey] as $u) {
                 if (!is_string($u)) {
                     continue;
                 }
@@ -895,7 +903,7 @@ class SessionController
                     break;
                 }
             }
-            $data['favorite_server_uuids'] = $cleanFavorites;
+            $data[$favoritesKey] = $cleanFavorites;
         }
 
         if (array_key_exists('hide_server_ips', $data)) {

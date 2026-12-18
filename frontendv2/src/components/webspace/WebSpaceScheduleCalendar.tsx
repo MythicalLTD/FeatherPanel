@@ -52,14 +52,14 @@ export function WebSpaceScheduleCalendar({ schedules }: { schedules: CalendarSch
     }, [schedules]);
 
     return (
-        <div className='border-border/50 bg-card/40 rounded-2xl border p-4'>
+        <div className='fp-surface-inset rounded-lg border p-4'>
             <div className='mb-3 flex items-center gap-2 text-sm font-semibold'>
                 <CalendarDays className='text-primary h-4 w-4' />
                 {t('webSpaces.schedules.calendar.title')}
             </div>
             <div className='grid grid-cols-1 gap-2 sm:grid-cols-7'>
                 {days.map((day) => (
-                    <div key={day.date.toISOString()} className='bg-muted/30 min-h-24 rounded-xl p-2'>
+                    <div key={day.date.toISOString()} className='bg-muted/30 min-h-24 rounded-lg p-2'>
                         <div className='text-muted-foreground mb-1 text-xs font-medium'>
                             {day.date.toLocaleDateString(undefined, {
                                 weekday: 'short',
@@ -69,7 +69,7 @@ export function WebSpaceScheduleCalendar({ schedules }: { schedules: CalendarSch
                         </div>
                         <div className='max-h-40 space-y-1 overflow-y-auto'>
                             {day.runs.length === 0 && (
-                                <div className='text-muted-foreground/60 text-xs'>
+                                <div className='text-muted-foreground text-xs'>
                                     {t('webSpaces.schedules.calendar.none')}
                                 </div>
                             )}

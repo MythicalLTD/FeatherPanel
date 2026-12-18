@@ -96,6 +96,46 @@ class NodeAlertWebhook
     }
 
     /**
+     * JSON body posted to the admin webhook for a delivered node alert.
+     *
+     * @param array{
+     *   id?: int|null,
+     *   type?: string,
+     *   severity?: string,
+     *   state?: string,
+     *   message?: string,
+     *   node_id?: int|null,
+     *   details?: array<string, mixed>
+     * } $alert
+     *
+     * @return array{
+     *   event: string,
+     *   alert: array<string, mixed>,
+     *   panel: array{name: string, url: string},
+     *   sent_at: string
+     * }
+     */
+    public static function buildPayload(array $alert, string $appName, string $appUrl, ?string $sentAt = null): array
+    {
+        $state = (string) ($alert['state'] ?? 'open');
+
+        return [
+            'event' => 'node_alert.' . $state,
+            'alert' => [
+                'id' => $alert['id'] ?? null,
+                'type' => $alert['type'] ?? null,
+                'severity' => $alert['severity'] ?? null,
+                'state' => $state,
+                'message' => $alert['message'] ?? null,
+                'node_id' => $alert['node_id'] ?? null,
+                'details' => is_array($alert['details'] ?? null) ? $alert['details'] : [],
+            ],
+            'panel' => ['name' => $appName, 'url' => $appUrl],
+            'sent_at' => $sentAt ?? gmdate('c'),
+        ];
+    }
+
+    /**
      * POST the payload. Returns null on success or an error string.
      */
     public static function send(string $url, string $secret, array $payload): ?string

@@ -52,19 +52,18 @@ export function DetailsTab({
             <div className='space-y-8'>
                 <div className='space-y-6'>
                     <div>
-                        <Label className='mb-2 block text-sm font-semibold'>{t('admin.vdsNodes.form.name')}</Label>
+                        <Label className='mb-1.5 block text-sm font-medium'>{t('admin.vdsNodes.form.name')}</Label>
                         <Input
                             value={form.name}
                             onChange={(e) => setForm({ ...form, name: e.target.value })}
                             error={!!errors.name}
                             placeholder='e.g., Node-01'
-                            className='text-base'
                         />
                         {errors.name && <p className='mt-2 text-xs font-medium text-red-500'>{errors.name}</p>}
                     </div>
 
                     <div>
-                        <Label className='mb-2 block text-sm font-semibold'>
+                        <Label className='mb-1.5 block text-sm font-medium'>
                             {t('admin.vdsNodes.form.description')}
                         </Label>
                         <Textarea
@@ -96,7 +95,7 @@ export function DetailsTab({
                             <div
                                 role='button'
                                 tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                className='fp-surface-inset focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                 onClick={openLocationModal}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -114,10 +113,12 @@ export function DetailsTab({
                                 )}
                             </div>
                             <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
                                 type='button'
                                 size='icon'
                                 onClick={openLocationModal}
-                                className='h-11 w-11 rounded-lg'
+                                className='h-9 w-9'
                             >
                                 <Search className='h-4 w-4' />
                             </Button>

@@ -15,23 +15,38 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { activateOnKey } from '@/lib/a11y';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import axios from 'axios';
-import { Paperclip, X, Upload, ChevronLeft, ChevronsUpDown, Trash2, Server as ServerIcon } from 'lucide-react';
+import Image from 'next/image';
+import {
+    ArrowLeft,
+    Check,
+    ChevronsUpDown,
+    Flag,
+    Paperclip,
+    Send,
+    Server as ServerIcon,
+    Tag,
+    Upload,
+    X,
+} from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/featherui/Textarea';
-import { HeadlessSelect } from '@/components/ui/headless-select';
 import { ServerSelectionModal } from '@/components/dashboard/ServerSelectionModal';
 import { toast } from 'sonner';
 
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { cn, resolveAttachmentUrl } from '@/lib/utils';
+import { formatBytes } from '@/lib/format';
+import { TicketPriorityTag } from '@/components/tickets/TicketBits';
 
 interface Category {
     id: number;
@@ -42,6 +57,7 @@ interface Category {
 interface Priority {
     id: number;
     name: string;
+    color?: string;
 }
 
 interface Server {
@@ -184,14 +200,6 @@ export default function CreateTicketPage() {
         }
     };
 
-    const formatFileSize = (bytes: number) => {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    };
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -246,146 +254,230 @@ export default function CreateTicketPage() {
         }
     };
 
-    const categoryOptions = [
-        { id: '', name: t('tickets.selectCategory') },
-        ...categories.map((c) => ({ id: c.id, name: c.name, image: c.icon })),
-    ];
-    const priorityOptions = [
-        { id: '', name: t('tickets.selectPriority') },
-        ...priorities.map((p) => ({ id: p.id, name: p.name })),
-    ];
+    const selectedCategory = categories.find((c) => String(c.id) === String(categoryId));
+    const selectedPriority = priorities.find((p) => String(p.id) === String(priorityId));
+    const selectedServer = servers.find((srv) => srv.id === Number(serverId));
 
     return (
-        <div className='mx-auto w-full max-w-4xl min-w-0 pb-12'>
+        <div className='w-full max-w-6xl min-w-0 pb-12'>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-create', 'top-of-page')} />
-            <div className='mb-6 flex items-start gap-3 sm:mb-8 sm:gap-4'>
-                <Link href='/dashboard/tickets'>
-                    <Button
-                        variant='ghost'
-                        size='icon'
-                        className='border-border/50 hover:bg-card hover:text-foreground h-10 w-10 rounded-full border'
-                    >
-                        <ChevronLeft className='h-5 w-5' />
-                    </Button>
-                </Link>
+            <div className='mb-6 flex items-start gap-3'>
+                <Button asChild aria-label={t('common.back')} variant='ghost' size='icon' className='-ml-1 shrink-0'>
+                    <Link href='/dashboard/tickets'>
+                        <ArrowLeft className='h-4 w-4' />
+                    </Link>
+                </Button>
                 <div className='min-w-0'>
-                    <h1 className='text-foreground mb-2 text-2xl font-bold tracking-tight sm:text-3xl'>
+                    <h1 className='text-foreground text-xl font-semibold tracking-tight sm:text-2xl'>
                         {t('tickets.createTicket')}
                     </h1>
-                    <p className='text-muted-foreground text-sm sm:text-lg'>{t('tickets.createTicketDescription')}</p>
+                    <p className='text-muted-foreground mt-1 text-sm'>{t('tickets.createTicketDescription')}</p>
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets-create', 'after-header')} />
 
-            <div className='fp-surface overflow-hidden rounded-xl border'>
-                <form onSubmit={handleSubmit} className='space-y-6 p-4 sm:space-y-8 sm:p-8' data-fp-save-shortcut>
-                    <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-                        <div className='md:col-span-2'>
-                            <Input
-                                id='title'
-                                label={t('tickets.titleLabel')}
-                                description={t('tickets.titleDescription')}
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder={t('tickets.titlePlaceholder')}
-                                required
-                                className='h-11'
-                            />
-                        </div>
+            <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]'>
+                <form
+                    onSubmit={handleSubmit}
+                    className='fp-surface divide-border/60 min-w-0 divide-y overflow-hidden rounded-lg border'
+                    data-fp-save-shortcut
+                >
+                    <div className='space-y-2 p-4 sm:p-6'>
+                        <Input
+                            id='title'
+                            label={t('tickets.titleLabel')}
+                            description={t('tickets.titleDescription')}
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder={t('tickets.titlePlaceholder')}
+                            maxLength={255}
+                            required
+                        />
+                    </div>
 
-                        <div className='space-y-2.5'>
-                            <HeadlessSelect
-                                label={t('tickets.categoryLabel')}
-                                description={t('tickets.categoryDescription')}
-                                value={categoryId}
-                                onChange={setCategoryId}
-                                options={categoryOptions}
-                                placeholder={t('tickets.selectCategory')}
-                            />
+                    <fieldset className='space-y-3 p-4 sm:p-6'>
+                        <legend className='sr-only'>{t('tickets.categoryLabel')}</legend>
+                        <div>
+                            <p className='text-sm font-medium'>{t('tickets.categoryLabel')}</p>
+                            <p className='text-muted-foreground text-sm'>{t('tickets.categoryDescription')}</p>
                         </div>
+                        {isLoading ? (
+                            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+                                {[1, 2, 3].map((i) => (
+                                    <div key={i} className='bg-muted/50 h-14 animate-pulse rounded-lg' />
+                                ))}
+                            </div>
+                        ) : (
+                            <div role='radiogroup' className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+                                {categories.map((category) => {
+                                    const checked = String(category.id) === String(categoryId);
+                                    return (
+                                        <button
+                                            key={category.id}
+                                            type='button'
+                                            role='radio'
+                                            aria-checked={checked}
+                                            onClick={() => setCategoryId(category.id)}
+                                            className={cn(
+                                                'focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                                checked
+                                                    ? 'border-primary/60 bg-primary/[0.07] text-foreground'
+                                                    : 'border-border/70 hover:border-foreground/25 hover:bg-foreground/[0.03]',
+                                            )}
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border',
+                                                    checked
+                                                        ? 'border-primary/30 bg-primary/10 text-primary'
+                                                        : 'border-border/70 text-muted-foreground',
+                                                )}
+                                            >
+                                                {category.icon ? (
+                                                    <span className='relative h-4 w-4'>
+                                                        <Image
+                                                            src={resolveAttachmentUrl(category.icon) ?? category.icon}
+                                                            alt=''
+                                                            fill
+                                                            className='object-contain'
+                                                            sizes='16px'
+                                                            unoptimized
+                                                        />
+                                                    </span>
+                                                ) : (
+                                                    <Tag className='h-4 w-4' />
+                                                )}
+                                            </span>
+                                            <span className='min-w-0 flex-1 truncate font-medium'>{category.name}</span>
+                                            {checked && <Check className='text-primary h-4 w-4 shrink-0' />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </fieldset>
 
-                        <div className='space-y-2.5'>
-                            <HeadlessSelect
-                                label={t('tickets.priorityLabel')}
-                                description={t('tickets.priorityDescription')}
-                                value={priorityId}
-                                onChange={setPriorityId}
-                                options={priorityOptions}
-                                placeholder={t('tickets.selectPriority')}
-                            />
+                    <fieldset className='space-y-3 p-4 sm:p-6'>
+                        <legend className='sr-only'>{t('tickets.priorityLabel')}</legend>
+                        <div>
+                            <p className='text-sm font-medium'>{t('tickets.priorityLabel')}</p>
+                            <p className='text-muted-foreground text-sm'>{t('tickets.priorityDescription')}</p>
                         </div>
-
-                        <div className='md:col-span-2'>
-                            <Textarea
-                                id='description'
-                                label={t('tickets.descriptionLabel')}
-                                description={t('tickets.descriptionDetail')}
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder={t('tickets.descriptionPlaceholder')}
-                                rows={6}
-                                required
-                                className='min-h-[120px] resize-y'
-                            />
+                        <div role='radiogroup' className='flex flex-wrap gap-2'>
+                            {priorities.map((priority) => {
+                                const checked = String(priority.id) === String(priorityId);
+                                return (
+                                    <button
+                                        key={priority.id}
+                                        type='button'
+                                        role='radio'
+                                        aria-checked={checked}
+                                        onClick={() => setPriorityId(priority.id)}
+                                        className={cn(
+                                            'focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                            checked
+                                                ? 'border-foreground/25 bg-foreground/[0.08] text-foreground'
+                                                : 'border-border/70 text-muted-foreground hover:text-foreground hover:border-foreground/25',
+                                        )}
+                                    >
+                                        <Flag
+                                            className='h-3.5 w-3.5'
+                                            style={{ color: priority.color || undefined }}
+                                            aria-hidden
+                                        />
+                                        {priority.name}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </fieldset>
 
-                        <div className='space-y-2.5 md:col-span-2'>
+                    <div className='space-y-2 p-4 sm:p-6'>
+                        <Textarea
+                            id='description'
+                            label={t('tickets.descriptionLabel')}
+                            description={t('tickets.descriptionDetail')}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder={t('tickets.descriptionPlaceholder')}
+                            rows={8}
+                            required
+                            className='min-h-[180px] resize-y'
+                        />
+                        <div className='text-muted-foreground flex items-center justify-between text-xs'>
+                            <span>{t('tickets.create.markdown')}</span>
+                            <span>{t('tickets.create.chars', { count: String(description.length) })}</span>
+                        </div>
+                    </div>
+
+                    <div className='grid gap-6 p-4 sm:p-6 md:grid-cols-2'>
+                        <div className='min-w-0 space-y-2'>
                             <div className='flex items-center justify-between'>
                                 <Label className='text-sm font-medium'>{t('tickets.serverLabel')}</Label>
-                                <span className='text-muted-foreground text-xs capitalize'>{t('common.optional')}</span>
+                                <span className='text-muted-foreground text-xs'>{t('common.optional')}</span>
                             </div>
-
                             <div className='flex gap-2'>
                                 <Button
                                     type='button'
                                     variant='outline'
-                                    className='border-border/50 hover:bg-card hover:border-primary/50 h-auto min-w-0 flex-1 justify-between rounded-xl px-4 py-3 text-left font-normal'
+                                    className='h-10 min-w-0 flex-1 justify-between font-normal'
                                     onClick={() => setServerModalOpen(true)}
                                 >
-                                    <div className='flex min-w-0 items-center gap-3'>
-                                        <div className='bg-muted/50 rounded p-1'>
-                                            <ServerIcon className='text-muted-foreground h-4 w-4' />
-                                        </div>
+                                    <span className='flex min-w-0 items-center gap-2'>
+                                        <ServerIcon className='text-muted-foreground h-4 w-4 shrink-0' />
                                         <span
-                                            className={
-                                                serverId ? 'text-foreground font-medium' : 'text-muted-foreground'
-                                            }
+                                            className={cn(
+                                                'truncate',
+                                                selectedServer ? 'font-medium' : 'text-muted-foreground',
+                                            )}
                                         >
-                                            {serverId
-                                                ? servers.find((s) => s.id === Number(serverId))?.name ||
-                                                  t('tickets.selectServer')
-                                                : t('tickets.selectServer')}
+                                            {selectedServer?.name ?? t('tickets.selectServer')}
                                         </span>
-                                    </div>
-                                    <ChevronsUpDown className='text-muted-foreground ml-2 h-4 w-4 shrink-0 opacity-50' />
+                                    </span>
+                                    <ChevronsUpDown className='text-muted-foreground ml-2 h-4 w-4 shrink-0' />
                                 </Button>
-
                                 {serverId && (
                                     <Button
                                         type='button'
                                         variant='ghost'
                                         size='icon'
-                                        className='border-border/50 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 h-auto w-12 rounded-xl border'
+                                        className='text-muted-foreground h-10 w-10'
                                         onClick={() => setServerId('')}
                                         title={t('tickets.clearServerSelection')}
+                                        aria-label={t('tickets.clearServerSelection')}
                                     >
-                                        <Trash2 className='h-5 w-5' />
+                                        <X className='h-4 w-4' />
                                     </Button>
                                 )}
                             </div>
-
                             <p className='text-muted-foreground text-xs'>{t('tickets.serverHint')}</p>
                         </div>
 
-                        <div className='space-y-4 md:col-span-2'>
-                            <Label className='text-sm font-medium'>{t('tickets.attachmentsOptional')}</Label>
+                        <div className='min-w-0 space-y-2'>
+                            <div className='flex items-center justify-between'>
+                                <Label className='text-sm font-medium'>{t('tickets.attachmentsOptional')}</Label>
+                                <span className='text-muted-foreground text-xs'>{t('tickets.maxFileSize')}</span>
+                            </div>
                             <div
-                                className={`group cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-all ${isDragging ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-primary/50 hover:bg-muted/50'}`}
+                                role='button'
+                                tabIndex={0}
+                                onKeyDown={activateOnKey}
+                                className={cn(
+                                    'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 text-sm transition-colors',
+                                    isDragging
+                                        ? 'border-primary bg-primary/5 text-foreground'
+                                        : 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                                )}
                                 onDragOver={handleDragOver}
                                 onDragLeave={handleDragLeave}
                                 onDrop={handleDrop}
                                 onClick={() => fileInputRef.current?.click()}
                             >
+                                <Upload className='h-4 w-4 shrink-0' />
+                                <span className='truncate'>
+                                    <span className='text-foreground font-medium'>{t('tickets.clickToUpload')}</span>{' '}
+                                    {t('tickets.orDragAndDrop')}
+                                </span>
                                 <input
                                     type='file'
                                     ref={fileInputRef}
@@ -393,69 +485,95 @@ export default function CreateTicketPage() {
                                     multiple
                                     onChange={handleFileSelect}
                                 />
-                                <div className='flex flex-col items-center gap-3'>
-                                    <div
-                                        className={`rounded-full p-3 transition-colors ${isDragging ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary'}`}
-                                    >
-                                        <Upload className='h-6 w-6' />
-                                    </div>
-                                    <div className='space-y-1'>
-                                        <p className='text-foreground text-sm font-medium'>
-                                            <span className='text-primary hover:underline'>
-                                                {t('tickets.clickToUpload')}
-                                            </span>{' '}
-                                            {t('tickets.orDragAndDrop')}
-                                        </p>
-                                        <p className='text-muted-foreground text-xs'>{t('tickets.maxFileSize')}</p>
-                                    </div>
-                                </div>
                             </div>
-
                             {files.length > 0 && (
-                                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                                <ul className='flex flex-wrap gap-1.5'>
                                     {files.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className='border-border/50 bg-muted/30 hover:bg-muted/50 group flex items-center justify-between rounded-lg border p-3 transition-colors'
+                                        <li
+                                            key={`${file.name}-${idx}`}
+                                            className='bg-background/60 border-border/70 flex max-w-full items-center gap-2 rounded-lg border py-1 pr-1 pl-2.5 text-xs'
                                         >
-                                            <div className='flex min-w-0 items-center gap-3'>
-                                                <Paperclip className='text-muted-foreground h-4 w-4 shrink-0' />
-                                                <div className='min-w-0'>
-                                                    <p className='text-foreground truncate text-sm font-medium'>
-                                                        {file.name}
-                                                    </p>
-                                                    <p className='text-muted-foreground text-xs'>
-                                                        {formatFileSize(file.size)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <Button
+                                            <Paperclip className='text-muted-foreground h-3 w-3 shrink-0' />
+                                            <span className='max-w-[10rem] truncate font-medium'>{file.name}</span>
+                                            <span className='text-muted-foreground shrink-0'>
+                                                {formatBytes(file.size, 1)}
+                                            </span>
+                                            <button
                                                 type='button'
-                                                variant='ghost'
-                                                size='icon'
-                                                className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100'
                                                 onClick={() => removeFile(idx)}
+                                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] rounded p-0.5'
+                                                aria-label={t('tickets.composer.remove_file', { name: file.name })}
                                             >
-                                                <X className='h-4 w-4' />
-                                            </Button>
-                                        </div>
+                                                <X className='h-3 w-3' />
+                                            </button>
+                                        </li>
                                     ))}
-                                </div>
+                                </ul>
                             )}
                         </div>
                     </div>
 
-                    <div className='flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end'>
-                        <Link href='/dashboard/tickets'>
-                            <Button type='button' variant='outline' size='lg' className='border-border/50'>
-                                {t('common.cancel')}
-                            </Button>
-                        </Link>
-                        <Button type='submit' size='lg' className='px-8' loading={creating} disabled={isLoading}>
+                    <div className='bg-muted/20 flex flex-col-reverse gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6'>
+                        <Button asChild type='button' variant='ghost'>
+                            <Link href='/dashboard/tickets'>{t('common.cancel')}</Link>
+                        </Button>
+                        <Button type='submit' loading={creating} disabled={isLoading}>
+                            {!creating && <Send className='mr-1.5 h-4 w-4' />}
                             {creating ? t('tickets.creating') : t('tickets.createTicketButton')}
                         </Button>
                     </div>
                 </form>
+
+                <aside className='space-y-4 lg:sticky lg:top-6 lg:self-start'>
+                    <section className='fp-surface overflow-hidden rounded-lg border'>
+                        <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                            {t('tickets.create.preview')}
+                        </h2>
+                        <div className='flex items-center gap-3 px-4 py-3.5'>
+                            <span aria-hidden className='bg-primary h-2 w-2 shrink-0 rounded-full' />
+                            <div className='min-w-0 flex-1'>
+                                <p
+                                    className={cn(
+                                        'truncate text-sm font-semibold',
+                                        !title.trim() && 'text-muted-foreground font-normal',
+                                    )}
+                                >
+                                    {title.trim() || t('tickets.create.preview_empty')}
+                                </p>
+                                <div className='text-muted-foreground mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs'>
+                                    {selectedPriority && <TicketPriorityTag priority={selectedPriority} />}
+                                    {selectedCategory && <span>{selectedCategory.name}</span>}
+                                    {selectedServer && (
+                                        <span className='inline-flex min-w-0 items-center gap-1'>
+                                            <ServerIcon className='h-3 w-3 shrink-0' />
+                                            <span className='truncate'>{selectedServer.name}</span>
+                                        </span>
+                                    )}
+                                    {files.length > 0 && (
+                                        <span className='inline-flex items-center gap-1'>
+                                            <Paperclip className='h-3 w-3' />
+                                            {files.length}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className='fp-surface overflow-hidden rounded-lg border'>
+                        <h2 className='border-border/60 border-b px-4 py-3 text-sm font-medium'>
+                            {t('tickets.create.tips_title')}
+                        </h2>
+                        <ul className='space-y-3 px-4 py-3.5 text-sm'>
+                            {(['tip_error', 'tip_steps', 'tip_when'] as const).map((key) => (
+                                <li key={key} className='flex gap-2.5'>
+                                    <Check className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
+                                    <span className='text-muted-foreground'>{t(`tickets.create.${key}`)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                </aside>
             </div>
 
             <ServerSelectionModal

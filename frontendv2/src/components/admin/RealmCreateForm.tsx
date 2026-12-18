@@ -74,21 +74,21 @@ export function RealmCreateForm({ onCreated, onCancel, showFooter = true }: Real
     return (
         <div className='space-y-4'>
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.realms.form.name')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.realms.form.name')}</Label>
                 <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className='h-11'
+
                     maxLength={255}
                     placeholder={t('admin.realms.form.name')}
                 />
             </div>
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.realms.form.description')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.realms.form.description')}</Label>
                 <Textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className='min-h-22 resize-y rounded-xl'
+                    className='min-h-22 resize-y rounded-lg'
                     maxLength={65535}
                     placeholder={t('admin.realms.form.description')}
                 />

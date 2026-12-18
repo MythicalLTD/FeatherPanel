@@ -64,7 +64,7 @@ export function UnsavedChangesBar({
                 className,
             )}
         >
-            <div className='border-border bg-card/95 mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
+            <div className='fp-surface mx-auto flex max-w-3xl flex-col gap-3 rounded-lg border p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3' aria-live='polite'>
                     <span className='mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500' aria-hidden='true' />
                     <div className='min-w-0'>
@@ -79,7 +79,7 @@ export function UnsavedChangesBar({
                         <Button
                             type='button'
                             variant='ghost'
-                            className='h-10 flex-1 px-4 sm:flex-none'
+                            className='flex-1 px-4 sm:flex-none'
                             onClick={onDiscard}
                             disabled={saving}
                         >
@@ -88,7 +88,7 @@ export function UnsavedChangesBar({
                     )}
                     <Button
                         type='button'
-                        className='h-10 flex-1 px-4 sm:flex-none'
+                        className='flex-1 px-4 sm:flex-none'
                         onClick={onSave}
                         disabled={saving || saveDisabled}
                         loading={saving}

@@ -45,14 +45,12 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.remote_app_name')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.remote_app_name')}</Label>
                         <Input value={panelAppName} readOnly disabled />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.remote_app_name_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.remote_app_name_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.remote_timeout')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.remote_timeout')}</Label>
                         <div className='relative'>
                             <Input
                                 type='number'
@@ -63,19 +61,15 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                                 }
                                 error={!!errors.remoteTimeout}
                             />
-                            <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                            <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                 {t('admin.webNodes.form.seconds')}
                             </span>
                         </div>
-                        {errors.remoteTimeout && (
-                            <p className='text-[10px] font-bold text-red-500 uppercase'>{errors.remoteTimeout}</p>
-                        )}
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.remote_timeout_help')}
-                        </p>
+                        {errors.remoteTimeout && <p className='text-destructive text-xs'>{errors.remoteTimeout}</p>}
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.remote_timeout_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.remote_retry_limit')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.remote_retry_limit')}</Label>
                         <Input
                             type='number'
                             min={0}
@@ -85,7 +79,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             }
                             error={!!errors.remoteRetryLimit}
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.webNodes.form.remote_retry_limit_help')}
                         </p>
                     </div>
@@ -106,7 +100,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.sftp_enabled')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.sftp_enabled')}</Label>
                         <Select
                             value={form.sftpEnabled}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -116,12 +110,10 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='true'>{t('admin.webNodes.form.sftp_enabled_yes')}</option>
                             <option value='false'>{t('admin.webNodes.form.sftp_enabled_no')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.sftp_enabled_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.sftp_enabled_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.sftp_key_algorithm')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.sftp_key_algorithm')}</Label>
                         <Select
                             value={form.sftpKeyAlgorithm}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -134,12 +126,12 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='rsa-sha2-256'>rsa-sha2-256</option>
                             <option value='ecdsa-sha2-nistp256'>ecdsa-sha2-nistp256</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.webNodes.form.sftp_key_algorithm_help')}
                         </p>
                     </div>
                     <div className='space-y-2 md:col-span-2'>
-                        <Label className='text-sm font-semibold'>
+                        <Label className='text-sm font-medium'>
                             {t('admin.webNodes.form.sftp_disable_password_auth')}
                         </Label>
                         <Select
@@ -152,7 +144,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='false'>{t('admin.webNodes.form.sftp_disable_password_auth_no')}</option>
                             <option value='true'>{t('admin.webNodes.form.sftp_disable_password_auth_yes')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.webNodes.form.sftp_disable_password_auth_help')}
                         </p>
                     </div>
@@ -166,12 +158,12 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
             >
                 <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                     <div className='space-y-2 md:col-span-2'>
-                        <p className='text-muted-foreground rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed'>
+                        <p className='text-muted-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs leading-relaxed'>
                             {t('admin.webNodes.form.ftp_security_note')}
                         </p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ftp_enabled')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.ftp_enabled')}</Label>
                         <Select
                             value={form.ftpEnabled}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -181,12 +173,10 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                             <option value='false'>{t('admin.webNodes.form.ftp_enabled_no')}</option>
                             <option value='true'>{t('admin.webNodes.form.ftp_enabled_yes')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.webNodes.form.ftp_enabled_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.webNodes.form.ftp_enabled_help')}</p>
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ftp_port')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.ftp_port')}</Label>
                         <Input
                             type='number'
                             min={1}
@@ -199,7 +189,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ftp_passive_min')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.ftp_passive_min')}</Label>
                         <Input
                             type='number'
                             min={1024}
@@ -212,7 +202,7 @@ export function RemoteSftpTab({ form, setForm, errors }: RemoteSftpTabProps) {
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.webNodes.form.ftp_passive_max')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.webNodes.form.ftp_passive_max')}</Label>
                         <Input
                             type='number'
                             min={1024}

@@ -73,7 +73,10 @@ class SelfTest
                 $hasErrors = true;
             }
         } catch (\Exception $e) {
-            $checks['redis'] = ['status' => false, 'message' => $e->getMessage()];
+            // The route is public: log the cause, never mirror it into the response
+            // (connection strings / host names end up in these messages).
+            \App\App::getInstance(true)->getLogger()->warning('Self-test redis check failed: ' . $e->getMessage());
+            $checks['redis'] = ['status' => false, 'message' => 'Failed'];
             $hasErrors = true;
         }
 

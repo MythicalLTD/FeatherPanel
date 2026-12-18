@@ -14,7 +14,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import {
-    formatCustomAccent,
     getCustomAccentHex,
     hexToHslComponents,
     hexToHslCss,
@@ -268,17 +267,6 @@ export function resolveAccentForeground(accentColor: string): string {
 
 export function resolveAccentSwatchCss(accentColor: string): string {
     return `hsl(${resolveAccentHsl(accentColor)})`;
-}
-
-export function normalizeAccentInput(value: string): string {
-    if (isPresetAccent(value)) {
-        return value;
-    }
-    const hex = value.startsWith('#') ? value : `#${value}`;
-    if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-        return formatCustomAccent(hex);
-    }
-    return 'purple';
 }
 
 /** JSON blobs for the inline boot script in layout.tsx */

@@ -19,12 +19,15 @@ import { getApiErrorMessage } from '@/lib/api-errors';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import api from '@/lib/api';
+import { activityLabel } from '@/lib/activity-labels';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { ActivityTrendChart, ActivityBreakdownChart } from '@/components/admin/analytics/ActivityCharts';
+import { RankedList, SimpleBarChart } from '@/components/admin/analytics/SharedCharts';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Activity, Clock, Calendar, TrendingUp, List } from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface ActivityStats {
     total: number;
@@ -60,16 +63,18 @@ export default function ActivityAnalyticsPage() {
     const [trend, setTrend] = useState<ActivityTrend[]>([]);
     const [breakdown, setBreakdown] = useState<ActivityBreakdown[]>([]);
     const [topActivities, setTopActivities] = useState<TopActivity[]>([]);
+    const [hourly, setHourly] = useState<{ label: string; count: number }[]>([]);
 
     const fetchData = React.useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const [statsRes, trendRes, breakdownRes, topRes] = await Promise.all([
+            const [statsRes, trendRes, breakdownRes, topRes, hourlyRes] = await Promise.all([
                 api.get('/admin/analytics/activity/stats'),
                 api.get('/admin/analytics/activity/trend'),
                 api.get('/admin/analytics/activity/breakdown'),
-                api.get('/admin/analytics/activity/top?limit=5'),
+                api.get('/admin/analytics/activity/top?limit=10'),
+                api.get('/admin/analytics/activity/hourly'),
             ]);
 
             setStats(statsRes.data.data);
@@ -77,11 +82,12 @@ export default function ActivityAnalyticsPage() {
 
             setBreakdown(
                 (breakdownRes.data.data.activities || []).map((a: { name: string; count: number }) => ({
-                    activity_type: a.name,
+                    activity_type: activityLabel(a.name, t),
                     count: a.count,
                 })),
             );
             setTopActivities(topRes.data.data.activities || []);
+            setHourly(hourlyRes.data.data.data || []);
         } catch (err) {
             console.error('Failed to fetch activity analytics:', err);
             setError(getApiErrorMessage(err, t, 'admin.analytics.activity.error'));
@@ -107,17 +113,7 @@ export default function ActivityAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
     return (
@@ -172,7 +168,11 @@ export default function ActivityAnalyticsPage() {
                         <ResourceCard
                             title={(topActivities[0]?.count ?? 0).toString()}
                             subtitle={t('admin.analytics.activity.top_activity_type')}
-                            description={topActivities[0]?.name ?? t('admin.analytics.activity.no_activity_data')}
+                            description={
+                                topActivities[0]
+                                    ? activityLabel(topActivities[0].name, t)
+                                    : t('admin.analytics.activity.no_activity_data')
+                            }
                             icon={List}
                             className='fp-surface border'
                         />
@@ -182,6 +182,27 @@ export default function ActivityAnalyticsPage() {
                 <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-3'>
                     <ActivityTrendChart data={trend} />
                     <ActivityBreakdownChart data={breakdown} />
+                </div>
+
+                <div className='grid gap-4 lg:grid-cols-3'>
+                    <SimpleBarChart
+                        title={t('admin.analytics.activity.hourly_title')}
+                        description={t('admin.analytics.activity.hourly_desc')}
+                        data={hourly.map((h) => ({ name: h.label, value: h.count }))}
+                        color='#8b5cf6'
+                        className='lg:col-span-2'
+                    />
+                    <RankedList
+                        title={t('admin.analytics.activity.top_title')}
+                        description={t('admin.analytics.activity.top_desc')}
+                        empty={t('admin.analytics.activity.no_activity_data')}
+                        items={topActivities.map((a) => ({
+                            key: a.name,
+                            label: activityLabel(a.name, t),
+                            title: a.name,
+                            value: a.count,
+                        }))}
+                    />
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('admin-analytics-activity', 'bottom-of-page')} />

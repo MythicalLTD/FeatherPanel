@@ -28,8 +28,11 @@ use App\Helpers\ApiResponse;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
+use App\Helpers\UserIgnoredFiles;
 use App\Helpers\DaemonCapabilities;
+use App\Helpers\DaemonFeatureProbe;
 use App\Helpers\SubuserPermissionChecker;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
@@ -189,10 +192,19 @@ class SubuserController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'page' => 'sometimes|nullable|integer',
+            'per_page' => 'sometimes|nullable|integer',
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get page and per_page from query parameters
-        $page = max(1, (int) $request->query->get('page', 1));
-        $perPage = max(1, min(100, (int) $request->query->get('per_page', 20)));
-        $search = $request->query->get('search', '');
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = max(1, min(100, (int) ($query['per_page'] ?? 20)));
+        $search = (string) ($query['search'] ?? '');
 
         // Get subusers from database with pagination and user details
         $subusers = Subuser::getSubusersWithDetailsByServerId($server['id']);
@@ -216,6 +228,7 @@ class SubuserController
                 $decoded = json_decode($subuser['permissions'], true);
                 $subuser['permissions'] = is_array($decoded) ? $decoded : [];
             }
+            $subuser['ignored_files'] = UserIgnoredFiles::decode($subuser['ignored_files'] ?? null);
         }
         unset($subuser); // Unset reference
 
@@ -300,7 +313,7 @@ class SubuserController
             return ApiResponse::error('Subuser not found', 'SUBUSER_NOT_FOUND', 404);
         }
 
-        return ApiResponse::success($subuser);
+        return ApiResponse::success(self::presentIgnoredFiles($subuser));
     }
 
     #[OA\Post(
@@ -352,18 +365,13 @@ class SubuserController
             return $permissionCheck;
         }
 
-        // Get request data
-        $data = json_decode($request->getContent(), true);
-        if (!$data) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
-        }
-
-        // Validate required fields
-        $required = ['email'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || empty($data[$field])) {
-                return ApiResponse::error("Missing required field: $field", 'MISSING_REQUIRED_FIELD', 400);
-            }
+        // Get request data (ignored_files may be a list or newline-separated text: parseIgnoredFiles() checks it)
+        $data = RequestValidator::json($request, [
+            'email' => 'required|string|max:255|single_line',
+            'ignored_files' => 'sometimes|nullable',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Validate email format
@@ -377,8 +385,12 @@ class SubuserController
             return ApiResponse::error('User not found with this email', 'USER_NOT_FOUND', 404);
         }
 
+        if (Server::isSystem($server)) {
+            return ApiResponse::error('System servers cannot have subusers', 'SYSTEM_SERVER_NO_SUBUSERS', 400);
+        }
+
         $ownerServerID = $server['owner_id'];
-        if ($ownerServerID == $user['id']) {
+        if ($ownerServerID !== null && (int) $ownerServerID === (int) $user['id']) {
             return ApiResponse::error('Cannot add yourself as a subuser', 'CANNOT_ADD_SELF', 400);
         }
 
@@ -393,6 +405,13 @@ class SubuserController
             return ApiResponse::error('User is already a subuser for this server', 'SUBUSER_ALREADY_EXISTS', 400);
         }
 
+        // Optional ignored_files patterns; a subuser with patterns passes its own on.
+        $ignoredFiles = array_key_exists('ignored_files', $data) ? self::parseIgnoredFiles($data['ignored_files']) : [];
+        if ($ignoredFiles === null) {
+            return ApiResponse::error('ignored_files must be a list of at most ' . UserIgnoredFiles::MAX_PATTERNS . ' patterns of at most ' . UserIgnoredFiles::MAX_PATTERN_LENGTH . ' characters', 'INVALID_IGNORED_FILES', 400);
+        }
+        $ignoredFiles = self::withActorPatterns((int) ($actor['id'] ?? 0), (int) $server['id'], $ignoredFiles);
+
         // Prepare subuser data - Start with NO permissions by default (user must assign them)
         $subuserData = [
             'user_id' => $user['id'],
@@ -401,6 +420,10 @@ class SubuserController
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
+        $encodedIgnored = UserIgnoredFiles::encode($ignoredFiles);
+        if ($encodedIgnored !== null) {
+            $subuserData['ignored_files'] = $encodedIgnored;
+        }
 
         // Create subuser
         $subuserId = Subuser::createSubuser($subuserData);
@@ -433,7 +456,7 @@ class SubuserController
             );
         }
 
-        return ApiResponse::success($subuser, 'Subuser created successfully', 201);
+        return ApiResponse::success(self::presentIgnoredFiles($subuser), 'Subuser created successfully', 201);
     }
 
     #[OA\Put(
@@ -504,18 +527,44 @@ class SubuserController
             return ApiResponse::error('You cannot modify your own subuser permissions', 'CANNOT_MODIFY_SELF', 403);
         }
 
-        // Get request data
-        $data = json_decode($request->getContent(), true);
-        if (!$data || !is_array($data)) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        // Get request data (ignored_files may be a list or newline-separated text: parseIgnoredFiles() checks it)
+        $data = RequestValidator::json($request, [
+            'permissions' => 'sometimes|array|max:500',
+            'permissions.*' => 'string|max:191|single_line',
+            'ignored_files' => 'sometimes|nullable',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Only permissions may be updated via this endpoint
-        if (!array_key_exists('permissions', $data) || !is_array($data['permissions'])) {
+        $previousPermissions = json_decode((string) ($subuser['permissions'] ?? '[]'), true);
+        if (!is_array($previousPermissions)) {
+            $previousPermissions = [];
+        }
+
+        // Permissions and ignored_files may be updated via this endpoint
+        $hasIgnoredFiles = array_key_exists('ignored_files', $data);
+        if (!$hasIgnoredFiles && (!array_key_exists('permissions', $data) || !is_array($data['permissions']))) {
+            return ApiResponse::error('Permissions array is required', 'INVALID_PERMISSIONS', 400);
+        }
+        if (array_key_exists('permissions', $data) && !is_array($data['permissions'])) {
             return ApiResponse::error('Permissions array is required', 'INVALID_PERMISSIONS', 400);
         }
 
-        $permissions = array_values(array_unique($data['permissions']));
+        $previousIgnored = UserIgnoredFiles::decode($subuser['ignored_files'] ?? null);
+        $ignoredFiles = $previousIgnored;
+        if ($hasIgnoredFiles) {
+            $ignoredFiles = self::parseIgnoredFiles($data['ignored_files']);
+            if ($ignoredFiles === null) {
+                return ApiResponse::error('ignored_files must be a list of at most ' . UserIgnoredFiles::MAX_PATTERNS . ' patterns of at most ' . UserIgnoredFiles::MAX_PATTERN_LENGTH . ' characters', 'INVALID_IGNORED_FILES', 400);
+            }
+            $ignoredFiles = self::withActorPatterns((int) ($actor['id'] ?? 0), (int) $server['id'], $ignoredFiles);
+        }
+        $addedIgnored = array_values(array_diff($ignoredFiles, $previousIgnored));
+        $removedIgnored = array_values(array_diff($previousIgnored, $ignoredFiles));
+        $ignoredChanged = $addedIgnored !== [] || $removedIgnored !== [];
+
+        $permissions = array_values(array_unique(is_array($data['permissions'] ?? null) ? $data['permissions'] : $previousPermissions));
 
         if (!Subuser::validatePermissions($permissions)) {
             return ApiResponse::error('One or more permissions are invalid', 'INVALID_PERMISSIONS', 400);
@@ -530,10 +579,6 @@ class SubuserController
             );
         }
 
-        $previousPermissions = json_decode((string) ($subuser['permissions'] ?? '[]'), true);
-        if (!is_array($previousPermissions)) {
-            $previousPermissions = [];
-        }
         $removedPermissions = array_values(array_diff($previousPermissions, $permissions));
         $grantedPermissions = array_values(array_diff($permissions, $previousPermissions));
 
@@ -541,6 +586,9 @@ class SubuserController
             'permissions' => json_encode($permissions),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
+        if ($ignoredChanged) {
+            $updateData['ignored_files'] = UserIgnoredFiles::encode($ignoredFiles);
+        }
 
         // Update subuser
         $success = Subuser::updateSubuser($subuserId, $updateData);
@@ -634,10 +682,16 @@ class SubuserController
             }
         }
 
+        if ($ignoredChanged) {
+            $this->applyIgnoredFilesChange($server, $node, $subuser, $permissions, $ignoredFiles, $addedIgnored !== [], $actor);
+        }
+
         $this->logActivity($server, $node, 'subuser_updated', [
             'subuser_id' => $subuserId,
             'granted_permissions' => $grantedPermissions,
             'removed_permissions' => $removedPermissions,
+            'ignored_files_added' => $addedIgnored,
+            'ignored_files_removed' => $removedIgnored,
         ], $actor);
 
         // Get updated subuser
@@ -656,7 +710,7 @@ class SubuserController
             );
         }
 
-        return ApiResponse::success($updatedSubuser, 'Subuser updated successfully');
+        return ApiResponse::success(self::presentIgnoredFiles($updatedSubuser), 'Subuser updated successfully');
     }
 
     #[OA\Delete(
@@ -861,7 +915,7 @@ class SubuserController
             'subuser' => $subuser,
         ], $user);
 
-        return ApiResponse::success($subuser);
+        return ApiResponse::success(self::presentIgnoredFiles($subuser));
     }
 
     #[OA\Get(
@@ -921,7 +975,7 @@ class SubuserController
             'subusers' => $subusers,
         ], $user);
 
-        return ApiResponse::success($subusers);
+        return ApiResponse::success(array_map(static fn ($row) => is_array($row) ? self::presentIgnoredFiles($row) : $row, $subusers));
     }
 
     #[OA\Get(
@@ -971,9 +1025,16 @@ class SubuserController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get search query
-        $search = $request->query->get('search', '');
-        if (empty($search)) {
+        $search = (string) ($query['search'] ?? '');
+        if ($search === '') {
             return ApiResponse::error('Search query is required', 'MISSING_SEARCH_QUERY', 400);
         }
 
@@ -1094,6 +1155,114 @@ class SubuserController
     /**
      * Create a Wings instance for the given node.
      */
+    /**
+     * Patterns from a request: a list of strings or one pattern per line. null when the
+     * value is not valid.
+     *
+     * @return string[]|null
+     */
+    private static function parseIgnoredFiles(mixed $value): ?array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        if (is_string($value)) {
+            $value = preg_split('/\r?\n/', $value) ?: [];
+        }
+        if (!is_array($value) || count($value) > 1000) {
+            return null;
+        }
+        $meaningful = 0;
+        foreach ($value as $pattern) {
+            if (!is_string($pattern) || strlen(trim($pattern)) > UserIgnoredFiles::MAX_PATTERN_LENGTH) {
+                return null;
+            }
+            $trimmed = trim($pattern);
+            if ($trimmed !== '' && !str_starts_with($trimmed, '#')) {
+                ++$meaningful;
+            }
+        }
+        if ($meaningful > UserIgnoredFiles::MAX_PATTERNS) {
+            return null;
+        }
+
+        return UserIgnoredFiles::normalize($value);
+    }
+
+    /**
+     * A subuser that has patterns itself cannot give another subuser access to them:
+     * its own patterns are always added.
+     *
+     * @param string[] $patterns
+     *
+     * @return string[]
+     */
+    private static function withActorPatterns(int $actorId, int $serverId, array $patterns): array
+    {
+        $own = UserIgnoredFiles::forUser($actorId, $serverId);
+        if ($own === []) {
+            return $patterns;
+        }
+
+        return array_slice(UserIgnoredFiles::normalize(array_merge($own, $patterns)), 0, UserIgnoredFiles::MAX_PATTERNS);
+    }
+
+    /** Subuser row with ignored_files as a list. */
+    private static function presentIgnoredFiles(?array $subuser): ?array
+    {
+        if ($subuser === null) {
+            return null;
+        }
+        $subuser['ignored_files'] = UserIgnoredFiles::decode($subuser['ignored_files'] ?? null);
+
+        return $subuser;
+    }
+
+    /**
+     * Sends changed ignored_files to the daemon so open console, SFTP and file sessions
+     * use them. When the daemon cannot take them and patterns were added, the
+     * subuser's sessions are ended so new ones start with the patterns.
+     *
+     * @param string[] $permissions
+     * @param string[] $ignoredFiles
+     */
+    private function applyIgnoredFilesChange(array $server, array $node, array $subuser, array $permissions, array $ignoredFiles, bool $restricted, array $actor): void
+    {
+        $subuserUser = User::getUserById((int) $subuser['user_id']);
+        if (!$subuserUser || empty($subuserUser['uuid'])) {
+            return;
+        }
+        $pushed = false;
+        if (DaemonFeatureProbe::has($node, DaemonFeatureProbe::USER_IGNORED_FILES)) {
+            try {
+                $response = Wings::fromNode($node, 15)->getServer()->updateWsPermissions((string) $server['uuid'], [
+                    [
+                        'user' => $subuserUser['uuid'],
+                        'permissions' => $permissions,
+                        'ignored_files' => $ignoredFiles,
+                    ],
+                ]);
+                $pushed = $response->isSuccessful();
+                if (!$pushed) {
+                    App::getInstance(true)->getLogger()->warning('Sending ignored files to the daemon failed for subuser ' . $subuser['id'] . ': ' . $response->getError());
+                }
+            } catch (\Throwable $e) {
+                App::getInstance(true)->getLogger()->warning('Sending ignored files to the daemon failed for subuser ' . $subuser['id'] . ': ' . $e->getMessage());
+            }
+        }
+        if ($pushed || !$restricted) {
+            return;
+        }
+        try {
+            $deauth = Wings::fromNode($node, 15)->getServer()->deAuthUser((string) $subuserUser['uuid'], (string) $server['uuid']);
+            if (!$deauth->isSuccessful()) {
+                App::getInstance(true)->getLogger()->warning('Ending sessions after an ignored files change failed for subuser ' . $subuser['id'] . ': ' . $deauth->getError());
+            }
+        } catch (\Throwable $e) {
+            App::getInstance(true)->getLogger()->warning('Ending sessions after an ignored files change failed for subuser ' . $subuser['id'] . ': ' . $e->getMessage());
+        }
+    }
+
     private function createWings(array $node): Wings
     {
         return Wings::fromNode($node, 30);

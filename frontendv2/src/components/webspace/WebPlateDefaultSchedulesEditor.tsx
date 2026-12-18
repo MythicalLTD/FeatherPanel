@@ -104,6 +104,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 })}
                             </p>
                             <Button
+                                aria-label={t('common.delete')}
                                 type='button'
                                 variant='ghost'
                                 size='sm'
@@ -115,9 +116,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                         </div>
 
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                {t('serverSchedules.name')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('serverSchedules.name')}</Label>
                             <Input
                                 value={schedule.name}
                                 onChange={(e) => updateSchedule(index, { name: e.target.value })}
@@ -146,9 +145,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
 
                         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                    {t('serverSchedules.timezone')}
-                                </Label>
+                                <Label className='text-sm font-medium'>{t('serverSchedules.timezone')}</Label>
                                 <HeadlessSelect
                                     value={schedule.timezone}
                                     onChange={(val) => updateSchedule(index, { timezone: String(val) })}
@@ -157,9 +154,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                    {t('serverSchedules.scheduleEnabled')}
-                                </Label>
+                                <Label className='text-sm font-medium'>{t('serverSchedules.scheduleEnabled')}</Label>
                                 <HeadlessSelect
                                     value={schedule.is_active ? '1' : '0'}
                                     onChange={(val) => updateSchedule(index, { is_active: String(val) === '1' })}
@@ -171,9 +166,7 @@ export function WebPlateDefaultSchedulesEditor({ schedules, onChange, disabled }
                                 />
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                    {t('admin.webPlates.form.schedule_lock')}
-                                </Label>
+                                <Label className='text-sm font-medium'>{t('admin.webPlates.form.schedule_lock')}</Label>
                                 <HeadlessSelect
                                     value={schedule.is_locked !== false ? '1' : '0'}
                                     onChange={(val) => updateSchedule(index, { is_locked: String(val) === '1' })}

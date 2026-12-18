@@ -24,6 +24,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Middleware\AuthMiddleware;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Plugins\Events\Events\UserSshKeyEvent;
 use Symfony\Component\HttpFoundation\Response;
@@ -314,21 +315,17 @@ class UserSshKeyController
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if ($data == null) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
+        // Only name and public_key are accepted; the fingerprint is always computed.
+        $data = RequestValidator::json($request, [
+            'name' => 'required|string|max:191|single_line',
+            'public_key' => 'required|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Validate required fields
-        $required = ['name', 'public_key'];
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                return ApiResponse::error("Missing required field: $field", 'MISSING_REQUIRED_FIELD', 400);
-            }
-        }
-
-        // Validate data length
-        if (strlen($data['name']) < 1 || strlen($data['name']) > 191) {
+        // Validate data length (bytes, as before)
+        if (strlen($data['name']) > 191) {
             return ApiResponse::error('Name must be between 1 and 191 characters', 'INVALID_NAME_LENGTH', 400);
         }
 
@@ -431,28 +428,16 @@ class UserSshKeyController
             return ApiResponse::error('You are not allowed to access this SSH key', 'UNAUTHORIZED_ACCESS', 403);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if ($data == null) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
-        }
-
-        // Validate allowed fields
-        $allowedFields = ['name', 'public_key'];
-        $validData = [];
-        foreach ($data as $key => $value) {
-            if (in_array($key, $allowedFields)) {
-                $validData[$key] = $value;
-            }
+        $validData = RequestValidator::json($request, [
+            'name' => 'sometimes|filled|string|max:191|single_line',
+            'public_key' => 'sometimes|filled|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($validData instanceof Response) {
+            return $validData;
         }
 
         if (empty($validData)) {
             return ApiResponse::error('No valid fields to update', 'NO_VALID_FIELDS', 400);
-        }
-
-        foreach ($validData as $key => $value) {
-            if (!is_string($value)) {
-                return ApiResponse::error("Field $key must be a string", 'INVALID_DATA_TYPE', 400);
-            }
         }
 
         // Validate data length
@@ -488,7 +473,7 @@ class UserSshKeyController
                 [
                     'user_uuid' => $user['uuid'],
                     'ssh_key' => $updatedSshKey,
-                    'updated_data' => $data,
+                    'updated_data' => $validData,
                 ]
             );
         }
@@ -877,9 +862,11 @@ class UserSshKeyController
             return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if ($data == null || !isset($data['public_key']) || !is_string($data['public_key'])) {
-            return ApiResponse::error('Public key is required', 'PUBLIC_KEY_REQUIRED', 400);
+        $data = RequestValidator::json($request, [
+            'public_key' => 'required|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $publicKey = trim($data['public_key']);

@@ -41,6 +41,7 @@ import {
 import { useServer } from '@/contexts/ServerContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
 
 /** Same icons as the server sidebar, so the header and the active nav item always match. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
@@ -142,6 +143,7 @@ interface ResourcePageHeaderProps {
     trail: ServerPageCrumb[];
     title: string;
     description?: ReactNode;
+    /** Accepted for compatibility; the header shows no icon tile. */
     icon: LucideIcon | ComponentType<{ className?: string }>;
     actions?: ReactNode;
     className?: string;
@@ -149,27 +151,23 @@ interface ResourcePageHeaderProps {
 }
 
 /**
- * Presentational header card used by game server pages and VDS pages alike, so both modules share
+ * Presentational header used by game server pages and VDS pages alike, so both modules share
  * the same breadcrumbs, icon tile, title, description and actions layout.
  */
 export function ResourcePageHeader({
     trail,
     title,
     description,
-    icon: Icon,
     actions,
     className,
     children,
 }: ResourcePageHeaderProps) {
     const { t } = useTranslation();
     return (
-        <section className={cn('fp-surface rounded-xl border px-4 py-3 sm:px-5 sm:py-4', className)}>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <section className={cn('min-w-0', className)}>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
                 <div className='flex min-w-0 items-center gap-3'>
-                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
-                        <Icon className='h-5 w-5' aria-hidden />
-                    </div>
-                    <div className='min-w-0'>
+                    <div className='min-w-0 space-y-1'>
                         <nav aria-label={t('breadcrumbs.label')} className='min-w-0'>
                             <ol className='text-muted-foreground flex min-w-0 items-center gap-1 text-xs'>
                                 {trail.map((crumb, i) => (
@@ -188,20 +186,17 @@ export function ResourcePageHeader({
                                         ) : (
                                             <span className='max-w-40 truncate'>{crumb.label}</span>
                                         )}
-                                        <ChevronRight className='h-3 w-3 shrink-0 opacity-60' aria-hidden />
+                                        {i < trail.length - 1 ? (
+                                            <ChevronRight className='h-3 w-3 shrink-0 opacity-50' aria-hidden />
+                                        ) : null}
                                     </li>
                                 ))}
-                                <li aria-current='page' className='text-foreground min-w-0 truncate font-medium'>
-                                    {title}
-                                </li>
                             </ol>
                         </nav>
-                        <h1 className='truncate text-base leading-tight font-semibold tracking-tight sm:text-lg'>
+                        <h1 className='truncate text-xl leading-tight font-semibold tracking-tight sm:text-[1.375rem] sm:leading-8'>
                             {title}
                         </h1>
-                        {description && (
-                            <div className='text-muted-foreground line-clamp-2 text-xs sm:text-sm'>{description}</div>
-                        )}
+                        {description && <div className='text-muted-foreground line-clamp-2 text-sm'>{description}</div>}
                     </div>
                 </div>
                 {actions && (
@@ -211,12 +206,14 @@ export function ResourcePageHeader({
                 )}
             </div>
 
-            {children && <div className='border-border/60 mt-3 border-t pt-3'>{children}</div>}
+            <NavigationHubTabs className='mt-4' />
+            {children && <div className='mt-4'>{children}</div>}
         </section>
     );
 }
 
 /** Filter/search card that sits directly under a ServerPageHeader. */
 export function ServerPageToolbar({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('fp-surface space-y-3 rounded-xl border p-3 sm:p-4', className)}>{children}</div>;
+    // Flat on purpose: filters sit on the page, the list below is the only card.
+    return <div className={cn('space-y-3', className)}>{children}</div>;
 }

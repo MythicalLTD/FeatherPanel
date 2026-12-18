@@ -260,6 +260,8 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                             routes: (matchingItem.routes ?? {}) as Record<string, SurfaceRoute>,
                         });
                         setIframeSrc(null);
+                        // Native pages render in-panel, so no iframe ever loads and clears this.
+                        setIframeLoading(false);
                         return;
                     }
                     setNativeSurface(null);
@@ -434,12 +436,12 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
         if (isPluginNotFound) {
             return (
                 <div className='flex min-h-[60vh] flex-col items-center justify-center p-8 text-center'>
-                    <div className='bg-muted/40 text-muted-foreground border-border/50 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border'>
-                        <FileQuestion className='h-7 w-7' strokeWidth={1.5} />
+                    <div className='bg-muted/40 text-muted-foreground border-border/50 mb-6 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                        <FileQuestion className='h-5 w-5' strokeWidth={1.5} />
                     </div>
                     <div className='max-w-md space-y-3'>
-                        <p className='text-muted-foreground font-mono text-xs tracking-[0.25em] uppercase'>404</p>
-                        <h2 className='text-2xl font-bold tracking-tight'>{t('errors.404.title')}</h2>
+                        <p className='text-muted-foreground font-mono text-xs tracking-wide uppercase'>404</p>
+                        <h2 className='text-lg font-semibold tracking-tight'>{t('errors.404.title')}</h2>
                         <p className='text-muted-foreground text-sm leading-relaxed'>{t('errors.404.message')}</p>
                         <div className='flex flex-col justify-center gap-3 pt-4 sm:flex-row'>
                             <Button onClick={() => safeBack(router, '/dashboard')} variant='outline'>
@@ -461,7 +463,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
         return (
             <div className='flex h-[50vh] flex-col items-center justify-center p-4 text-center'>
                 <AlertTriangle className='text-destructive mb-4 h-12 w-12' />
-                <h3 className='mb-2 text-xl font-bold'>{error}</h3>
+                <h3 className='mb-2 text-base font-semibold'>{error}</h3>
                 <p className='text-muted-foreground mb-4'>
                     {isSpellRestriction ? t('errors.plugin.spell_restriction') : t('errors.plugin.load_failed')}
                 </p>
@@ -483,7 +485,7 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                 <div className='absolute right-6 bottom-6 z-30'>
                     <button
                         onClick={retryLoad}
-                        className='bg-primary text-primary-foreground flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium shadow-lg transition-all'
+                        className='bg-primary text-primary-foreground hover:bg-primary/90 flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium shadow-sm transition-colors'
                         title={t('errors.plugin.reload_title')}
                     >
                         <RefreshCw className={cn('h-4 w-4', iframeLoading && 'animate-spin')} />
@@ -492,26 +494,23 @@ export default function PluginPage({ context, serverUuid, vdsId, webspaceUuid }:
                 </div>
             )}
 
-            {iframeLoading && (
-                <div className='bg-background/20 absolute inset-0 z-20 flex flex-col items-center justify-center backdrop-blur-sm'>
+            {iframeLoading && iframeSrc && (
+                <div className='bg-background/80 absolute inset-0 z-20 flex flex-col items-center justify-center'>
                     <div className='relative mb-6'>
-                        <div className='border-muted border-t-primary h-16 w-16 animate-spin rounded-full border-4' />
-                        <div className='bg-primary/20 absolute inset-0 h-16 w-16 animate-pulse rounded-full' />
+                        <div className='border-muted border-t-primary h-6 w-6 animate-spin rounded-full border-2' />
                     </div>
-                    <p className='text-muted-foreground text-lg font-medium'>{t('errors.plugin.loading_content')}</p>
+                    <p className='text-muted-foreground text-sm'>{t('errors.plugin.loading_content')}</p>
                 </div>
             )}
 
             {iframeError && (
-                <div className='bg-background/50 absolute inset-0 z-20 flex flex-col items-center justify-center p-8 text-center backdrop-blur-md'>
-                    <div className='bg-destructive/10 mb-6 flex h-20 w-20 items-center justify-center rounded-full'>
-                        <AlertTriangle className='text-destructive h-10 w-10' />
-                    </div>
-                    <h3 className='mb-3 text-xl font-bold'>{t('errors.plugin.failed_to_load')}</h3>
-                    <p className='text-muted-foreground mb-6 max-w-md'>{iframeError}</p>
+                <div className='bg-background/80 absolute inset-0 z-20 flex flex-col items-center justify-center p-8 text-center'>
+                    <AlertTriangle className='text-muted-foreground mb-3 h-6 w-6' />
+                    <h3 className='mb-1 text-base font-semibold'>{t('errors.plugin.failed_to_load')}</h3>
+                    <p className='text-muted-foreground mb-5 max-w-md text-sm'>{iframeError}</p>
                     <button
                         onClick={retryLoad}
-                        className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl px-6 py-3 font-medium transition-all'
+                        className='border-border hover:bg-foreground/[0.04] h-9 rounded-md border px-4 text-sm font-medium transition-colors'
                     >
                         {t('errors.plugin.retry_loading')}
                     </button>

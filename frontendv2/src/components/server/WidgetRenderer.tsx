@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -28,9 +29,15 @@ import { PluginWidget } from '@/types/plugin-widgets';
 import { isCloudflareChallengeDocument, withCacheBuster } from '@/lib/cloudflare-challenge';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
 import { PluginErrorBoundary } from '@/components/plugins/PluginErrorBoundary';
-import { PluginSurfaceRenderer } from '@/components/plugins/PluginSurfaceRenderer';
 import { isNativeSurface, type SurfaceRoute } from '@/lib/plugin-surface';
 import type { BuilderBlock } from '@/lib/plugin-builder';
+
+// Native plugin surfaces are rare compared to iframe widgets, and their renderer pulls in a
+// lot of UI code. Load it on demand so pages that only show iframe widgets (or none) stay light.
+const PluginSurfaceRenderer = dynamic(
+    () => import('@/components/plugins/PluginSurfaceRenderer').then((m) => m.PluginSurfaceRenderer),
+    { ssr: false },
+);
 
 interface WidgetRendererProps {
     widgets: PluginWidget[];
@@ -430,7 +437,7 @@ export function WidgetRenderer({
                                             ? t('dashboard.layout.show_plugin_widget')
                                             : t('dashboard.layout.hide_plugin_widget')
                                     }
-                                    className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform hover:scale-105'
+                                    className='bg-background border-border text-muted-foreground absolute -top-2 -right-2 z-20 rounded-full border p-2 shadow-sm transition-transform'
                                 >
                                     {isHidden ? (
                                         <Eye className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
@@ -439,7 +446,7 @@ export function WidgetRenderer({
                                     )}
                                 </button>
                             )}
-                            <div className={cn(isHidden && isCustomizing && 'rounded-xl opacity-30 grayscale')}>
+                            <div className={cn(isHidden && isCustomizing && 'rounded-lg opacity-30 grayscale')}>
                                 {shouldRenderAsCard(widget) ? (
                                     <Card
                                         className={cn(
@@ -453,20 +460,20 @@ export function WidgetRenderer({
                                             <CardHeader className={cn('space-y-1 pb-4', widget.classes?.header)}>
                                                 <div className='flex items-center gap-3'>
                                                     {getCardIcon(widget) && (
-                                                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                                            <span className='text-sm font-bold tracking-wider uppercase'>
+                                                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
+                                                            <span className='text-sm font-medium'>
                                                                 {getCardIcon(widget)}
                                                             </span>
                                                         </div>
                                                     )}
                                                     <div className='flex flex-1 flex-col justify-center gap-0.5'>
                                                         {getHeaderTitle(widget) && (
-                                                            <CardTitle className='text-foreground/90 text-base font-bold tracking-tight'>
+                                                            <CardTitle className='text-foreground/90 text-sm font-semibold'>
                                                                 {getHeaderTitle(widget)}
                                                             </CardTitle>
                                                         )}
                                                         {getHeaderDescription(widget) && (
-                                                            <CardDescription className='text-muted-foreground/70 line-clamp-1 text-xs'>
+                                                            <CardDescription className='text-muted-foreground line-clamp-1 text-xs'>
                                                                 {getHeaderDescription(widget)}
                                                             </CardDescription>
                                                         )}
@@ -485,17 +492,17 @@ export function WidgetRenderer({
                                             )}
                                         >
                                             <div className='relative h-full w-full' style={iframeProps.containerStyle}>
-                                                {loadingStates[widget.id] !== false && (
+                                                {loadingStates[widget.id] !== false && !isNativeSurface(widget) && (
                                                     <div className='bg-muted/20 absolute inset-0 z-20 flex items-center justify-center'>
                                                         <div className='border-muted-foreground/30 border-t-primary h-7 w-7 animate-spin rounded-full border-2' />
                                                     </div>
                                                 )}
 
                                                 {errorStates[widget.id] && (
-                                                    <div className='bg-background/60 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6 backdrop-blur-md'>
+                                                    <div className='bg-background/80 animate-fade-in absolute inset-0 z-20 flex items-center justify-center p-6'>
                                                         <div className='max-w-[80%] text-center'>
-                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl'>
-                                                                <AlertTriangle className='h-6 w-6' />
+                                                            <div className='bg-destructive/10 text-destructive mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg'>
+                                                                <AlertTriangle className='h-5 w-5' />
                                                             </div>
                                                             <p className='text-foreground/80 mb-6 text-sm font-medium'>
                                                                 {errorStates[widget.id] ||

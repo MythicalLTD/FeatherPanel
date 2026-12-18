@@ -27,6 +27,7 @@ use App\Services\Webhooks\WebhookStore;
 use App\Services\Webhooks\WebhookEvents;
 use App\Services\Webhooks\WebhookSender;
 use App\Services\Webhooks\WebhookPayloads;
+use App\Helpers\Validation\RequestValidator;
 use App\Services\Webhooks\WebhookDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,6 +40,20 @@ use App\Services\Webhooks\WebhookDeliveryProcessor;
 class WebhooksController
 {
     public const MAX_WEBHOOKS = 50;
+
+    /**
+     * Field types and limits for create and update bodies. Business rules (URL shape and
+     * target, known events, format, secret shape) stay in validate() with their own codes.
+     */
+    private const WEBHOOK_RULES = [
+        'url' => 'sometimes|nullable|string|max:2048|single_line',
+        'events' => 'sometimes|nullable|array|max:100',
+        'events.*' => 'string|max:64',
+        'format' => 'sometimes|nullable|string|max:16',
+        'enabled' => 'sometimes|boolean',
+        'description' => 'sometimes|nullable|string|max:255|single_line',
+        'secret' => 'sometimes|nullable|string',
+    ];
 
     public function index(Request $request): Response
     {
@@ -62,9 +77,9 @@ class WebhooksController
 
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $data = RequestValidator::json($request, self::WEBHOOK_RULES);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (count(WebhookStore::all()) >= self::MAX_WEBHOOKS) {
             return ApiResponse::error('You can have at most ' . self::MAX_WEBHOOKS . ' webhooks', 'WEBHOOK_LIMIT_REACHED', 422);
@@ -99,9 +114,9 @@ class WebhooksController
         if ($row === null) {
             return $this->notFound();
         }
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data)) {
-            return ApiResponse::error('Invalid request body', 'INVALID_REQUEST_BODY', 400);
+        $data = RequestValidator::json($request, self::WEBHOOK_RULES);
+        if ($data instanceof Response) {
+            return $data;
         }
         [$fields, $error] = $this->validate($data, $row);
         if ($error !== null) {
@@ -232,10 +247,13 @@ class WebhooksController
 
     public function updateSettings(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (!is_array($data) || !array_key_exists('allow_private_targets', $data) || !is_bool($data['allow_private_targets'])) {
-            return ApiResponse::error('allow_private_targets must be true or false', 'INVALID_REQUEST_BODY', 400);
+        $data = RequestValidator::json($request, [
+            'allow_private_targets' => 'required|boolean',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
+        $data['allow_private_targets'] = (bool) $data['allow_private_targets'];
         $value = $data['allow_private_targets'] ? 'true' : 'false';
         if (!App::getInstance(true)->getConfig()->setSetting(ConfigInterface::WEBHOOKS_ALLOW_PRIVATE_TARGETS, $value)) {
             return ApiResponse::error('Failed to save webhook settings', 'WEBHOOK_SETTINGS_SAVE_FAILED', 500);
@@ -264,7 +282,7 @@ class WebhooksController
         $fields = [];
 
         if ($creating || array_key_exists('url', $data)) {
-            $url = is_string($data['url'] ?? null) ? trim($data['url']) : '';
+            $url = (string) ($data['url'] ?? '');
             $shape = WebhookSender::shapeError($url);
             if ($shape !== null) {
                 return [[], ApiResponse::error(WebhookSender::errorMessage($shape), $shape, 422)];
@@ -292,20 +310,11 @@ class WebhooksController
         }
 
         if (array_key_exists('enabled', $data)) {
-            if (!is_bool($data['enabled'])) {
-                return [[], ApiResponse::error('enabled must be true or false', 'INVALID_REQUEST_BODY', 400)];
-            }
-            $fields['enabled'] = $data['enabled'];
+            $fields['enabled'] = (bool) $data['enabled'];
         }
 
         if (array_key_exists('description', $data)) {
-            if ($data['description'] !== null && !is_string($data['description'])) {
-                return [[], ApiResponse::error('Description must be text', 'INVALID_REQUEST_BODY', 400)];
-            }
-            $description = trim((string) ($data['description'] ?? ''));
-            if (mb_strlen($description) > 255) {
-                return [[], ApiResponse::error('Description must be at most 255 characters', 'WEBHOOK_DESCRIPTION_TOO_LONG', 422)];
-            }
+            $description = (string) ($data['description'] ?? '');
             $fields['description'] = $description === '' ? null : $description;
         }
 

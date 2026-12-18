@@ -16,8 +16,18 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { reportPanelInteraction } from '@/lib/panel-analytics';
 
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 import { toast } from 'sonner';
+
+// The card surface utilities each set the background, so a surface passed by the caller replaces
+// the component's default one instead of both landing in the class list.
+const twMerge = extendTailwindMerge<'fp-surface'>({
+    extend: {
+        classGroups: {
+            'fp-surface': ['fp-surface', 'fp-surface-solid', 'fp-surface-inset', 'fp-surface-field'],
+        },
+    },
+});
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -58,16 +68,28 @@ export function safeImageSrc(url: string | null | undefined): string | null {
     const trimmed = url.trim();
     if (trimmed === '') return null;
 
-    // Same-origin path only - not protocol-relative "//evil.example".
-    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-        return trimmed;
-    }
+    try {
+        const parsed = new URL(trimmed, window.location.origin);
 
-    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-        return trimmed;
-    }
+        // Only allow HTTP(S) image resources. URL parsing canonicalizes the
+        // value while preserving valid percent-encoded path/query characters.
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            return null;
+        }
 
-    return null;
+        // Relative paths must remain same-origin; reject protocol-relative URLs.
+        if (trimmed.startsWith('//') || (!/^https?:\/\//i.test(trimmed) && parsed.origin !== window.location.origin)) {
+            return null;
+        }
+
+        if (parsed.username || parsed.password) {
+            return null;
+        }
+
+        return parsed.href;
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -125,13 +147,6 @@ export function isEnabledUnlessExplicitlyFalse(val?: string | boolean | number |
     return normalized !== 'false' && normalized !== '0';
 }
 
-export function getCookie(name: string): string | null {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop()?.split(';').shift() || null;
-    return null;
-}
-
 /**
  * Format MiB to human-readable size (MiB, GiB, TiB, etc)
  */
@@ -182,9 +197,9 @@ export function isLoopbackCallbackUrl(url: string): boolean {
  * Format date string to local locale string
  */
 export function formatDate(date: string | null | undefined): string {
-    if (!date) return 'N/A';
+    if (!date) return '—';
     const d = new Date(date);
-    if (isNaN(d.getTime())) return 'Invalid Date';
+    if (isNaN(d.getTime())) return '—';
 
     return d.toLocaleString(undefined, {
         year: 'numeric',

@@ -17,19 +17,19 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import axios from 'axios';
-import { Ticket as TicketIcon, Plus, Search, ChevronLeft, ChevronRight, Trash2, MessageCircle } from 'lucide-react';
+import { Ticket as TicketIcon, Plus, Search, Trash2, MessageCircle, Inbox, Server as ServerIcon } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { cn } from '@/lib/utils';
+import { TicketPriorityTag, TicketStatusPill } from '@/components/tickets/TicketBits';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
-import { Badge } from '@/components/ui/badge';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import {} from '@/components/ui/card';
 
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -38,6 +38,8 @@ import Permissions from '@/lib/permissions';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { EmptyState } from '@/components/featherui/EmptyState';
 
 interface Category {
     id: number;
@@ -77,6 +79,8 @@ interface ApiTicket {
         username: string;
         email?: string;
     };
+    updated_at?: string;
+    last_reply_at?: string;
     unread_count?: number;
     has_unread_messages_since_last_reply?: boolean;
 }
@@ -112,8 +116,7 @@ interface ApiPaginationResponse {
 export default function TicketsPage() {
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
-    const router = useRouter();
-    const { hasPermission } = useSession();
+    const { hasPermission, user, isLoading: sessionLoading } = useSession();
     const canViewAllTickets = hasPermission(Permissions.ADMIN_TICKETS_VIEW);
 
     const [loading, setLoading] = useState(true);
@@ -168,11 +171,18 @@ export default function TicketsPage() {
         fetchFilters();
     }, []);
 
+    // Pick the default tab once the session is known, so the list is fetched once with the right scope
+    // instead of once per permission change.
+    const [scopeReady, setScopeReady] = useState(false);
     useEffect(() => {
+        if (scopeReady || sessionLoading || !user) return;
         if (canViewAllTickets) {
             setTicketScope('all_open');
         }
-    }, [canViewAllTickets]);
+        setScopeReady(true);
+    }, [scopeReady, sessionLoading, user, canViewAllTickets]);
+
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const fetchTickets = useCallback(async () => {
         setLoading(true);
@@ -188,6 +198,7 @@ export default function TicketsPage() {
 
             const response = await axios.get<ApiPaginationResponse>('/api/user/tickets', { params });
 
+            setLoadError(null);
             if (response.data.success) {
                 setTickets(response.data.data.tickets || []);
                 setIsAdminView(Boolean(response.data.data.is_admin_view));
@@ -206,6 +217,7 @@ export default function TicketsPage() {
         } catch (error: unknown) {
             console.error('Failed to fetch tickets', error);
             setTickets([]);
+            setLoadError(getApiErrorMessage(error, t, 'tickets.failedToLoadList'));
         } finally {
             setLoading(false);
         }
@@ -217,11 +229,13 @@ export default function TicketsPage() {
         filterCategory,
         canViewAllTickets,
         ticketScope,
+        t,
     ]);
 
     useEffect(() => {
+        if (!scopeReady) return;
         void fetchTickets();
-    }, [fetchTickets]);
+    }, [fetchTickets, scopeReady]);
 
     useEffect(() => {
         const onTicketReplied = () => {
@@ -272,6 +286,41 @@ export default function TicketsPage() {
     ];
     const unreadTicketsCount = tickets.filter((ticket) => ticket.has_unread_messages_since_last_reply).length;
     const unreadMessagesCount = tickets.reduce((sum, ticket) => sum + (ticket.unread_count ?? 0), 0);
+    const ticketBand: StatBandItem[] =
+        pagination.total === 0 && openTicketsCount === 0
+            ? []
+            : [
+                  {
+                      key: 'total',
+                      label: t('tickets.stats.total'),
+                      icon: TicketIcon,
+                      value: String(pagination.total),
+                      sub: t('tickets.stats.total_hint'),
+                  },
+                  {
+                      key: 'replies',
+                      label: t('tickets.stats.replies'),
+                      icon: MessageCircle,
+                      value: String(unreadTicketsCount),
+                      tone: unreadTicketsCount > 0 ? 'warning' : 'default',
+                      sub:
+                          unreadTicketsCount > 0
+                              ? t('tickets.stats.unread_messages', { count: String(unreadMessagesCount) })
+                              : t('tickets.stats.all_read'),
+                  },
+                  ...(isAdminView
+                      ? [
+                            {
+                                key: 'open',
+                                label: t('tickets.adminOpenTicketsTitle'),
+                                icon: Inbox,
+                                value: String(openTicketsCount),
+                                tone: openTicketsCount > 0 ? ('warning' as const) : ('default' as const),
+                                sub: t('tickets.stats.open_hint'),
+                            },
+                        ]
+                      : []),
+              ];
 
     return (
         <div className='space-y-6'>
@@ -279,24 +328,7 @@ export default function TicketsPage() {
             <PageHeader
                 title={t('tickets.title')}
                 icon={TicketIcon}
-                description={
-                    <>
-                        <p>{isAdminView ? t('tickets.adminViewAndManage') : t('tickets.viewAndManage')}</p>
-                        {isAdminView && openTicketsCount > 0 && (
-                            <div className='mt-2 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300'>
-                                <span className='h-2 w-2 animate-pulse rounded-full bg-amber-500' />
-                                {t('tickets.adminOpenTicketsInline').replace('{count}', String(openTicketsCount))}
-                            </div>
-                        )}
-                        {unreadTicketsCount > 0 && (
-                            <div className='mt-2 inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-medium text-red-600 dark:text-red-300'>
-                                <span className='h-2 w-2 animate-pulse rounded-full bg-red-500' />
-                                {unreadTicketsCount} ticket{unreadTicketsCount > 1 ? 's' : ''} with new replies (
-                                {unreadMessagesCount})
-                            </div>
-                        )}
-                    </>
-                }
+                description={isAdminView ? t('tickets.adminViewAndManage') : t('tickets.viewAndManage')}
                 actions={
                     <Link href='/dashboard/tickets/create'>
                         <Button>
@@ -308,244 +340,251 @@ export default function TicketsPage() {
             />
             <WidgetRenderer widgets={getWidgets('dashboard-tickets', 'after-header')} />
 
-            {canViewAllTickets && (
-                <div className='bg-card/50 border-border/50 flex flex-wrap gap-2 rounded-xl border p-2'>
-                    {(
-                        [
-                            ['all_open', t('tickets.adminScopeOpen')],
-                            ['all', t('tickets.adminScopeAll')],
-                            ['mine', t('tickets.adminScopeMine')],
-                        ] as const
-                    ).map(([scope, label]) => (
-                        <Button
-                            key={scope}
-                            type='button'
-                            size='sm'
-                            variant={ticketScope === scope ? 'default' : 'ghost'}
-                            onClick={() => {
-                                setTicketScope(scope);
+            {ticketBand.length > 0 && <StatBand items={ticketBand} />}
+
+            <div className='flex flex-col gap-2 lg:flex-row lg:items-center'>
+                {canViewAllTickets && (
+                    <div
+                        role='tablist'
+                        aria-label={t('tickets.title')}
+                        className='bg-muted/40 border-border/60 flex shrink-0 items-center gap-0.5 self-start rounded-lg border p-0.5'
+                    >
+                        {(
+                            [
+                                ['all_open', t('tickets.adminScopeOpen')],
+                                ['all', t('tickets.adminScopeAll')],
+                                ['mine', t('tickets.adminScopeMine')],
+                            ] as const
+                        ).map(([scope, label]) => (
+                            <button
+                                key={scope}
+                                type='button'
+                                role='tab'
+                                aria-selected={ticketScope === scope}
+                                onClick={() => {
+                                    setTicketScope(scope);
+                                    setPagination((prev) => ({ ...prev, page: 1 }));
+                                }}
+                                className={cn(
+                                    'focus-visible:ring-ring h-8 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                    ticketScope === scope
+                                        ? 'bg-background text-foreground shadow-sm'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                )}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <form onSubmit={handleSearch} className='min-w-0 flex-1'>
+                    <Input
+                        placeholder={t('tickets.searchTickets')}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        icon={<Search className='h-4 w-4' />}
+                        aria-label={t('tickets.searchTickets')}
+                    />
+                </form>
+                <div className='grid grid-cols-2 gap-2 lg:flex'>
+                    <div className='z-20 min-w-0 lg:w-44'>
+                        <HeadlessSelect
+                            value={filterStatus}
+                            onChange={(value) => {
+                                setFilterStatus(value);
                                 setPagination((prev) => ({ ...prev, page: 1 }));
                             }}
-                        >
-                            {label}
-                        </Button>
-                    ))}
-                </div>
-            )}
-
-            <div className='fp-surface rounded-xl border p-1'>
-                <div className='flex flex-col gap-4 p-4 md:flex-row'>
-                    <div className='flex w-full flex-1 flex-col gap-4 md:flex-row'>
-                        <div className='z-20 w-full md:w-56'>
-                            <HeadlessSelect
-                                value={filterStatus}
-                                onChange={setFilterStatus}
-                                options={statusOptions}
-                                placeholder={t('tickets.allStatuses')}
-                            />
-                        </div>
-                        <div className='z-10 w-full md:w-56'>
-                            <HeadlessSelect
-                                value={filterCategory}
-                                onChange={setFilterCategory}
-                                options={categoryOptions}
-                                placeholder={t('tickets.allCategories')}
-                            />
-                        </div>
-                    </div>
-                    <form onSubmit={handleSearch} className='relative flex w-full gap-2 md:w-auto'>
-                        <Input
-                            placeholder={t('tickets.searchTickets')}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            variant='surface'
-                            className='w-full pr-10 md:w-72'
+                            options={statusOptions}
+                            placeholder={t('tickets.allStatuses')}
                         />
-                        <Button type='submit' variant='ghost' size='icon' className='absolute top-1 right-1'>
-                            <Search className='text-muted-foreground h-4 w-4' />
-                        </Button>
-                    </form>
+                    </div>
+                    <div className='z-10 min-w-0 lg:w-44'>
+                        <HeadlessSelect
+                            value={filterCategory}
+                            onChange={(value) => {
+                                setFilterCategory(value);
+                                setPagination((prev) => ({ ...prev, page: 1 }));
+                            }}
+                            options={categoryOptions}
+                            placeholder={t('tickets.allCategories')}
+                        />
+                    </div>
                 </div>
             </div>
             <WidgetRenderer widgets={getWidgets('dashboard-tickets', 'after-filters')} />
 
             <WidgetRenderer widgets={getWidgets('dashboard-tickets', 'before-tickets-list')} />
-            {!loading && tickets.length > 0 && (pagination.hasNext || pagination.hasPrev) && (
-                <ListPagination
-                    page={pagination.page}
-                    totalPages={Math.ceil(pagination.total / pagination.pageSize) || 1}
-                    onPageChange={(nextPage) => setPagination((prev) => ({ ...prev, page: nextPage }))}
-                    className='mb-4'
-                />
-            )}
             {loading ? (
-                <div className='space-y-4'>
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className='bg-card/20 border-border/50 h-24 animate-pulse rounded-xl border' />
+                <div className='fp-surface divide-border/50 divide-y overflow-hidden rounded-lg border'>
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className='flex items-center gap-4 px-4 py-4'>
+                            <div className='min-w-0 flex-1 space-y-2'>
+                                <div className='bg-muted h-3.5 w-1/3 animate-pulse rounded' />
+                                <div className='bg-muted/60 h-3 w-1/5 animate-pulse rounded' />
+                            </div>
+                            <div className='bg-muted/60 hidden h-6 w-24 animate-pulse rounded-full sm:block' />
+                        </div>
                     ))}
                 </div>
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={() => void fetchTickets()} />
             ) : tickets.length === 0 ? (
-                <div className='border-border/50 bg-card/10 rounded-xl border border-dashed py-24 text-center'>
-                    <div className='bg-primary/10 mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full'>
-                        <TicketIcon className='text-primary h-8 w-8' />
-                    </div>
-                    <h3 className='mb-2 text-xl font-medium'>{t('tickets.noTicketsFound')}</h3>
-                    <p className='text-muted-foreground mx-auto mb-6 max-w-sm'>{t('tickets.createFirstTicket')}</p>
-                    <Link href='/dashboard/tickets/create'>
-                        <Button variant='default'>
-                            <Plus className='mr-2 h-4 w-4' />
-                            {t('tickets.createTicket')}
-                        </Button>
-                    </Link>
-                </div>
+                <EmptyState
+                    icon={TicketIcon}
+                    title={
+                        searchQuery || filterStatus !== 'all' || filterCategory !== 'all'
+                            ? t('tickets.noMatchingTickets')
+                            : ticketScope === 'all_open'
+                              ? t('tickets.noOpenTickets')
+                              : ticketScope === 'all'
+                                ? t('tickets.noTicketsOnPanel')
+                                : t('tickets.noTicketsFound')
+                    }
+                    description={
+                        searchQuery || filterStatus !== 'all' || filterCategory !== 'all'
+                            ? t('tickets.noMatchingTicketsDesc')
+                            : ticketScope === 'all_open'
+                              ? t('tickets.noOpenTicketsDesc')
+                              : ticketScope === 'all'
+                                ? t('tickets.noTicketsOnPanelDesc')
+                                : t('tickets.createFirstTicket')
+                    }
+                    action={
+                        <Link href='/dashboard/tickets/create'>
+                            <Button variant='default' size='sm'>
+                                <Plus className='mr-2 h-4 w-4' />
+                                {t('tickets.createTicket')}
+                            </Button>
+                        </Link>
+                    }
+                />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
-                    <div className='divide-border/50 divide-y'>
-                        {tickets.map((ticket) => (
-                            <div
-                                key={ticket.uuid}
-                                className={`group flex cursor-pointer flex-col justify-between gap-4 border-l-2 p-5 transition-all duration-200 hover:bg-white/2 sm:flex-row sm:items-center ${
-                                    ticket.has_unread_messages_since_last_reply
-                                        ? 'border-l-red-500 bg-red-500/5'
-                                        : 'hover:border-l-primary border-l-transparent'
-                                }`}
-                                onClick={() =>
-                                    router.push(
-                                        isAdminView && ticket.user
-                                            ? `/admin/tickets/${ticket.uuid}`
-                                            : `/dashboard/tickets/${ticket.uuid}`,
-                                    )
-                                }
-                            >
-                                <div className='flex-1'>
-                                    <div className='mb-2 flex items-center gap-3'>
-                                        {ticket.has_unread_messages_since_last_reply && (
-                                            <span className='inline-flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500' />
-                                        )}
-                                        <h3 className='text-foreground group-hover:text-primary text-lg font-semibold transition-colors'>
-                                            {ticket.title}
-                                        </h3>
-                                        <div className='flex gap-2'>
-                                            {ticket.has_unread_messages_since_last_reply && (
-                                                <Badge
-                                                    variant='destructive'
-                                                    className='inline-flex items-center gap-1 rounded-md border-0 px-2 py-0.5 font-medium'
-                                                    title={t('tickets.newMessages', {
-                                                        count: String(ticket.unread_count ?? ''),
-                                                    }).trim()}
-                                                >
-                                                    <MessageCircle className='h-3 w-3' />
-                                                    {ticket.unread_count && ticket.unread_count > 0
-                                                        ? ticket.unread_count
-                                                        : ''}
-                                                </Badge>
+                <div className='fp-surface overflow-hidden rounded-lg border'>
+                    <ul className='divide-border/50 divide-y'>
+                        {tickets.map((ticket) => {
+                            const unread = Boolean(ticket.has_unread_messages_since_last_reply);
+                            const href =
+                                isAdminView && ticket.user
+                                    ? `/admin/tickets/${ticket.uuid}`
+                                    : `/dashboard/tickets/${ticket.uuid}`;
+                            const activityAt = ticket.last_reply_at || ticket.updated_at || ticket.created_at;
+                            return (
+                                <li key={ticket.uuid} className='group hover:bg-muted/40 relative transition-colors'>
+                                    <Link
+                                        href={href}
+                                        className='focus-visible:ring-ring flex items-center gap-3 py-3.5 pr-12 pl-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:gap-4 sm:pr-16'
+                                    >
+                                        <span
+                                            aria-hidden
+                                            className={cn(
+                                                'h-2 w-2 shrink-0 rounded-full',
+                                                unread ? 'bg-primary' : 'bg-transparent',
                                             )}
-                                            {ticket.status && (
-                                                <Badge
-                                                    className='rounded-md border-0 px-2 py-0.5 font-medium'
-                                                    style={{
-                                                        backgroundColor: ticket.status.color
-                                                            ? `${ticket.status.color}20`
-                                                            : 'hsl(var(--primary) / 0.1)',
-                                                        color: ticket.status.color || 'hsl(var(--primary))',
-                                                    }}
+                                        />
+                                        <div className='min-w-0 flex-1'>
+                                            <div className='flex min-w-0 items-center gap-2'>
+                                                <h3
+                                                    className={cn(
+                                                        'truncate text-sm',
+                                                        unread ? 'text-foreground font-semibold' : 'font-medium',
+                                                    )}
                                                 >
-                                                    {ticket.status.name}
-                                                </Badge>
-                                            )}
-                                            {ticket.priority && (
-                                                <Badge
-                                                    variant='secondary'
-                                                    className='bg-secondary/50 text-secondary-foreground/80 rounded-md border-0'
-                                                >
-                                                    {ticket.priority.name}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className='text-muted-foreground flex flex-wrap items-center gap-3 text-sm'>
-                                        <span className='font-mono text-xs opacity-50'>#{ticket.id}</span>
-                                        {isAdminView && ticket.user && (
-                                            <>
-                                                <span className='bg-muted-foreground/30 h-1 w-1 rounded-full' />
-                                                <span className='font-medium'>{ticket.user.username}</span>
-                                            </>
-                                        )}
-                                        {ticket.has_unread_messages_since_last_reply && (
-                                            <>
-                                                <span className='bg-muted-foreground/30 h-1 w-1 rounded-full' />
-                                                <span className='font-medium text-red-600 dark:text-red-300'>
-                                                    {ticket.unread_count ?? 0} new repl
-                                                    {(ticket.unread_count ?? 0) === 1 ? 'y' : 'ies'}
+                                                    {ticket.title}
+                                                </h3>
+                                                {unread && (ticket.unread_count ?? 0) > 0 && (
+                                                    <span
+                                                        className='bg-primary text-primary-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold'
+                                                        title={t('tickets.newMessages', {
+                                                            count: String(ticket.unread_count ?? ''),
+                                                        })}
+                                                    >
+                                                        {ticket.unread_count}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className='text-muted-foreground mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs'>
+                                                <span className='font-mono'>#{ticket.id}</span>
+                                                {ticket.category && (
+                                                    <>
+                                                        <span aria-hidden>·</span>
+                                                        <span>{ticket.category.name}</span>
+                                                    </>
+                                                )}
+                                                {ticket.server && (
+                                                    <>
+                                                        <span aria-hidden>·</span>
+                                                        <span className='inline-flex min-w-0 items-center gap-1'>
+                                                            <ServerIcon className='h-3 w-3 shrink-0' />
+                                                            <span className='truncate'>{ticket.server.name}</span>
+                                                        </span>
+                                                    </>
+                                                )}
+                                                {isAdminView && ticket.user && (
+                                                    <>
+                                                        <span aria-hidden>·</span>
+                                                        <span className='text-foreground/80'>
+                                                            {ticket.user.username}
+                                                        </span>
+                                                    </>
+                                                )}
+                                                <span className='sm:hidden'>
+                                                    {formatRelativeTime(activityAt, dateOpts)}
                                                 </span>
-                                            </>
-                                        )}
-                                        {ticket.category && (
-                                            <>
-                                                <span className='bg-muted-foreground/30 h-1 w-1 rounded-full' />
-                                                <span className='flex items-center gap-1.5'>
-                                                    {ticket.category.name}
+                                                <span className='sm:hidden'>
+                                                    <TicketStatusPill status={ticket.status} className='h-5 px-2' />
                                                 </span>
-                                            </>
-                                        )}
-                                        <span className='bg-muted-foreground/30 h-1 w-1 rounded-full' />
-                                        <span>{formatDateInTz(ticket.created_at, dateOpts)}</span>
-                                    </div>
-                                </div>
-                                <div className='flex items-center gap-2'>
-                                    {ticket.has_unread_messages_since_last_reply && (
-                                        <div className='mr-2 rounded-full bg-red-500/15 px-2 py-1 text-xs font-semibold text-red-600 dark:text-red-300'>
-                                            {t('ui.dashboard.tickets.nEW')}
+                                            </div>
                                         </div>
-                                    )}
+                                        <div className='hidden shrink-0 items-center gap-4 sm:flex'>
+                                            <span className='hidden w-20 md:block'>
+                                                <TicketPriorityTag priority={ticket.priority} />
+                                            </span>
+                                            <span className='flex w-32 justify-start'>
+                                                <TicketStatusPill status={ticket.status} />
+                                            </span>
+                                        </div>
+                                        <time
+                                            dateTime={activityAt}
+                                            title={formatDateTimeInTz(activityAt, dateOpts)}
+                                            className={cn(
+                                                'hidden w-20 shrink-0 text-right text-xs sm:block',
+                                                unread ? 'text-foreground font-medium' : 'text-muted-foreground',
+                                            )}
+                                        >
+                                            {formatRelativeTime(activityAt, dateOpts)}
+                                        </time>
+                                    </Link>
                                     <Button
+                                        aria-label={t('tickets.deleteTicket')}
+                                        title={t('tickets.deleteTicket')}
                                         variant='ghost'
                                         size='icon'
-                                        className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8 rounded-full'
-                                        onClick={(e) => {
-                                            e.stopPropagation();
+                                        className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 absolute top-1/2 right-3 h-8 w-8 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
+                                        onClick={() => {
                                             setTicketToDelete(ticket);
                                             setShowDeleteDialog(true);
                                         }}
                                     >
                                         <Trash2 className='h-4 w-4' />
                                     </Button>
-                                    <div className='border-border/50 ml-2 border-l pl-4'>
-                                        <ChevronRight className='text-muted-foreground/50 h-5 w-5' />
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
 
-                    {pagination.total > 0 && (
-                        <div className='border-border flex items-center justify-between border-t p-4'>
-                            <p className='text-muted-foreground text-sm'>
+                    {(pagination.hasNext || pagination.hasPrev) && (
+                        <div className='border-border/60 flex flex-col items-center justify-between gap-3 border-t px-4 py-3 sm:flex-row'>
+                            <p className='text-muted-foreground text-xs'>
                                 {t('tickets.showingTickets')
                                     .replace('{from}', String(pagination.from))
                                     .replace('{to}', String(pagination.to))
                                     .replace('{total}', String(pagination.total))}
                             </p>
-                            <div className='flex gap-2'>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    disabled={!pagination.hasPrev}
-                                    onClick={() => setPagination((prev) => ({ ...prev, page: prev.page - 1 }))}
-                                >
-                                    <ChevronLeft className='mr-1 h-4 w-4' />
-                                    {t('tickets.previous')}
-                                </Button>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    disabled={!pagination.hasNext}
-                                    onClick={() => setPagination((prev) => ({ ...prev, page: prev.page + 1 }))}
-                                >
-                                    {t('tickets.next')}
-                                    <ChevronRight className='ml-1 h-4 w-4' />
-                                </Button>
-                            </div>
+                            <ListPagination
+                                page={pagination.page}
+                                totalPages={Math.ceil(pagination.total / pagination.pageSize) || 1}
+                                onPageChange={(nextPage) => setPagination((prev) => ({ ...prev, page: nextPage }))}
+                            />
                         </div>
                     )}
                 </div>

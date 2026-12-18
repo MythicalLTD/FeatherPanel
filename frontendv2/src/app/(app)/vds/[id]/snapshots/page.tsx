@@ -15,23 +15,23 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { VdsUsagePill } from '@/components/vds/VdsUsagePill';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Camera, Calendar, Loader2, MemoryStick, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { Camera, Clock, Loader2, MemoryStick, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { useVmInstance } from '@/contexts/VmInstanceContext';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { isReauthCancelled, useVdsReauth } from '@/components/vds/VdsReauth';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { VdsPageHeader } from '@/components/vds/VdsPageHeader';
 import { VdsPageLoading } from '@/components/vds/VdsPageLoading';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -80,14 +80,13 @@ export default function VdsSnapshotsPage() {
                 setLimit(data.data.limit ?? 0);
                 setRamAllowed(Boolean(data.data.include_ram_allowed));
                 setLoadError(false);
-            } catch (err) {
+            } catch {
                 setLoadError(true);
-                if (!quiet) toast.error(getApiErrorMessage(err, t, 'vds.snapshots.fetch_failed'));
             } finally {
                 if (!quiet) setLoading(false);
             }
         },
-        [id, t],
+        [id],
     );
 
     useEffect(() => {
@@ -161,17 +160,40 @@ export default function VdsSnapshotsPage() {
         (best, s) => ((s.snaptime ?? 0) > (best?.time ?? -1) ? { name: s.name, time: s.snaptime ?? 0 } : best),
         null,
     )?.name;
+    const latest = snapshots.find((s) => s.name === latestName);
+    const withRam = snapshots.filter((s) => s.vmstate).length;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'count',
+            label: t('vds.snapshots.stats.count'),
+            icon: Camera,
+            value: limit > 0 ? `${snapshots.length} / ${limit}` : String(snapshots.length),
+            segments: limit > 0 ? { filled: snapshots.length, total: limit } : undefined,
+            sub: limitReached
+                ? t('vds.snapshots.stats.full')
+                : t('vds.snapshots.stats.room', { count: String(Math.max(0, limit - snapshots.length)) }),
+        },
+        {
+            key: 'latest',
+            label: t('vds.snapshots.stats.latest'),
+            icon: Clock,
+            value: latest?.snaptime ? formatRelativeTime(latest.snaptime, dateOpts) : '-',
+            sub: latest?.name ?? '',
+        },
+        {
+            key: 'ram',
+            label: t('vds.snapshots.stats.with_ram'),
+            icon: MemoryStick,
+            value: String(withRam),
+            sub: t('vds.snapshots.stats.with_ram_hint'),
+        },
+    ];
 
     return (
         <div className='space-y-6 pb-12'>
             <VdsPageHeader
                 title={t('vds.snapshots.title')}
-                description={
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                        <span>{t('vds.snapshots.description')}</span>
-                        {!disabled && <VdsUsagePill used={snapshots.length} max={limit} />}
-                    </div>
-                }
+                description={t('vds.snapshots.description')}
                 actions={
                     <div className='flex items-center gap-2'>
                         <Button
@@ -183,7 +205,10 @@ export default function VdsSnapshotsPage() {
                             <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('navigation.items.refresh')}</span>
                         </Button>
-                        <Button onClick={() => setCreateOpen(true)} disabled={disabled || !canManage || limitReached}>
+                        <Button
+                            onClick={() => setCreateOpen(true)}
+                            disabled={disabled || !canManage || limitReached || loadError}
+                        >
                             <Plus className='mr-2 h-4 w-4' />
                             {t('vds.snapshots.create')}
                         </Button>
@@ -192,7 +217,7 @@ export default function VdsSnapshotsPage() {
             />
 
             {limitReached && limit > 0 && (
-                <div className='rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-700 dark:text-yellow-300'>
+                <div className='text-foreground fp-surface-inset rounded-lg border px-4 py-3 text-sm [&_svg]:text-amber-500'>
                     {t('vds.snapshots.limit_reached', { limit: String(limit) })}
                 </div>
             )}
@@ -203,53 +228,56 @@ export default function VdsSnapshotsPage() {
                     title={t('vds.snapshots.disabled_title')}
                     description={t('vds.snapshots.disabled_description')}
                 />
+            ) : loadError && snapshots.length === 0 ? (
+                <ErrorState
+                    message={t('vds.snapshots.fetch_failed_description')}
+                    onRetry={() => void fetchSnapshots()}
+                />
             ) : snapshots.length === 0 ? (
                 <EmptyState
                     icon={Camera}
-                    title={loadError ? t('vds.snapshots.fetch_failed') : t('vds.snapshots.empty_title')}
-                    description={
-                        loadError
-                            ? t('vds.snapshots.fetch_failed_description')
-                            : limit === 0
-                              ? t('vds.snapshots.empty_no_quota')
-                              : t('vds.snapshots.empty_description')
-                    }
+                    title={t('vds.snapshots.empty_title')}
+                    description={limit === 0 ? t('vds.snapshots.empty_no_quota') : t('vds.snapshots.empty_description')}
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-3'>
-                    {snapshots.map((snap) => (
-                        <ResourceCard
-                            key={snap.name}
-                            icon={Camera}
-                            title={snap.name}
-                            description={
-                                <div className='text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-1 text-sm'>
-                                    <span className='flex items-center gap-1.5'>
-                                        <Calendar className='h-4 w-4 opacity-60' />
-                                        {snap.snaptime ? formatDateTimeInTz(snap.snaptime, dateOpts) : '-'}
-                                    </span>
-                                    {snap.description && <span className='truncate'>{snap.description}</span>}
-                                </div>
-                            }
-                            badges={
-                                snap.vmstate || snap.name === latestName ? (
-                                    <span className='flex items-center gap-1.5'>
+                <div className='space-y-4'>
+                    <StatBand items={statItems} />
+                    <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
+                        {snapshots.map((snap) => (
+                            <div
+                                key={snap.name}
+                                className='flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap'
+                            >
+                                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                                    <Camera className='h-4 w-4' />
+                                </span>
+                                <div className='min-w-0 flex-1'>
+                                    <div className='flex min-w-0 items-center gap-2'>
+                                        <span className='truncate font-mono text-sm font-medium'>{snap.name}</span>
                                         {snap.name === latestName && (
-                                            <span className='rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                                            <span className='border-border text-foreground/80 shrink-0 rounded-md border px-1.5 py-px text-[11px] font-medium'>
                                                 {t('vds.snapshots.latest')}
                                             </span>
                                         )}
-                                        {snap.vmstate ? (
-                                            <span className='bg-primary/10 text-primary flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium'>
+                                        {snap.vmstate && (
+                                            <span className='text-muted-foreground flex shrink-0 items-center gap-1 text-[11px] font-medium'>
                                                 <MemoryStick className='h-3 w-3' />
                                                 {t('vds.snapshots.with_ram')}
                                             </span>
-                                        ) : null}
-                                    </span>
-                                ) : undefined
-                            }
-                            actions={
-                                <div className='flex items-center gap-2'>
+                                        )}
+                                    </div>
+                                    <p className='text-muted-foreground truncate text-xs'>
+                                        <span
+                                            title={
+                                                snap.snaptime ? formatDateTimeInTz(snap.snaptime, dateOpts) : undefined
+                                            }
+                                        >
+                                            {snap.snaptime ? formatRelativeTime(snap.snaptime, dateOpts) : '-'}
+                                        </span>
+                                        {snap.description && ` · ${snap.description}`}
+                                    </p>
+                                </div>
+                                <div className='ml-auto flex shrink-0 items-center gap-1'>
                                     <Button
                                         variant='outline'
                                         size='sm'
@@ -260,19 +288,20 @@ export default function VdsSnapshotsPage() {
                                         {t('vds.snapshots.rollback')}
                                     </Button>
                                     <Button
-                                        variant='outline'
-                                        size='sm'
+                                        variant='ghost'
+                                        size='icon'
                                         disabled={!canManage}
-                                        className='text-red-500 hover:bg-red-500/10'
+                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8'
                                         onClick={() => setConfirm({ snapshot: snap, action: 'delete' })}
                                         aria-label={t('vds.snapshots.delete')}
+                                        title={t('vds.snapshots.delete')}
                                     >
                                         <Trash2 className='h-4 w-4' />
                                     </Button>
                                 </div>
-                            }
-                        />
-                    ))}
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
 

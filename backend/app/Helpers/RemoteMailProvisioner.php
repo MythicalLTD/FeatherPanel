@@ -190,7 +190,6 @@ class RemoteMailProvisioner
         $errno = curl_errno($ch);
         $error = curl_error($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($errno !== 0) {
             throw new \RuntimeException('Mail provision request failed: ' . $error);

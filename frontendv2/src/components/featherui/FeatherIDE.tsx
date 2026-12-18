@@ -51,7 +51,7 @@ export function FeatherIDE({ className, containerClassName, options, title, ...p
     return (
         <div
             className={cn(
-                'border-border/50 bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xl',
+                'border-border/50 bg-card flex flex-col overflow-hidden rounded-lg border shadow-sm',
                 containerClassName,
             )}
         >
@@ -59,20 +59,16 @@ export function FeatherIDE({ className, containerClassName, options, title, ...p
                 <div className='flex items-center gap-2'>
                     <div className='flex gap-1.5'>
                         <div className='h-3 w-3 rounded-full bg-red-500/50' />
-                        <div className='h-3 w-3 rounded-full bg-yellow-500/50' />
-                        <div className='h-3 w-3 rounded-full bg-green-500/50' />
+                        <div className='h-3 w-3 rounded-full bg-amber-500/50' />
+                        <div className='h-3 w-3 rounded-full bg-emerald-500/50' />
                     </div>
-                    {title && (
-                        <span className='text-muted-foreground ml-2 text-xs font-bold tracking-wider uppercase'>
-                            {title}
-                        </span>
-                    )}
+                    {title && <span className='text-muted-foreground ml-2 text-xs font-medium'>{title}</span>}
                 </div>
                 <Button
                     variant='ghost'
                     size='sm'
                     onClick={formatDocument}
-                    className='h-8 rounded-lg px-2 text-xs'
+                    className='h-8 px-2 text-xs'
                     title={t('common.format_document')}
                 >
                     <AlignLeft className='mr-1.5 h-3.5 w-3.5' />
@@ -83,7 +79,7 @@ export function FeatherIDE({ className, containerClassName, options, title, ...p
                 <Editor
                     theme={theme === 'dark' ? 'vs-dark' : 'light'}
                     loading={
-                        <div className='bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm'>
+                        <div className='bg-background/80 absolute inset-0 z-10 flex items-center justify-center'>
                             <Loader2 className='text-primary h-8 w-8 animate-spin' />
                         </div>
                     }

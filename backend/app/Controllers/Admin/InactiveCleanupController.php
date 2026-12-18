@@ -22,6 +22,7 @@ use App\Chat\Activity;
 use App\Chat\Database;
 use App\Helpers\ApiResponse;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\InactiveCleanup\InactiveCleanupPolicy;
@@ -92,6 +93,18 @@ class InactiveCleanupController
     public function preview(Request $request): Response
     {
         $plan = (new InactiveCleanupService())->plan();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            // Only servers on visible nodes are listed for a restricted administrator.
+            $plan['items'] = array_values(array_filter(
+                $plan['items'],
+                static fn (array $item): bool => in_array((int) $item['node_id'], $allowedNodeIds, true)
+            ));
+            $plan['counts'] = [];
+            foreach ($plan['items'] as $item) {
+                $plan['counts'][$item['step']] = ($plan['counts'][$item['step']] ?? 0) + 1;
+            }
+        }
         $plan['total'] = count($plan['items']);
         $plan['items'] = array_slice($plan['items'], 0, 500);
 
@@ -101,6 +114,10 @@ class InactiveCleanupController
     /** Run the previewed plan; refused when the plan changed since the preview. */
     public function run(Request $request): Response
     {
+        if (NodeVisibilityService::isRestricted($request->attributes->get('user'), 'wings')) {
+            // A run applies to every server, including those on nodes this administrator cannot see.
+            return ApiResponse::error('A restricted administrator cannot run inactive cleanup for all servers', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
         $data = json_decode($request->getContent(), true);
         $token = is_array($data) ? (string) ($data['token'] ?? '') : '';
         if ($token === '') {
@@ -125,7 +142,7 @@ class InactiveCleanupController
             return ApiResponse::error('Send exempt as true or false', 'INVALID_REQUEST_BODY', 400);
         }
         $server = Server::getServerById($id);
-        if ($server === null) {
+        if ($server === null || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
         $fields = ['inactivity_exempt' => $data['exempt'] ? 1 : 0];
@@ -144,7 +161,7 @@ class InactiveCleanupController
     public function serverStatus(Request $request, int $id): Response
     {
         $server = Server::getServerById($id);
-        if ($server === null) {
+        if ($server === null || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', (int) ($server['node_id'] ?? 0))) {
             return ApiResponse::error('Server not found', 'SERVER_NOT_FOUND', 404);
         }
         $stmt = Database::getPdoConnection()->prepare('SELECT MAX(timestamp) FROM featherpanel_server_activities WHERE server_id = :id AND user_id IS NOT NULL');
@@ -165,9 +182,15 @@ class InactiveCleanupController
         $page = max(1, (int) $request->query->get('page', 1));
         $limit = min(100, max(1, (int) $request->query->get('limit', 20)));
         $pdo = Database::getPdoConnection();
-        $total = (int) $pdo->query('SELECT COUNT(*) FROM featherpanel_server_archives')->fetchColumn();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $scope = '';
+        if ($allowedNodeIds !== null) {
+            $ids = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            $scope = $ids === [] ? ' WHERE 1 = 0' : ' WHERE a.node_id IN (' . implode(',', $ids) . ')';
+        }
+        $total = (int) $pdo->query('SELECT COUNT(*) FROM featherpanel_server_archives a' . $scope)->fetchColumn();
         $stmt = $pdo->prepare('SELECT a.id, a.server_uuid, a.server_name, a.owner_id, u.username AS owner_username, a.node_id, a.backup_uuid, a.backup_disk, a.bytes, a.last_activity_at, a.created_at
-            FROM featherpanel_server_archives a LEFT JOIN featherpanel_users u ON u.id = a.owner_id ORDER BY a.id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit));
+            FROM featherpanel_server_archives a LEFT JOIN featherpanel_users u ON u.id = a.owner_id' . $scope . ' ORDER BY a.id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit));
         $stmt->execute();
 
         return ApiResponse::success([

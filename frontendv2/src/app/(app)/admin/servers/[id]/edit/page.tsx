@@ -15,6 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -43,7 +45,7 @@ import {
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollableTabsList } from '@/components/ui/scrollable-tabs-list';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetContent } from '@/components/ui/sheet';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { RoleBadge } from '@/components/RoleBadge';
@@ -86,6 +88,7 @@ const initialFormData: ServerFormData = {
     name: '',
     description: '',
     owner_id: null,
+    is_system: false,
     skip_scripts: false,
     skip_zerotrust: false,
     show_on_status: true,
@@ -108,6 +111,11 @@ const initialFormData: ServerFormData = {
     allocation_limit: 1,
     backup_limit: 0,
     backup_retention_mode: 'inherit',
+    bandwidth_limit_gb: '',
+    bandwidth_rate_limit_mbit: '',
+    bandwidth_rate_limit_in_mbit: '',
+    bandwidth_rate_limit_out_mbit: '',
+    bandwidth_bonus_gb: '',
     allocation_id: null,
     variables: {},
     mount_ids: [],
@@ -317,6 +325,8 @@ export default function EditServerPage() {
 
     const originalSpellId = useRef<number | null>(null);
     const originalVariables = useRef<Record<string, string>>({});
+    // Bonus traffic is stamped with the period it is saved in, so it is only sent when changed.
+    const originalBonusGb = useRef('');
     const hasInitialLoaded = useRef(false);
     const spellBaselineForMounts = useRef<number | null>(null);
 
@@ -425,6 +435,7 @@ export default function EditServerPage() {
                     name: server.name || '',
                     description: server.description || '',
                     owner_id: server.owner_id,
+                    is_system: Number(server.is_system ?? 0) === 1,
                     skip_scripts: Boolean(server.skip_scripts),
                     skip_zerotrust: Boolean(server.skip_zerotrust),
                     show_on_status: server.show_on_status === undefined ? true : Boolean(server.show_on_status),
@@ -452,10 +463,22 @@ export default function EditServerPage() {
                             : server.backup_retention_mode === 'hard_limit'
                               ? 'hard_limit'
                               : 'inherit',
+                    bandwidth_limit_gb: server.bandwidth_limit_gb == null ? '' : String(server.bandwidth_limit_gb),
+                    bandwidth_rate_limit_mbit:
+                        server.bandwidth_rate_limit_mbit == null ? '' : String(server.bandwidth_rate_limit_mbit),
+                    bandwidth_rate_limit_in_mbit:
+                        server.bandwidth_rate_limit_in_mbit == null ? '' : String(server.bandwidth_rate_limit_in_mbit),
+                    bandwidth_rate_limit_out_mbit:
+                        server.bandwidth_rate_limit_out_mbit == null
+                            ? ''
+                            : String(server.bandwidth_rate_limit_out_mbit),
+                    bandwidth_bonus_gb:
+                        server.bandwidth_bonus_current_gb == null ? '' : String(server.bandwidth_bonus_current_gb),
                     allocation_id: server.allocation_id,
                     variables: variablesMap,
                     mount_ids: mountIds,
                 };
+                originalBonusGb.current = loadedForm.bandwidth_bonus_gb;
                 setForm(loadedForm);
                 setFormBaseline(JSON.stringify(loadedForm));
 
@@ -919,7 +942,8 @@ export default function EditServerPage() {
     const validate = useCallback(() => {
         const newErrors: Record<string, string> = {};
         if (!form.name) newErrors.name = t('admin.servers.form.wizard.validation.name_required');
-        if (!form.owner_id) newErrors.owner_id = t('admin.servers.form.wizard.validation.owner_required');
+        if (!form.is_system && !form.owner_id)
+            newErrors.owner_id = t('admin.servers.form.wizard.validation.owner_required');
         if (!form.realms_id) newErrors.realms_id = t('admin.servers.form.wizard.validation.realm_required');
         if (!form.spell_id) newErrors.spell_id = t('admin.servers.form.wizard.validation.spell_required');
         if (!form.startup) newErrors.startup = t('admin.servers.form.wizard.validation.startup_required');
@@ -1007,7 +1031,8 @@ export default function EditServerPage() {
             const payload = {
                 name: form.name,
                 description: form.description?.trim() || null,
-                owner_id: form.owner_id,
+                owner_id: form.is_system ? null : form.owner_id,
+                is_system: form.is_system,
                 skip_scripts: form.skip_scripts,
                 skip_zerotrust: form.skip_zerotrust,
                 show_on_status: form.show_on_status,
@@ -1030,6 +1055,19 @@ export default function EditServerPage() {
                 allocation_limit: form.allocation_limit,
                 backup_limit: form.backup_limit,
                 backup_retention_mode: form.backup_retention_mode === 'inherit' ? null : form.backup_retention_mode,
+                bandwidth_limit_gb: form.bandwidth_limit_gb.trim() === '' ? null : form.bandwidth_limit_gb.trim(),
+                bandwidth_rate_limit_mbit:
+                    form.bandwidth_rate_limit_mbit.trim() === '' ? null : form.bandwidth_rate_limit_mbit.trim(),
+                bandwidth_rate_limit_in_mbit:
+                    form.bandwidth_rate_limit_in_mbit.trim() === '' ? null : form.bandwidth_rate_limit_in_mbit.trim(),
+                bandwidth_rate_limit_out_mbit:
+                    form.bandwidth_rate_limit_out_mbit.trim() === '' ? null : form.bandwidth_rate_limit_out_mbit.trim(),
+                ...(form.bandwidth_bonus_gb.trim() !== originalBonusGb.current
+                    ? {
+                          bandwidth_bonus_gb:
+                              form.bandwidth_bonus_gb.trim() === '' ? null : form.bandwidth_bonus_gb.trim(),
+                      }
+                    : {}),
                 allocation_id: form.allocation_id,
                 variables: Object.entries(form.variables)
                     .map(([key, value]) => {
@@ -1106,16 +1144,12 @@ export default function EditServerPage() {
                 className='flex w-full flex-col gap-6 md:flex-row'
             >
                 <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                    <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-2xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                    <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             return (
-                                <TabsTrigger
-                                    key={tab.id}
-                                    value={tab.id}
-                                    className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                >
-                                    <Icon className='mr-3 h-4 w-4' />
+                                <TabsTrigger key={tab.id} value={tab.id} className={cn(SIDE_TAB_TRIGGER)}>
+                                    <Icon className='h-4 w-4' />
                                     {tab.label}
                                 </TabsTrigger>
                             );
@@ -1250,7 +1284,7 @@ export default function EditServerPage() {
                                 placeholder={t('admin.servers.form.search_users')}
                                 value={ownerSearch}
                                 onChange={(e) => setOwnerSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
 
@@ -1278,6 +1312,7 @@ export default function EditServerPage() {
                                     >
                                         <div className='flex items-center gap-3'>
                                             <Avatar className='h-10 w-10'>
+                                                <AvatarFallback name={user.username} />
                                                 <AvatarImage src={user.avatar} alt={user.username} />
                                             </Avatar>
                                             <div className='min-w-0 flex-1'>
@@ -1373,7 +1408,7 @@ export default function EditServerPage() {
                                 placeholder={t('admin.servers.form.search_realms')}
                                 value={realmSearch}
                                 onChange={(e) => setRealmSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
 

@@ -46,10 +46,29 @@ class Server
         'reinstall_failed',
     ];
 
+    private const NOT_SUSPENDED_SQL = "(COALESCE(suspended, 0) = 0 AND COALESCE(status, '') <> 'suspended')";
+
+    // Use the last daemon-reported state for a consistent, paginated list without polling every server.
+    // These are candidates for investigation, not a live check for Docker/containerd drift.
+    private const STATUS_FILTERS = [
+        'all' => '1 = 1',
+        'online' => self::NOT_SUSPENDED_SQL . " AND status = 'running'",
+        'offline' => self::NOT_SUSPENDED_SQL . " AND status IN ('offline', 'stopped')",
+        'suspended' => "COALESCE(suspended, 0) <> 0 OR status = 'suspended'",
+        'needs_reconciliation' => self::NOT_SUSPENDED_SQL . " AND status IN ('crashed', 'error')",
+        'active' => self::NOT_SUSPENDED_SQL,
+    ];
+
     /**
      * @var string The servers table name
      */
     private static string $table = 'featherpanel_servers';
+
+    /** @return list<string> */
+    public static function statusFilters(): array
+    {
+        return array_keys(self::STATUS_FILTERS);
+    }
 
     /**
      * Get the name of the table.
@@ -57,6 +76,15 @@ class Server
     public static function getTableName(): string
     {
         return self::$table;
+    }
+
+    /**
+     * Whether a server row is a system (infrastructure) server: owned by the panel, not by a user.
+     * System servers have no owner and no subusers; only staff with server permissions can reach them.
+     */
+    public static function isSystem(?array $server): bool
+    {
+        return $server !== null && (int) ($server['is_system'] ?? 0) === 1;
     }
 
     /**
@@ -86,6 +114,13 @@ class Server
             'startup',
             'image',
         ];
+
+        // A system server belongs to the panel: it has no owner account.
+        $isSystem = !empty($data['is_system']);
+        if ($isSystem) {
+            $required = array_values(array_diff($required, ['owner_id']));
+            $data['owner_id'] = null;
+        }
 
         $columns = self::getColumns();
         $columns = array_map(fn ($c) => $c['Field'], $columns);
@@ -194,7 +229,7 @@ class Server
             return false;
         }
 
-        if (!User::getUserById($data['owner_id'])) {
+        if (!$isSystem && !User::getUserById((int) $data['owner_id'])) {
             $sanitizedData = self::sanitizeDataForLogging($data);
             App::getInstance(true)->getLogger()->error('Invalid owner_id: ' . $data['owner_id'] . ' for server: ' . ($data['name'] ?? '[unknown]') . ' with data: ' . json_encode($sanitizedData));
 
@@ -228,6 +263,8 @@ class Server
         foreach ($fields as $field) {
             $insert[$field] = $data[$field] ?? null;
         }
+        $insert['is_system'] = $isSystem ? 1 : 0;
+        $fields[] = 'is_system';
 
         // Add optional fields if provided
         $optionalFields = ['description', 'status', 'skip_scripts', 'skip_zerotrust', 'show_on_status', 'auto_start', 'manually_stopped', 'auto_start_delay', 'parent_id', 'external_id', 'threads', 'allocation_limit', 'database_limit', 'backup_limit', 'backup_retention_mode', 'installed_at'];
@@ -281,13 +318,13 @@ class Server
     /**
      * Fetch a server by ID.
      */
-    public static function getServerById(int $id, ?\PDO $pdo = null): ?array
+    public static function getServerById(int $id, ?\PDO $pdo = null, bool $forUpdate = false): ?array
     {
         if ($id <= 0) {
             return null;
         }
         $pdo ??= Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : ''));
         $stmt->execute(['id' => $id]);
 
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
@@ -491,6 +528,8 @@ class Server
      * @param string|null $uuidShort Filter by short UUID (optional)
      * @param string|null $externalId Filter by external ID (optional)
      * @param string|null $status Filter by server status (optional)
+     * @param int|null $locationId Filter by node location (optional)
+     * @param string|null $statusFilter Admin status category (optional)
      */
     public static function searchServers(
         int $page = 1,
@@ -509,6 +548,10 @@ class Server
         ?string $uuidShort = null,
         ?string $externalId = null,
         ?string $status = null,
+        ?int $locationId = null,
+        ?string $statusFilter = null,
+        ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): array {
         $pdo = Database::getPdoConnection();
 
@@ -519,62 +562,24 @@ class Server
         }
 
         $sql = "SELECT $selectFields FROM " . self::$table;
-        $where = [];
-        $params = [];
-
-        if (!empty($search)) {
-            $where[] = '(name LIKE :search OR description LIKE :search)';
-            $params['search'] = '%' . $search . '%';
-        }
-
-        if ($ownerId !== null) {
-            $where[] = 'owner_id = :owner_id';
-            $params['owner_id'] = $ownerId;
-        }
-
-        if ($excludeOwnerId !== null) {
-            $where[] = 'owner_id != :exclude_owner_id';
-            $params['exclude_owner_id'] = $excludeOwnerId;
-        }
-
-        if ($nodeId !== null) {
-            $where[] = 'node_id = :node_id';
-            $params['node_id'] = $nodeId;
-        }
-
-        if ($realmId !== null) {
-            $where[] = 'realms_id = :realms_id';
-            $params['realms_id'] = $realmId;
-        }
-
-        if ($spellId !== null) {
-            $where[] = 'spell_id = :spell_id';
-            $params['spell_id'] = $spellId;
-        }
-
-        if ($serverId !== null) {
-            $where[] = 'id = :server_id';
-            $params['server_id'] = $serverId;
-        }
-
-        if ($uuid !== null && $uuid !== '') {
-            $where[] = 'uuid = :uuid';
-            $params['uuid'] = $uuid;
-        }
-
-        if ($uuidShort !== null && $uuidShort !== '') {
-            $where[] = 'uuidShort = :uuid_short';
-            $params['uuid_short'] = $uuidShort;
-        }
-
-        if ($externalId !== null && $externalId !== '') {
-            $where[] = 'external_id = :external_id';
-            $params['external_id'] = $externalId;
-        }
-
-        if ($status !== null && $status !== '') {
-            $where[] = 'status = :status';
-            $params['status'] = $status;
+        [$where, $params] = self::serverListConditions(
+            $search,
+            $ownerId,
+            $excludeOwnerId,
+            $nodeId,
+            $realmId,
+            $spellId,
+            $serverId,
+            $uuid,
+            $uuidShort,
+            $externalId,
+            $status,
+            $locationId,
+            $allowedNodeIds,
+            $isSystem,
+        );
+        if ($statusFilter !== null && isset(self::STATUS_FILTERS[$statusFilter])) {
+            $where[] = '(' . self::STATUS_FILTERS[$statusFilter] . ')';
         }
 
         if (!empty($where)) {
@@ -825,67 +830,28 @@ class Server
         ?string $uuidShort = null,
         ?string $externalId = null,
         ?string $status = null,
+        ?int $locationId = null,
+        ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table;
-        $where = [];
-        $params = [];
-
-        if ($search !== '') {
-            $where[] = '(name LIKE :search OR description LIKE :search)';
-            $params['search'] = '%' . $search . '%';
-        }
-
-        if ($ownerId !== null) {
-            $where[] = 'owner_id = :owner_id';
-            $params['owner_id'] = $ownerId;
-        }
-
-        if ($excludeOwnerId !== null) {
-            $where[] = 'owner_id != :exclude_owner_id';
-            $params['exclude_owner_id'] = $excludeOwnerId;
-        }
-
-        if ($nodeId !== null) {
-            $where[] = 'node_id = :node_id';
-            $params['node_id'] = $nodeId;
-        }
-
-        if ($realmId !== null) {
-            $where[] = 'realms_id = :realms_id';
-            $params['realms_id'] = $realmId;
-        }
-
-        if ($spellId !== null) {
-            $where[] = 'spell_id = :spell_id';
-            $params['spell_id'] = $spellId;
-        }
-
-        if ($serverId !== null) {
-            $where[] = 'id = :server_id';
-            $params['server_id'] = $serverId;
-        }
-
-        if ($uuid !== null && $uuid !== '') {
-            $where[] = 'uuid = :uuid';
-            $params['uuid'] = $uuid;
-        }
-
-        if ($uuidShort !== null && $uuidShort !== '') {
-            $where[] = 'uuidShort = :uuid_short';
-            $params['uuid_short'] = $uuidShort;
-        }
-
-        if ($externalId !== null && $externalId !== '') {
-            $where[] = 'external_id = :external_id';
-            $params['external_id'] = $externalId;
-        }
-
-        if ($status !== null && $status !== '') {
-            $where[] = 'status = :status';
-            $params['status'] = $status;
-        }
-
+        [$where, $params] = self::serverListConditions(
+            $search,
+            $ownerId,
+            $excludeOwnerId,
+            $nodeId,
+            $realmId,
+            $spellId,
+            $serverId,
+            $uuid,
+            $uuidShort,
+            $externalId,
+            $status,
+            $locationId,
+            $allowedNodeIds,
+            $isSystem,
+        );
         if (!empty($where)) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
@@ -901,15 +867,62 @@ class Server
     }
 
     /**
+     * Count each admin status category against the same filters as the unpaginated search.
+     *
+     * @return array<string, int>
+     */
+    public static function getStatusCounts(
+        string $search = '',
+        ?int $ownerId = null,
+        ?int $nodeId = null,
+        ?int $realmId = null,
+        ?int $spellId = null,
+        ?int $serverId = null,
+        ?string $uuid = null,
+        ?string $uuidShort = null,
+        ?string $externalId = null,
+        ?int $locationId = null,
+        ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
+    ): array {
+        [$where, $params] = self::serverListConditions(
+            $search,
+            $ownerId,
+            null,
+            $nodeId,
+            $realmId,
+            $spellId,
+            $serverId,
+            $uuid,
+            $uuidShort,
+            $externalId,
+            null,
+            $locationId,
+            $allowedNodeIds,
+            $isSystem,
+        );
+        $columns = [];
+        foreach (self::STATUS_FILTERS as $key => $condition) {
+            $columns[] = 'COUNT(CASE WHEN ' . $condition . ' THEN 1 END) AS `' . $key . '`';
+        }
+
+        $sql = 'SELECT ' . implode(', ', $columns) . ' FROM ' . self::$table;
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+
+        $stmt = Database::getPdoConnection()->prepare($sql);
+        $stmt->execute($params);
+
+        return array_map('intval', $stmt->fetch(\PDO::FETCH_ASSOC));
+    }
+
+    /**
      * Get table columns.
      */
     public static function getColumns(): array
     {
-        $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SHOW COLUMNS FROM ' . self::$table);
-        $stmt->execute();
-
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return Database::getTableColumnDefinitions(self::$table);
     }
 
     /**
@@ -1075,6 +1088,109 @@ class Server
         $stmt->execute($conditions);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array{list<string>, array<string, int|string>} */
+    private static function serverListConditions(
+        string $search,
+        ?int $ownerId,
+        ?int $excludeOwnerId,
+        ?int $nodeId,
+        ?int $realmId,
+        ?int $spellId,
+        ?int $serverId,
+        ?string $uuid,
+        ?string $uuidShort,
+        ?string $externalId,
+        ?string $status,
+        ?int $locationId,
+        ?array $allowedNodeIds = null,
+        ?bool $isSystem = null,
+    ): array {
+        $where = [];
+        $params = [];
+
+        if ($search !== '') {
+            $where[] = '(name LIKE :search OR description LIKE :search_description)';
+            $params['search'] = $params['search_description'] = '%' . $search . '%';
+        }
+
+        if ($ownerId !== null) {
+            $where[] = 'owner_id = :owner_id';
+            $params['owner_id'] = $ownerId;
+        }
+
+        if ($excludeOwnerId !== null) {
+            // System servers have no owner (NULL) and are not "owned by" the excluded user either.
+            $where[] = '(owner_id IS NULL OR owner_id != :exclude_owner_id)';
+            $params['exclude_owner_id'] = $excludeOwnerId;
+        }
+
+        if ($isSystem !== null) {
+            $where[] = $isSystem ? 'is_system = 1' : 'is_system = 0';
+        }
+
+        if ($nodeId !== null) {
+            $where[] = 'node_id = :node_id';
+            $params['node_id'] = $nodeId;
+        }
+
+        if ($realmId !== null) {
+            $where[] = 'realms_id = :realms_id';
+            $params['realms_id'] = $realmId;
+        }
+
+        if ($spellId !== null) {
+            $where[] = 'spell_id = :spell_id';
+            $params['spell_id'] = $spellId;
+        }
+
+        if ($serverId !== null) {
+            $where[] = 'id = :server_id';
+            $params['server_id'] = $serverId;
+        }
+
+        if ($uuid !== null && $uuid !== '') {
+            $where[] = 'uuid = :uuid';
+            $params['uuid'] = $uuid;
+        }
+
+        if ($uuidShort !== null && $uuidShort !== '') {
+            $where[] = 'uuidShort = :uuid_short';
+            $params['uuid_short'] = $uuidShort;
+        }
+
+        if ($externalId !== null && $externalId !== '') {
+            $where[] = 'external_id = :external_id';
+            $params['external_id'] = $externalId;
+        }
+
+        if ($status !== null && $status !== '') {
+            $where[] = 'status = :status';
+            $params['status'] = $status;
+        }
+
+        if ($locationId !== null) {
+            $where[] = 'node_id IN (SELECT id FROM featherpanel_nodes WHERE location_id = :location_id)';
+            $params['location_id'] = $locationId;
+        }
+
+        if ($allowedNodeIds !== null) {
+            $allowedNodeIds = array_values(array_unique(array_filter(array_map('intval', $allowedNodeIds), static fn (int $id): bool => $id > 0)));
+            if ($allowedNodeIds === []) {
+                $where[] = '1=0';
+            } else {
+                $holders = [];
+                foreach ($allowedNodeIds as $index => $nodeId) {
+                    $key = 'allowed_node_' . $index;
+                    $holders[] = ':' . $key;
+                    $params[$key] = $nodeId;
+                }
+                $where[] = 'node_id IN (' . implode(',', $holders) . ')';
+            }
+        }
+
+        return [$where, $params];
     }
 
     /**

@@ -75,7 +75,7 @@ export function WebSpaceDomainsManager({ value, onChange, disabled }: WebSpaceDo
             {routes.map((row, index) => (
                 <div
                     key={index}
-                    className='border-border/50 grid grid-cols-1 gap-2 rounded-xl border p-3 md:grid-cols-12 md:items-end md:border-0 md:p-0'
+                    className='border-border/50 grid grid-cols-1 gap-2 rounded-lg border p-3 md:grid-cols-12 md:items-end md:border-0 md:p-0'
                 >
                     <div className='md:col-span-3'>
                         <Label className='mb-1 md:sr-only'>{t('webSpaces.domains.domain')}</Label>
@@ -122,6 +122,7 @@ export function WebSpaceDomainsManager({ value, onChange, disabled }: WebSpaceDo
                     </div>
                     <div className='flex justify-end md:col-span-1'>
                         <Button
+                            aria-label={t('common.delete')}
                             type='button'
                             variant='ghost'
                             size='icon'

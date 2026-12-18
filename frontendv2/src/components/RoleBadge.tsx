@@ -131,7 +131,7 @@ export function RoleIconAvatar({
     if (badgeIcon) {
         return (
             <div
-                className={cn('relative shrink-0 overflow-hidden rounded-xl shadow-sm', className)}
+                className={cn('relative shrink-0 overflow-hidden rounded-lg shadow-sm', className)}
                 style={{ backgroundColor: color }}
             >
                 <Image src={badgeIcon} alt='' fill className='object-cover' unoptimized />
@@ -141,7 +141,7 @@ export function RoleIconAvatar({
 
     return (
         <div
-            className={cn('flex shrink-0 items-center justify-center rounded-xl shadow-sm', className)}
+            className={cn('flex shrink-0 items-center justify-center rounded-lg shadow-sm', className)}
             style={{ backgroundColor: color }}
         >
             <FallbackIcon className={cn('text-white', iconClassName)} />

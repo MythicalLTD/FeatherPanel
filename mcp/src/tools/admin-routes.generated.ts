@@ -2800,6 +2800,60 @@ export const ADMIN_ROUTES: AdminRoute[] = [
     "file": "node-alerts.php"
   },
   {
+    "name": "admin-node-visibility-vm-show",
+    "path": "/api/admin/node-visibility/vm/{subjectType}/{subjectId}",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_VM_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
+    "name": "admin-node-visibility-vm-update",
+    "path": "/api/admin/node-visibility/vm/{subjectType}/{subjectId}",
+    "methods": [
+      "PUT"
+    ],
+    "permission": "ADMIN_VM_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
+    "name": "admin-node-visibility-web-show",
+    "path": "/api/admin/node-visibility/web/{subjectType}/{subjectId}",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_WEB_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
+    "name": "admin-node-visibility-web-update",
+    "path": "/api/admin/node-visibility/web/{subjectType}/{subjectId}",
+    "methods": [
+      "PUT"
+    ],
+    "permission": "ADMIN_WEB_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
+    "name": "admin-node-visibility-wings-show",
+    "path": "/api/admin/node-visibility/wings/{subjectType}/{subjectId}",
+    "methods": [
+      "GET"
+    ],
+    "permission": "ADMIN_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
+    "name": "admin-node-visibility-wings-update",
+    "path": "/api/admin/node-visibility/wings/{subjectType}/{subjectId}",
+    "methods": [
+      "PUT"
+    ],
+    "permission": "ADMIN_NODES_RESTRICT",
+    "file": "node-visibility.php"
+  },
+  {
     "name": "admin-nodes",
     "path": "/api/admin/nodes",
     "methods": [

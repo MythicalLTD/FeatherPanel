@@ -437,6 +437,26 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(THEME_PACK_LS_KEY, themePackId);
     }, [theme, accentColor, fontFamily, mounted, themePack, themePackId]);
 
+    // <html> also carries React-managed font classes from the root layout. When that layout
+    // re-renders (server refresh, preference reload), React rewrites the class list and the
+    // theme class is lost, which drops the page to the light :root palette (white background
+    // after changing the font). Put the active theme class back whenever it goes missing.
+    useEffect(() => {
+        if (!mounted || typeof MutationObserver === 'undefined') return;
+        const root = document.documentElement;
+        const other = theme === 'dark' ? 'light' : 'dark';
+        const ensure = () => {
+            if (!root.classList.contains(theme) || root.classList.contains(other)) {
+                root.classList.remove(other);
+                root.classList.add(theme);
+            }
+        };
+        ensure();
+        const observer = new MutationObserver(ensure);
+        observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, [theme, mounted]);
+
     // Locks are still enforced inside setter functions so user controls cannot
     // move away from admin-restricted values between settings refreshes.
 

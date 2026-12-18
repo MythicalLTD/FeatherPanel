@@ -117,11 +117,11 @@ export function ActiveSessionsCard() {
     const others = sessions.filter((s) => !s.current).length;
 
     return (
-        <div className='fp-surface-inset space-y-4 rounded-xl border p-4 sm:p-6'>
+        <div className='fp-surface-inset space-y-4 rounded-lg border p-4 sm:p-6'>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='flex min-w-0 items-start gap-4'>
-                    <div className='bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-lg'>
-                        <MonitorSmartphone className='text-primary h-6 w-6' />
+                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                        <MonitorSmartphone className='h-4 w-4' />
                     </div>
                     <div className='min-w-0'>
                         <h4 className='text-foreground text-sm font-medium'>{t('account.sessions.title')}</h4>
@@ -151,7 +151,7 @@ export function ActiveSessionsCard() {
                         ))}
                     </div>
                 ) : loadError ? (
-                    <div className='border-destructive/25 bg-destructive/[0.04] flex flex-col gap-3 rounded-xl border px-4 py-4 sm:flex-row sm:items-center sm:justify-between'>
+                    <div className='border-destructive/25 bg-destructive/[0.04] flex flex-col gap-3 rounded-lg border px-4 py-4 sm:flex-row sm:items-center sm:justify-between'>
                         <p className='text-muted-foreground text-sm'>{t('account.sessions.load_failed')}</p>
                         <Button type='button' variant='outline' size='sm' onClick={() => void load()}>
                             {t('account.sessions.retry')}
@@ -168,7 +168,7 @@ export function ActiveSessionsCard() {
                                 <li
                                     key={s.id}
                                     className={cn(
-                                        'animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors duration-300 motion-reduce:animate-none sm:p-4',
+                                        'flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors duration-300 sm:p-4',
                                         s.current && 'border-primary/30 bg-primary/[0.04]',
                                     )}
                                 >

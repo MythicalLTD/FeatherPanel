@@ -91,13 +91,13 @@ class FeatherQuilldWebSpaceController
             return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', 400);
         }
 
-        $state = isset($content['state']) ? trim((string) $content['state']) : null;
-        $backendPort = array_key_exists('backend_port', $content) ? (int) $content['backend_port'] : null;
-
-        if ($state === null && $backendPort === null) {
+        $patch = self::parseRuntimePatch($content);
+        if (!$patch['ok']) {
             return ApiResponse::error('state or backend_port is required', 'MISSING_FIELDS', 400);
         }
 
+        $state = $patch['state'];
+        $backendPort = $patch['backend_port'];
         $nextState = $state !== null && $state !== '' ? $state : (string) ($space['state'] ?? 'stopped');
         if (!WebSpace::updateRuntimeState($uuid, $nextState, $backendPort)) {
             return ApiResponse::error('Failed to update WebSpace', 'UPDATE_FAILED', 500);
@@ -131,11 +131,7 @@ class FeatherQuilldWebSpaceController
 
         $successful = (bool) $content['successful'];
         $reinstall = (bool) ($content['reinstall'] ?? false);
-
-        $status = 'installed';
-        if (!$successful) {
-            $status = $reinstall ? 'reinstall_failed' : 'installation_failed';
-        }
+        $status = self::resolveInstallStatus($successful, $reinstall);
 
         if (!WebSpace::updateStatus($uuid, $status)) {
             return ApiResponse::error('Failed to update WebSpace status', 'UPDATE_FAILED', 500);
@@ -174,15 +170,18 @@ class FeatherQuilldWebSpaceController
             return ApiResponse::error('Invalid JSON payload', 'INVALID_JSON', 400);
         }
 
-        $action = strtolower(trim((string) ($content['action'] ?? '')));
-        $name = strtolower(trim((string) ($content['name'] ?? '')));
-        $txt = trim((string) ($content['content'] ?? ''));
-        if (!in_array($action, ['set', 'clear'], true) || $name === '') {
-            return ApiResponse::error('action (set|clear) and name are required', 'MISSING_FIELDS', 400);
+        $acme = self::parseAcmeDnsPayload($content);
+        if (!$acme['ok']) {
+            $message = ($acme['reason'] ?? '') === 'content'
+                ? 'content is required for set'
+                : 'action (set|clear) and name are required';
+
+            return ApiResponse::error($message, 'MISSING_FIELDS', 400);
         }
-        if ($action === 'set' && $txt === '') {
-            return ApiResponse::error('content is required for set', 'MISSING_FIELDS', 400);
-        }
+
+        $action = $acme['action'];
+        $name = $acme['name'];
+        $txt = $acme['content'];
 
         $context = \App\Helpers\DnsProvisioner::resolveProvisionerContext($space);
         if ($context === null) {
@@ -214,6 +213,54 @@ class FeatherQuilldWebSpaceController
         }
 
         return ApiResponse::success(['action' => 'clear', 'name' => $name, 'deleted' => $result['deleted'] ?? 0], 'OK', 200);
+    }
+
+    public static function resolveInstallStatus(bool $successful, bool $reinstall): string
+    {
+        if ($successful) {
+            return 'installed';
+        }
+
+        return $reinstall ? 'reinstall_failed' : 'installation_failed';
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     *
+     * @return array{ok: true, state: ?string, backend_port: ?int}|array{ok: false}
+     */
+    public static function parseRuntimePatch(array $content): array
+    {
+        $state = isset($content['state']) ? trim((string) $content['state']) : null;
+        $backendPort = array_key_exists('backend_port', $content) ? (int) $content['backend_port'] : null;
+
+        if ($state === null && $backendPort === null) {
+            return ['ok' => false];
+        }
+
+        return ['ok' => true, 'state' => $state, 'backend_port' => $backendPort];
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     *
+     * @return array{ok: true, action: string, name: string, content: string}|array{ok: false, reason?: string}
+     */
+    public static function parseAcmeDnsPayload(array $content): array
+    {
+        $action = strtolower(trim((string) ($content['action'] ?? '')));
+        $name = strtolower(trim((string) ($content['name'] ?? '')));
+        $txt = trim((string) ($content['content'] ?? ''));
+
+        if (!in_array($action, ['set', 'clear'], true) || $name === '') {
+            return ['ok' => false];
+        }
+
+        if ($action === 'set' && $txt === '') {
+            return ['ok' => false, 'reason' => 'content'];
+        }
+
+        return ['ok' => true, 'action' => $action, 'name' => $name, 'content' => $txt];
     }
 
     private static function emitPluginEvent(string $event, array $payload): void

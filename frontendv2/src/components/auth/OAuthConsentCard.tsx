@@ -42,7 +42,7 @@ export function OAuthConsentShell({ children, className }: { children: ReactNode
             <div className='relative z-10 w-full max-w-xl'>
                 <header className='mb-6 flex items-center justify-between gap-4 px-1'>
                     <div className='flex min-w-0 items-center gap-3'>
-                        <div className='border-border/60 bg-card/90 relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border shadow-sm'>
+                        <div className='border-border/60 bg-card/90 relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border'>
                             <Image
                                 src={logo}
                                 alt={appName}
@@ -67,7 +67,7 @@ export function OAuthConsentShell({ children, className }: { children: ReactNode
 }
 
 function Panel({ children, className }: { children: ReactNode; className?: string }) {
-    return <section className={cn('fp-surface rounded-2xl border p-5 sm:p-7', className)}>{children}</section>;
+    return <section className={cn('fp-surface rounded-lg border p-5 sm:p-7', className)}>{children}</section>;
 }
 
 export function OAuthConsentButton({
@@ -131,7 +131,7 @@ export function OAuthConsentCard({
     return (
         <Panel>
             <div className='flex items-start gap-4'>
-                <div className='border-border/60 bg-muted/40 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border'>
+                <div className='border-border/60 bg-muted/40 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border'>
                     {appLogo ? (
                         <Image
                             src={appLogo}
@@ -152,14 +152,14 @@ export function OAuthConsentCard({
             </div>
 
             {signedInAs ? (
-                <div className='border-border/60 bg-background/40 text-muted-foreground mt-5 rounded-xl border px-3.5 py-3 text-sm'>
+                <div className='fp-surface-inset text-muted-foreground mt-5 rounded-lg border px-3.5 py-3 text-sm'>
                     {t('ui.components.auth.oAuthConsentCard.signedInAs')}{' '}
                     <span className='text-foreground font-medium'>{signedInAs}</span>
                 </div>
             ) : null}
 
             {permissions.length > 0 ? (
-                <div className='border-border/60 bg-background/35 mt-5 rounded-xl border p-4'>
+                <div className='border-border/60 bg-background/35 mt-5 rounded-lg border p-4'>
                     <p className='text-muted-foreground mb-3 text-xs font-medium'>
                         {t('ui.components.auth.oAuthConsentCard.thisAppCan')}
                     </p>

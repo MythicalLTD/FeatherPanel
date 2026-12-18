@@ -15,10 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
-import { Copy, FolderOpen, Loader2 } from 'lucide-react';
+import { Copy, FolderOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSession } from '@/contexts/SessionContext';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
@@ -33,6 +34,7 @@ import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
 import { copyToClipboard } from '@/lib/utils';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Lock } from 'lucide-react';
 import { getApiErrorMessage } from '@/lib/api-errors';
 
@@ -54,6 +56,7 @@ export default function WebSpaceAccessPage() {
     const canAccess = hasPermission(WebSpaceSubuserPermissions['file.sftp']);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [space, setSpace] = useState<WebSpaceAccessInfo | null>(null);
     const [sftpAccounts, setSftpAccounts] = useState<
         { id: number; account_name: string; home_relative: string; enabled: boolean; login?: string }[]
@@ -69,11 +72,12 @@ export default function WebSpaceAccessPage() {
                 axios.get(`/api/user/webspaces/${uuidShort}`),
                 axios.get(`/api/user/webspaces/${uuidShort}/sftp-accounts`).catch(() => null),
             ]);
+            setLoadError(null);
             setSpace(showRes.data.data.webspace as WebSpaceAccessInfo);
             setSftpAccounts((sftpRes?.data?.data?.accounts as typeof sftpAccounts) || []);
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'webSpaces.settings.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -120,12 +124,7 @@ export default function WebSpaceAccessPage() {
     };
 
     if (permissionsLoading || loading || (sessionLoading && !user)) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canAccess) {
@@ -140,7 +139,9 @@ export default function WebSpaceAccessPage() {
         );
     }
 
-    if (!space) return null;
+    if (!space) {
+        return loadError ? <ErrorState message={loadError} onRetry={() => void load()} /> : null;
+    }
 
     const username = user?.username;
     const short = space.uuidShort || uuidShort;
@@ -162,17 +163,16 @@ export default function WebSpaceAccessPage() {
                 >
                     <div className='space-y-4'>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                {t('webSpaces.settings.host')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.host')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                     {space.sftp_host ? `sftp://${space.sftp_host}` : t('common.not_available')}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     variant='ghost'
                                     size='sm'
-                                    className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                    className='text-muted-foreground h-8 w-8 p-0'
                                     onClick={() =>
                                         void copyToClipboard(space.sftp_host ? `sftp://${space.sftp_host}` : '')
                                     }
@@ -182,17 +182,16 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                {t('webSpaces.settings.port')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.port')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                     {space.sftp_port != null ? space.sftp_port : t('common.not_available')}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     variant='ghost'
                                     size='sm'
-                                    className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                    className='text-muted-foreground h-8 w-8 p-0'
                                     onClick={() =>
                                         void copyToClipboard(space.sftp_port != null ? String(space.sftp_port) : '')
                                     }
@@ -202,19 +201,18 @@ export default function WebSpaceAccessPage() {
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                {t('webSpaces.settings.username')}
-                            </Label>
-                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.username')}</Label>
+                            <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                 {sftpUser ? (
                                     <>
                                         <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                             {sftpUser}
                                         </code>
                                         <Button
+                                            aria-label={t('common.copy')}
                                             variant='ghost'
                                             size='sm'
-                                            className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                            className='text-muted-foreground h-8 w-8 p-0'
                                             onClick={() => void copyToClipboard(sftpUser)}
                                         >
                                             <Copy className='h-3.5 w-3.5' />
@@ -231,9 +229,7 @@ export default function WebSpaceAccessPage() {
                         <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.fileAccessHelp')}</p>
 
                         <div className='border-border/20 space-y-3 border-t pt-4'>
-                            <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                {t('webSpaces.settings.sftpAccountsTitle')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.settings.sftpAccountsTitle')}</Label>
                             <p className='text-muted-foreground text-xs'>{t('webSpaces.settings.sftpAccountsHelp')}</p>
                             {space.ftp_enabled && (
                                 <p className='text-muted-foreground text-xs'>
@@ -300,21 +296,20 @@ export default function WebSpaceAccessPage() {
                         icon={FolderOpen}
                     >
                         <div className='space-y-4'>
-                            <p className='rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-200'>
+                            <p className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs leading-relaxed [&_svg]:text-amber-500'>
                                 {t('webSpaces.settings.ftpSecurityWarning')}
                             </p>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                    {t('webSpaces.settings.host')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.host')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {space.ftp_host || t('common.not_available')}
                                     </code>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
-                                        className='text-muted-foreground h-8 w-8 rounded-lg p-0'
+                                        className='text-muted-foreground h-8 w-8 p-0'
                                         onClick={() =>
                                             void copyToClipboard(space.ftp_host ? String(space.ftp_host) : '')
                                         }
@@ -324,20 +319,16 @@ export default function WebSpaceAccessPage() {
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                    {t('webSpaces.settings.port')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.port')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {space.ftp_port != null ? space.ftp_port : t('common.not_available')}
                                     </code>
                                 </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label className='text-muted-foreground ml-1 text-[10px] font-black tracking-widest uppercase'>
-                                    {t('webSpaces.settings.username')}
-                                </Label>
-                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-xl border p-1 pr-1 pl-4'>
+                                <Label className='text-sm font-medium'>{t('webSpaces.settings.username')}</Label>
+                                <div className='bg-secondary/50 border-border/10 flex items-center gap-2 rounded-lg border p-1 pr-1 pl-4'>
                                     <code className='text-foreground/80 flex-1 truncate font-mono text-xs'>
                                         {sftpUser}
                                     </code>

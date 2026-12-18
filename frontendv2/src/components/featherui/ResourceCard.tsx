@@ -21,6 +21,8 @@ import { LucideIcon } from 'lucide-react';
 import { ReactNode, ComponentType, createContext, useContext } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { OverflowText } from './OverflowText';
+import { COLOUR_TONE_DOT, COLOUR_TONE_TEXT, stripColourClasses, toneFromClasses } from '@/lib/status-tone';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 export interface ResourceBadge {
     label: string;
@@ -55,21 +57,21 @@ export function ResourceTable({
             <div
                 role='table'
                 className={cn(
-                    'lg:fp-surface-solid space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_auto] lg:space-y-0 lg:divide-y lg:divide-[var(--fp-surface-border)] lg:overflow-hidden lg:rounded-xl lg:border',
+                    'lg:fp-surface-solid space-y-2 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_auto] lg:space-y-0 lg:divide-y lg:divide-[var(--fp-surface-border)] lg:overflow-hidden lg:rounded-lg lg:border',
                     className,
                 )}
             >
                 <div
                     role='row'
-                    className='text-muted-foreground hidden text-xs font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid'
+                    className='text-muted-foreground lg:bg-foreground/[0.02] hidden text-xs font-medium lg:col-span-3 lg:grid lg:grid-cols-subgrid'
                 >
-                    <div role='columnheader' className='px-4 py-3'>
+                    <div role='columnheader' className='px-4 py-2.5'>
                         {nameHeader ?? t('common.name')}
                     </div>
-                    <div role='columnheader' className='px-4 py-3'>
+                    <div role='columnheader' className='px-4 py-2.5'>
                         {detailsHeader ?? t('common.details')}
                     </div>
-                    <div role='columnheader' className='px-4 py-3 text-right'>
+                    <div role='columnheader' className='px-4 py-2.5 text-right'>
                         {actionsHeader ?? t('common.actions')}
                     </div>
                 </div>
@@ -117,6 +119,9 @@ export function ResourceCard({
     layout = 'horizontal',
 }: ResourceCardProps) {
     const inTable = useContext(ResourceTableContext);
+    // A tinted tile per row is noise; a status colour given for the tile moves to the icon instead.
+    const wrapperTone = toneFromClasses(iconWrapperClassName);
+    const wrapperToneText = wrapperTone ? COLOUR_TONE_TEXT[wrapperTone] : undefined;
     const renderBadges = () => {
         if (!badges) return null;
 
@@ -127,22 +132,43 @@ export function ResourceCard({
             badges[0] &&
             'label' in badges[0]
         ) {
-            return (badges as ResourceBadge[]).map((badge, i) => (
-                <span
-                    key={i}
-                    className={cn(
-                        'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium',
-                        badge.className || 'bg-secondary text-secondary-foreground border-transparent',
-                    )}
-                    style={badge.style}
-                >
-                    {badge.iconUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={badge.iconUrl} alt='' className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover' />
-                    )}
-                    {badge.label}
-                </span>
-            ));
+            return (badges as ResourceBadge[]).map((badge, i) => {
+                const tone = toneFromClasses(badge.className);
+                if (tone) {
+                    // Coloured badges read as status: a dot carries the colour, the label stays in text ink.
+                    return (
+                        <span
+                            key={i}
+                            className='text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium'
+                        >
+                            {badge.iconUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={badge.iconUrl}
+                                    alt=''
+                                    className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover'
+                                />
+                            ) : (
+                                <span
+                                    aria-hidden
+                                    className={cn('h-1.5 w-1.5 shrink-0 rounded-full', COLOUR_TONE_DOT[tone])}
+                                />
+                            )}
+                            {badge.label}
+                        </span>
+                    );
+                }
+                return (
+                    <span key={i} className='text-muted-foreground inline-flex items-center gap-1 text-xs font-medium'>
+                        <FallbackImg
+                            src={badge.iconUrl}
+                            className='h-3.5 w-3.5 shrink-0 rounded-sm object-cover'
+                            fallback={null}
+                        />
+                        {badge.label}
+                    </span>
+                );
+            });
         }
 
         return badges as ReactNode;
@@ -150,7 +176,7 @@ export function ResourceCard({
 
     if (inTable) {
         const rowClassName = cn(
-            'group relative max-lg:fp-surface-solid max-lg:rounded-xl max-lg:border lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:transition-colors lg:hover:bg-primary/[0.04]',
+            'group relative max-lg:fp-surface-solid max-lg:rounded-lg max-lg:border lg:col-span-3 lg:grid lg:grid-cols-subgrid lg:transition-colors lg:hover:bg-foreground/[0.025]',
             (href || onClick) && 'cursor-pointer max-lg:fp-surface-interactive',
             className,
         );
@@ -169,16 +195,20 @@ export function ResourceCard({
                     <div role='cell' className='flex min-w-0 items-center gap-3 lg:px-4 lg:py-3'>
                         <div
                             className={cn(
-                                'fp-icon-tile relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg',
-                                iconWrapperClassName,
+                                'fp-icon-tile relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md',
+                                stripColourClasses(iconWrapperClassName),
                             )}
                         >
-                            {image ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img src={image} alt={title} className='h-full w-full object-cover' />
-                            ) : (
-                                <Icon className={cn('text-primary h-4.5 w-4.5', iconClassName)} />
-                            )}
+                            <FallbackImg
+                                src={image}
+                                alt={title}
+                                className='h-full w-full object-cover'
+                                fallback={
+                                    <Icon
+                                        className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)}
+                                    />
+                                }
+                            />
                         </div>
                         <div className='min-w-0 flex-1'>
                             <div
@@ -195,7 +225,9 @@ export function ResourceCard({
                         </div>
                     </div>
                     <div role='cell' className='flex min-w-0 flex-col gap-1.5 lg:px-4 lg:py-3'>
-                        {badges ? <div className='flex flex-wrap items-center gap-1.5'>{renderBadges()}</div> : null}
+                        {badges ? (
+                            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>{renderBadges()}</div>
+                        ) : null}
                         {description ? <div className='min-w-0 text-sm [&_.mt-2]:mt-0'>{description}</div> : null}
                     </div>
                     <div
@@ -241,7 +273,7 @@ export function ResourceCard({
     }
 
     const cardClassName = cn(
-        'group fp-surface-solid relative overflow-hidden rounded-xl border',
+        'group fp-surface-solid relative overflow-hidden rounded-lg border',
         (href || onClick) && 'fp-surface-interactive cursor-pointer',
         className,
     );
@@ -261,33 +293,30 @@ export function ResourceCard({
             >
                 <div
                     className={cn(
-                        'fp-icon-tile relative z-10 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg',
-                        iconWrapperClassName,
+                        'fp-icon-tile relative z-10 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md',
+                        stripColourClasses(iconWrapperClassName),
                     )}
                 >
-                    {image ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={image} alt={title} className='h-full w-full object-cover' />
-                    ) : (
-                        <Icon className={cn('text-primary h-5 w-5', iconClassName)} />
-                    )}
+                    <FallbackImg
+                        src={image}
+                        alt={title}
+                        className='h-full w-full object-cover'
+                        fallback={
+                            <Icon className={cn('text-muted-foreground h-4 w-4', wrapperToneText, iconClassName)} />
+                        }
+                    />
                 </div>
 
                 <div className='min-w-0 flex-1 space-y-1.5'>
                     <div className='flex flex-wrap items-center gap-2'>
-                        <h3
-                            className={cn(
-                                'text-foreground max-w-full min-w-0 text-base font-semibold tracking-tight',
-                                titleClassName,
-                            )}
-                        >
+                        <h3 className={cn('text-foreground max-w-full min-w-0 text-sm font-semibold', titleClassName)}>
                             {titleClassName?.includes('break-') ? title : <OverflowText>{title}</OverflowText>}
                         </h3>
                         {renderBadges()}
                     </div>
-                    {subtitle && <div className='text-muted-foreground -mt-0.5 text-sm'>{subtitle}</div>}
+                    {subtitle && <div className='text-muted-foreground -mt-0.5 text-[13px]'>{subtitle}</div>}
 
-                    {description && <div className='w-full min-w-0'>{description}</div>}
+                    {description && <div className='w-full min-w-0 wrap-anywhere'>{description}</div>}
                 </div>
 
                 {actions && (

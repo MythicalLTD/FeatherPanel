@@ -19,9 +19,24 @@ import { AdminPageTips } from '@/components/admin/AdminPageTips';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
-import { ShieldCheck, User, Link, Key, Lock, Mail, Hash, Users, Shield, KeyRound, Plus } from 'lucide-react';
+import {
+    Hash,
+    Key,
+    KeyRound,
+    Link,
+    Lock,
+    Mail,
+    Pencil,
+    Plus,
+    Shield,
+    ShieldCheck,
+    Trash2,
+    User,
+    Users,
+} from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -31,6 +46,7 @@ import { toast } from 'sonner';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface OidcProvider {
     uuid: string;
@@ -52,6 +68,7 @@ export default function OidcProvidersPage() {
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-oidc-providers');
     const [providers, setProviders] = useState<OidcProvider[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [editing, setEditing] = useState<OidcProvider | null>(null);
     const [clientSecret, setClientSecret] = useState('');
@@ -67,6 +84,7 @@ export default function OidcProvidersPage() {
     const fetchProviders = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const res = await fetch('/api/admin/oidc/providers', { cache: 'no-store' });
             const json = await res.json();
             if (json.success && Array.isArray(json.data?.providers)) {
@@ -75,7 +93,7 @@ export default function OidcProvidersPage() {
                 toast.error(getApiErrorMessageFromPayload(json, t, 'admin.oidcProviders.messages.fetch_failed'));
             }
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.oidcProviders.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.oidcProviders.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -190,6 +208,14 @@ export default function OidcProvidersPage() {
                     title={t('admin.oidcProviders.title')}
                     description={t('admin.oidcProviders.description')}
                     icon={ShieldCheck}
+                    actions={
+                        !loading && providers.length > 0 ? (
+                            <Button onClick={handleCreateNew} data-fp-save-shortcut>
+                                <Plus className='mr-2 h-4 w-4' />
+                                {t('admin.oidcProviders.addProvider')}
+                            </Button>
+                        ) : undefined
+                    }
                 />
 
                 {callbackUrl && (
@@ -197,26 +223,25 @@ export default function OidcProvidersPage() {
                         <p className='text-muted-foreground mb-3 text-sm'>
                             {t('admin.oidcProviders.callbackUrlDescription')}
                         </p>
-                        <div className='flex items-center gap-2'>
-                            <Input value={callbackUrl} readOnly className='font-mono text-sm' />
-                            <Button variant='outline' onClick={() => copyToClipboard(callbackUrl)}>
+                        <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+                            <Input
+                                value={callbackUrl}
+                                readOnly
+                                aria-label={t('admin.oidcProviders.callbackUrl')}
+                                className='min-w-0 font-mono text-sm'
+                            />
+                            <Button variant='outline' className='shrink-0' onClick={() => copyToClipboard(callbackUrl)}>
                                 {t('admin.oidcProviders.copyCallbackUrl')}
                             </Button>
                         </div>
                     </PageCard>
                 )}
 
-                <PageCard
-                    title={t('admin.oidcProviders.configuredProviders')}
-                    icon={ShieldCheck}
-                    action={
-                        <Button onClick={handleCreateNew} size='sm' data-fp-save-shortcut>
-                            {t('admin.oidcProviders.addProvider')}
-                        </Button>
-                    }
-                >
+                <div>
                     {loading ? (
                         <div className='text-muted-foreground py-8 text-center'>{t('admin.oidcProviders.loading')}</div>
+                    ) : loadError && providers.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void fetchProviders()} />
                     ) : providers.length === 0 ? (
                         <ListEmptyState
                             icon={KeyRound}
@@ -228,7 +253,6 @@ export default function OidcProvidersPage() {
                                     {t('admin.oidcProviders.createProvider')}
                                 </Button>
                             }
-                            className='border-0 bg-transparent py-8'
                         />
                     ) : (
                         <ResourceTable>
@@ -248,31 +272,20 @@ export default function OidcProvidersPage() {
                                         }
                                         badges={
                                             <>
-                                                <span
-                                                    className={
-                                                        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ' +
-                                                        (isEnabled
-                                                            ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                                                            : 'bg-muted text-muted-foreground border-border/60 border')
+                                                <StatusBadge
+                                                    status={isEnabled ? 'enabled' : 'disabled'}
+                                                    label={
+                                                        isEnabled
+                                                            ? t('admin.oidcProviders.enabled')
+                                                            : t('admin.oidcProviders.disabled')
                                                     }
-                                                >
-                                                    {isEnabled
-                                                        ? t('admin.oidcProviders.enabled')
-                                                        : t('admin.oidcProviders.disabled')}
-                                                </span>
+                                                />
                                             </>
                                         }
                                         actions={
                                             <div className='flex items-center gap-2'>
                                                 <Button
-                                                    variant='outline'
-                                                    size='sm'
-                                                    onClick={() => handleEdit(provider)}
-                                                >
-                                                    {t('admin.oidcProviders.edit')}
-                                                </Button>
-                                                <Button
-                                                    variant='outline'
+                                                    variant='ghost'
                                                     size='sm'
                                                     onClick={async () => {
                                                         const next = isEnabled ? 'false' : 'true';
@@ -315,11 +328,24 @@ export default function OidcProvidersPage() {
                                                         : t('admin.oidcProviders.enable')}
                                                 </Button>
                                                 <Button
-                                                    variant='destructive'
+                                                    variant='ghost'
                                                     size='sm'
-                                                    onClick={() => handleDelete(provider)}
+                                                    className='h-8 w-8 p-0'
+                                                    onClick={() => handleEdit(provider)}
+                                                    aria-label={t('admin.oidcProviders.edit')}
+                                                    title={t('admin.oidcProviders.edit')}
                                                 >
-                                                    {t('admin.oidcProviders.delete')}
+                                                    <Pencil className='h-4 w-4' />
+                                                </Button>
+                                                <Button
+                                                    variant='ghost'
+                                                    size='sm'
+                                                    className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
+                                                    onClick={() => handleDelete(provider)}
+                                                    aria-label={t('admin.oidcProviders.delete')}
+                                                    title={t('admin.oidcProviders.delete')}
+                                                >
+                                                    <Trash2 className='h-4 w-4' />
                                                 </Button>
                                             </div>
                                         }
@@ -328,7 +354,7 @@ export default function OidcProvidersPage() {
                             })}
                         </ResourceTable>
                     )}
-                </PageCard>
+                </div>
 
                 {editing && (
                     <PageCard
@@ -551,8 +577,8 @@ export default function OidcProvidersPage() {
                         </div>
                     </PageCard>
                 )}
+                <AdminPageTips page='oidc-providers' />
             </div>
-            <AdminPageTips page='oidc-providers' />
 
             <WidgetRenderer widgets={getWidgets('admin-oidc-providers', 'bottom-of-page')} />
         </>

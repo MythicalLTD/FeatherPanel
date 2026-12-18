@@ -54,4 +54,35 @@ class PluginStateTest extends TestCase
         $this->assertFalse($result['ok']);
         $this->assertSame('Plugin not found', $result['message']);
     }
+
+    public function testSetEnabledRejectsObsoleteAddon(): void
+    {
+        $obsolete = ObsoleteAddons::IDENTIFIERS[0];
+        $result = PluginState::setEnabled($obsolete, true, false);
+        $this->assertFalse($result['ok']);
+        $this->assertSame('This addon is obsolete', $result['message']);
+        $this->assertFalse(PluginState::isEnabled($obsolete));
+    }
+
+    public function testListEnabledIdentifiersUsesCandidatesAndSkipsJunk(): void
+    {
+        $obsolete = ObsoleteAddons::IDENTIFIERS[0];
+        $listed = PluginState::listEnabledIdentifiers([
+            'alpha',
+            '',
+            123,
+            $obsolete,
+            'beta',
+        ]);
+        $this->assertSame(['alpha', 'beta'], $listed);
+    }
+
+    public function testAllReturnsArrayAndResetClearsCache(): void
+    {
+        $first = PluginState::all();
+        $this->assertIsArray($first);
+        PluginState::resetCache();
+        $second = PluginState::all();
+        $this->assertIsArray($second);
+    }
 }

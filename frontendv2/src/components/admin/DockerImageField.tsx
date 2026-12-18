@@ -52,7 +52,7 @@ export function DockerImageField({
             <div className='space-y-2.5'>
                 <Label className='flex items-center gap-1.5'>
                     {t('admin.servers.form.docker_image')}
-                    {required && <span className='font-bold text-red-500'>*</span>}
+                    {required && <span className='font-semibold text-red-500'>*</span>}
                 </Label>
                 <Input
                     value={value}
@@ -67,9 +67,7 @@ export function DockerImageField({
 
             {images.length > 0 && (
                 <div className='space-y-2'>
-                    <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
-                        {t('admin.servers.form.available_docker_images')}
-                    </Label>
+                    <Label className='text-sm font-medium'>{t('admin.servers.form.available_docker_images')}</Label>
                     <div className='custom-scrollbar max-h-50 space-y-2 overflow-y-auto pr-2'>
                         {images.map((img) => (
                             <div
@@ -85,7 +83,7 @@ export function DockerImageField({
                                     }
                                 }}
                                 className={cn(
-                                    'group/img relative overflow-hidden rounded-xl border p-3 transition-all duration-200',
+                                    'group/img relative overflow-hidden rounded-lg border p-3 transition-all duration-200',
                                     disabled ? 'cursor-default opacity-60' : 'cursor-pointer',
                                     value === img.value
                                         ? 'bg-primary/10 border-primary/40 ring-primary/20 ring-1'

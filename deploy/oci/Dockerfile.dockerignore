@@ -1,0 +1,81 @@
+# Docker ignore for OCI build
+# Usage (from repo root):
+#   docker build -f deploy/oci/Dockerfile -t featherpanel-oci .
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+!Dockerfile.all-in-one.README.md
+CHANGELOG.md
+LICENSE
+docs/
+
+# Docker / deploy helpers (not needed in build context beyond bin/)
+deploy/oci/Dockerfile
+deploy/oci/docker-compose.yml
+deploy/oci/Dockerfile.dockerignore
+deploy/oci/build.sh
+deploy/demo/
+docker-compose*
+.dockerignore*
+
+# Node modules (will be installed fresh)
+frontendv2/node_modules/
+frontendv2/.next/
+frontendv2/dist/
+frontendv2/.pnpm-store/
+frontendv2/.env
+frontendv2/.env.local
+
+# Backend vendor (will be installed fresh)
+backend/vendor/
+backend/storage/packages/
+backend/storage/logs/*
+backend/storage/cache/*
+backend/storage/uploads/*
+backend/storage/temp/*
+backend/public/attachments/*
+backend/.env
+backend/.env.local
+backend/storage/config/.env
+
+# Runner target (will be built fresh)
+runner/target/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+Jenkinsfile
+
+# Tests
+tests/
+test/
+__tests__/
+*.test.js
+*.test.ts
+*.test.php
+
+# Logs
+*.log
+logs/
+
+# Temp
+tmp/
+temp/
+*.tmp

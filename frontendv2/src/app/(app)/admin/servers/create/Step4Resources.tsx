@@ -53,7 +53,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.memoryUnlimited ? 'default' : 'outline'}
+                                variant={formData.memoryUnlimited ? 'selected' : 'outline'}
                                 className={cn(formData.memoryUnlimited && 'bg-emerald-600 hover:bg-emerald-700')}
                                 onClick={() => {
                                     setFormData((prev) => ({ ...prev, memoryUnlimited: true, memory: 0 }));
@@ -65,7 +65,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={!formData.memoryUnlimited ? 'default' : 'outline'}
+                                variant={!formData.memoryUnlimited ? 'selected' : 'outline'}
                                 className={cn(!formData.memoryUnlimited && 'bg-amber-600 hover:bg-amber-700')}
                                 onClick={() => {
                                     setFormData((prev) => ({
@@ -94,8 +94,8 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
 
                     <div className='space-y-4'>
                         <div className='flex items-center gap-3'>
-                            <div className='rounded-lg bg-orange-500/10 p-2'>
-                                <MemoryStick className='h-5 w-5 text-orange-500' />
+                            <div className='rounded-lg bg-amber-500/10 p-2'>
+                                <MemoryStick className='h-5 w-5 text-amber-500' />
                             </div>
                             <Label className='text-base font-semibold'>{t('admin.servers.form.swap')}</Label>
                         </div>
@@ -103,7 +103,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.swapType === 'disabled' ? 'default' : 'outline'}
+                                variant={formData.swapType === 'disabled' ? 'selected' : 'outline'}
                                 className={cn(formData.swapType === 'disabled' && 'bg-red-600 hover:bg-red-700')}
                                 onClick={() => {
                                     setFormData((prev) => ({ ...prev, swapType: 'disabled', swap: 0 }));
@@ -115,7 +115,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.swapType === 'limited' ? 'default' : 'outline'}
+                                variant={formData.swapType === 'limited' ? 'selected' : 'outline'}
                                 className={cn(formData.swapType === 'limited' && 'bg-amber-600 hover:bg-amber-700')}
                                 onClick={() =>
                                     setFormData((prev) => ({
@@ -130,7 +130,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.swapType === 'unlimited' ? 'default' : 'outline'}
+                                variant={formData.swapType === 'unlimited' ? 'selected' : 'outline'}
                                 className={cn(
                                     formData.swapType === 'unlimited' && 'bg-emerald-600 hover:bg-emerald-700',
                                 )}
@@ -158,8 +158,8 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
 
                     <div className='space-y-4'>
                         <div className='flex items-center gap-3'>
-                            <div className='rounded-lg bg-blue-500/10 p-2'>
-                                <HardDrive className='h-5 w-5 text-blue-500' />
+                            <div className='rounded-lg bg-sky-500/10 p-2'>
+                                <HardDrive className='h-5 w-5 text-sky-500' />
                             </div>
                             <Label className='text-base font-semibold'>{t('admin.servers.form.disk')}</Label>
                         </div>
@@ -167,7 +167,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.diskUnlimited ? 'default' : 'outline'}
+                                variant={formData.diskUnlimited ? 'selected' : 'outline'}
                                 className={cn(formData.diskUnlimited && 'bg-emerald-600 hover:bg-emerald-700')}
                                 onClick={() => {
                                     setFormData((prev) => ({ ...prev, diskUnlimited: true, disk: 0 }));
@@ -179,7 +179,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={!formData.diskUnlimited ? 'default' : 'outline'}
+                                variant={!formData.diskUnlimited ? 'selected' : 'outline'}
                                 className={cn(!formData.diskUnlimited && 'bg-amber-600 hover:bg-amber-700')}
                                 onClick={() =>
                                     setFormData((prev) => ({
@@ -217,7 +217,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={formData.cpuUnlimited ? 'default' : 'outline'}
+                                variant={formData.cpuUnlimited ? 'selected' : 'outline'}
                                 className={cn(formData.cpuUnlimited && 'bg-emerald-600 hover:bg-emerald-700')}
                                 onClick={() => setFormData((prev) => ({ ...prev, cpuUnlimited: true, cpu: 0 }))}
                             >
@@ -226,7 +226,7 @@ export function Step4Resources({ formData, setFormData, onSizeValidityChange }: 
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={!formData.cpuUnlimited ? 'default' : 'outline'}
+                                variant={!formData.cpuUnlimited ? 'selected' : 'outline'}
                                 className={cn(!formData.cpuUnlimited && 'bg-amber-600 hover:bg-amber-700')}
                                 onClick={() =>
                                     setFormData((prev) => ({

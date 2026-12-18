@@ -25,17 +25,33 @@ class CloudFlareRealIPTest extends TestCase
 {
     private array $server = [];
 
+    /** @var array<string, array{0: ?string, 1: string|false}> */
+    private array $env = [];
+
     protected function setUp(): void
     {
         $this->server = $_SERVER;
         foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_X_CLIENT_IP', 'HTTP_CLIENT_IP'] as $key) {
             unset($_SERVER[$key]);
         }
+        $this->env = [];
+        foreach (['TRUST_PROXY_HEADERS', 'TRUST_CF_CONNECTING_IP'] as $name) {
+            $this->env[$name] = [$_ENV[$name] ?? null, getenv($name)];
+            unset($_ENV[$name]);
+            putenv($name);
+        }
     }
 
     protected function tearDown(): void
     {
         $_SERVER = $this->server;
+        foreach ($this->env as $name => [$envValue, $processValue]) {
+            unset($_ENV[$name]);
+            if ($envValue !== null) {
+                $_ENV[$name] = $envValue;
+            }
+            putenv($processValue === false ? $name : $name . '=' . $processValue);
+        }
     }
 
     /**
@@ -75,5 +91,56 @@ class CloudFlareRealIPTest extends TestCase
 
         $_SERVER['REMOTE_ADDR'] = '8.8.4.4';
         $this->assertSame('8.8.4.4', CloudFlareRealIP::getRealIP());
+    }
+
+    public function testConnectingIpHeaderIgnoredFromLocalProxyWithoutCloudflareHop(): void
+    {
+        // nginx / Caddy on the same host, no Cloudflare in front: the client set the header itself.
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '9.9.9.9';
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '8.8.4.4';
+        $this->assertSame('8.8.4.4', CloudFlareRealIP::getRealIP());
+
+        // Also when the operator trusts the proxy headers.
+        $_ENV['TRUST_PROXY_HEADERS'] = 'true';
+        $this->assertSame('8.8.4.4', CloudFlareRealIP::getRealIP());
+    }
+
+    public function testConnectingIpHeaderTrustedWhenLocalProxyReceivedItFromCloudflare(): void
+    {
+        // Cloudflare -> nginx on 127.0.0.1 -> panel: nginx appended the Cloudflare edge address.
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '9.9.9.9';
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '9.9.9.9, 162.158.1.1';
+        $this->assertSame('9.9.9.9', CloudFlareRealIP::getRealIP());
+    }
+
+    public function testSpoofedCloudflareHopInForwardedForIsIgnored(): void
+    {
+        // The client prepends a Cloudflare address; the local proxy appends the real peer.
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '9.9.9.9';
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '162.158.1.1, 8.8.4.4';
+        $this->assertSame('8.8.4.4', CloudFlareRealIP::getRealIP());
+    }
+
+    public function testConnectingIpHeaderTrustedWithExplicitOptIn(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_CF_CONNECTING_IP'] = '9.9.9.9';
+        $_ENV['TRUST_CF_CONNECTING_IP'] = 'true';
+        $this->assertSame('9.9.9.9', CloudFlareRealIP::getRealIP());
+    }
+
+    public function testPassThroughHeadersNeedExplicitTrust(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_REAL_IP'] = '9.9.9.9';
+        $_SERVER['HTTP_X_CLIENT_IP'] = '9.9.9.8';
+        $_SERVER['HTTP_CLIENT_IP'] = '9.9.9.7';
+        $this->assertSame('127.0.0.1', CloudFlareRealIP::getRealIP());
+
+        $_ENV['TRUST_PROXY_HEADERS'] = 'true';
+        $this->assertSame('9.9.9.9', CloudFlareRealIP::getRealIP());
     }
 }

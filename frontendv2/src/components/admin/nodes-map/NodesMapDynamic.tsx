@@ -20,7 +20,7 @@ import type { NodesMapNode } from './NodesMap';
 
 export const NodesMapDynamic = dynamic(() => import('./NodesMap').then((m) => m.NodesMap), {
     ssr: false,
-    loading: () => <div className='fp-surface bg-muted/30 h-[280px] animate-pulse rounded-xl border sm:h-[360px]' />,
+    loading: () => <div className='fp-surface bg-muted/30 h-[280px] animate-pulse rounded-lg border sm:h-[360px]' />,
 });
 
 export type { NodesMapNode };

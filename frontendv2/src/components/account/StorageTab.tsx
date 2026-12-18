@@ -18,18 +18,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import {
-    Cloud,
-    Plus,
-    RefreshCw,
-    Trash2,
-    Pencil,
-    PlugZap,
-    AlertTriangle,
-    CheckCircle2,
-    Link2,
-    Server,
-} from 'lucide-react';
+import { Cloud, Plus, RefreshCw, Trash2, Pencil, PlugZap, AlertTriangle, Link2, Server } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/featherui/Button';
@@ -37,6 +26,7 @@ import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { formatBytes } from '@/lib/format';
 import {
@@ -47,6 +37,7 @@ import {
     type StorageCapabilities,
     type StorageDestination,
 } from '@/lib/storage-destinations';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface FormState {
     name: string;
@@ -100,6 +91,7 @@ export default function StorageTab() {
     const [destinations, setDestinations] = useState<StorageDestination[]>([]);
     const [caps, setCaps] = useState<StorageCapabilities | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<StorageDestination | null>(null);
     const [form, setForm] = useState<FormState>(emptyForm);
@@ -118,8 +110,9 @@ export default function StorageTab() {
             const res = await fetchStorageDestinations();
             setDestinations(res.destinations);
             setCaps(res.capabilities);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'account.storage.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'account.storage.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -337,9 +330,9 @@ export default function StorageTab() {
 
     return (
         <div className='space-y-5'>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                <div className='border-border/50 bg-muted/20 min-w-0 flex-1 rounded-xl border p-4'>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.storage.title')}</h3>
+            <div className='border-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='min-w-0 flex-1'>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.storage.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.storage.description')}</p>
                 </div>
                 <div className='flex flex-wrap gap-2 sm:ml-3 sm:shrink-0 sm:justify-end'>
@@ -380,17 +373,19 @@ export default function StorageTab() {
                 </div>
             </div>
 
-            {!caps?.byo_enabled ? (
-                <div className='border-border bg-muted/20 rounded-lg border-2 border-dashed p-8 text-center'>
-                    <Cloud className='text-muted-foreground mx-auto mb-3 h-10 w-10' />
+            {loadError && !caps ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
+            ) : !caps?.byo_enabled ? (
+                <div className='fp-surface rounded-lg border p-8 text-center'>
+                    <Cloud className='text-muted-foreground mx-auto mb-3 h-6 w-6' />
                     <p className='text-muted-foreground text-sm'>{t('account.storage.disabled')}</p>
                 </div>
             ) : null}
 
             {destinations.length === 0 ? (
-                !caps?.byo_enabled ? null : (
-                    <div className='border-border bg-muted/20 rounded-lg border-2 border-dashed p-12 text-center'>
-                        <Cloud className='text-muted-foreground mx-auto mb-4 h-12 w-12' />
+                !caps?.byo_enabled || loadError ? null : (
+                    <div className='fp-surface rounded-lg border p-10 text-center'>
+                        <Cloud className='text-muted-foreground mx-auto mb-3 h-6 w-6' />
                         <h4 className='text-foreground mb-2 text-sm font-semibold'>{t('account.storage.empty')}</h4>
                         <p className='text-muted-foreground mb-4 text-sm'>{t('account.storage.emptyHint')}</p>
                         <div className='flex flex-wrap justify-center gap-2'>
@@ -419,7 +414,7 @@ export default function StorageTab() {
                         </p>
                     ) : null}
                     {destinations.map((d) => (
-                        <div key={d.id} className='fp-surface-inset rounded-xl border p-4'>
+                        <div key={d.id} className='fp-surface-inset rounded-lg border p-4'>
                             <div className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
                                 <div className='min-w-0 flex-1'>
                                     <h4 className='text-foreground text-sm font-semibold'>{d.name}</h4>
@@ -475,24 +470,19 @@ export default function StorageTab() {
                                         </>
                                     )}
                                 </div>
-                                <span
+                                <Badge
                                     className={cn(
-                                        'inline-flex w-fit items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium',
+                                        'inline-flex w-fit items-center gap-1',
                                         d.status === 'active'
-                                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                            : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
+                                            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                            : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
                                     )}
                                 >
-                                    {d.status === 'active' ? (
-                                        <CheckCircle2 className='h-3.5 w-3.5' />
-                                    ) : (
-                                        <AlertTriangle className='h-3.5 w-3.5' />
-                                    )}
                                     {t(`account.storage.status.${d.status}`)}
-                                </span>
+                                </Badge>
                             </div>
                             {d.status !== 'active' && d.last_error ? (
-                                <div className='mb-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs break-words text-red-600 dark:text-red-400'>
+                                <div className='mb-3 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs break-words text-red-700 dark:text-red-400'>
                                     {d.last_error}
                                 </div>
                             ) : null}
@@ -554,7 +544,7 @@ export default function StorageTab() {
                     </DialogDescription>
                 </DialogHeader>
                 {!editing?.oauth && form.kind !== 's3' ? (
-                    <div className='mb-4 flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300'>
+                    <div className='text-foreground fp-surface-inset mb-4 flex gap-2 rounded-lg border p-3 text-xs [&_svg]:text-amber-500'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                         <span>{t('account.storage.relayWarning')}</span>
                     </div>

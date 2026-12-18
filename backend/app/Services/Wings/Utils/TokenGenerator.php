@@ -205,9 +205,19 @@ class TokenGenerator
         string $uniqueId = '',
         string $panelUrl = '',
         string $wingsUrl = '',
+        array $ignoredFiles = [],
     ): string {
         $jti = $this->generateJti();
         $uniqueId = $uniqueId ?: $jti;
+        $claims = [
+            'scope' => $this->formatScope(NodeJwtScope::FileDownload),
+            'file_path' => $directoryPath,
+            'unique_id' => $uniqueId,
+            'jti' => $jti,
+        ];
+        if ($ignoredFiles !== []) {
+            $claims['ignored_files'] = array_values($ignoredFiles);
+        }
 
         return $this->generateWingsApiToken(
             $serverUuid,
@@ -215,12 +225,7 @@ class TokenGenerator
             [],
             $panelUrl,
             $wingsUrl,
-            [
-                'scope' => $this->formatScope(NodeJwtScope::FileDownload),
-                'file_path' => $directoryPath,
-                'unique_id' => $uniqueId,
-                'jti' => $jti,
-            ]
+            $claims
         );
     }
 

@@ -21,11 +21,12 @@ import { useSession } from '@/contexts/SessionContext';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { realtimeTopics } from '@/lib/realtime';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
+import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Clock, RefreshCw } from 'lucide-react';
 import axios from 'axios';
-import { toast } from 'sonner';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { formatRelativeTime } from '@/lib/dateUtils';
 import type { Activity } from '@/types/activity';
@@ -48,6 +49,7 @@ export default function ActivityTab() {
     const dateOpts = useDateFormatOptions();
     const [activities, setActivities] = useState<Activity[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [pagination, setPagination] = useState<PaginationInfo | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -70,10 +72,11 @@ export default function ActivityTab() {
                     setActivities(data.data.activities || []);
                     setPagination(data.data.pagination);
                     setCurrentPage(page);
+                    setLoadError(null);
                 }
             } catch (error) {
                 console.error('Error fetching activities:', error);
-                if (!silent) toast.error(t('account.activity.loadFailed'));
+                if (!silent) setLoadError(t('account.activity.loadFailed'));
             } finally {
                 if (!silent) setLoading(false);
             }
@@ -136,11 +139,11 @@ export default function ActivityTab() {
 
     return (
         <div className='space-y-5'>
-            <div className='border-border/50 bg-muted/20 rounded-xl border p-4'>
+            <div className='border-border border-b pb-4'>
                 <div className='flex flex-wrap items-center gap-2'>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.activity.title')}</h3>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.activity.title')}</h3>
                     {liveStatus === 'open' && (
-                        <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400'>
+                        <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
                             <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                             {t('account.activity.live')}
                         </span>
@@ -160,7 +163,7 @@ export default function ActivityTab() {
 
             <div className='flex items-center justify-between'>
                 <p className='text-muted-foreground text-sm'>
-                    {pagination ? (
+                    {activities.length === 0 ? null : pagination ? (
                         <span>
                             {t('account.activity.showingActivities', {
                                 from: pagination.from.toString(),
@@ -188,18 +191,16 @@ export default function ActivityTab() {
 
             {activities.length > 0 ? (
                 <ActivityFeed activities={activities} formatDate={formatDate} />
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={() => void fetchActivities(currentPage)} />
             ) : (
-                <div className='py-12 text-center'>
-                    <Clock className='text-muted-foreground mx-auto mb-4 h-12 w-12' />
-                    <h4 className='text-foreground mb-2 text-sm font-semibold'>
-                        {searchQuery ? t('account.activity.noSearchResults') : t('account.activity.noActivities')}
-                    </h4>
-                    <p className='text-muted-foreground text-sm'>
-                        {searchQuery
-                            ? t('account.activity.tryDifferentSearch')
-                            : t('account.activity.emptyDescription')}
-                    </p>
-                </div>
+                <EmptyState
+                    icon={Clock}
+                    title={searchQuery ? t('account.activity.noSearchResults') : t('account.activity.noActivities')}
+                    description={
+                        searchQuery ? t('account.activity.tryDifferentSearch') : t('account.activity.emptyDescription')
+                    }
+                />
             )}
 
             {pagination && pagination.total_pages > 1 && (
@@ -207,7 +208,7 @@ export default function ActivityTab() {
                     {visiblePages().map((page) => (
                         <Button
                             key={page}
-                            variant={page === pagination.current_page ? 'default' : 'outline'}
+                            variant={page === pagination.current_page ? 'selected' : 'outline'}
                             size='sm'
                             onClick={() => fetchActivities(page)}
                         >

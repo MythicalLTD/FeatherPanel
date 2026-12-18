@@ -16,41 +16,46 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
     Calendar,
     CalendarClock,
+    ListChecks,
     Clock,
     Loader2,
     Lock,
     Pencil,
     Play,
     Plus,
-    Power,
     RefreshCw,
     Square,
     Trash2,
 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
-import { ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { WebSpacePageTips } from '@/components/webspace/WebSpacePageTips';
 import { Button } from '@/components/featherui/Button';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
+import { Switch } from '@/components/ui/switch';
+import { describeCronParts } from '@/lib/cron-describe';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime, parseApiDate } from '@/lib/dateUtils';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { isWebSpaceScheduleLocked } from '@/lib/webspace-schedules';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { cn } from '@/lib/utils';
 import { WebSpaceScheduleCalendar } from '@/components/webspace/WebSpaceScheduleCalendar';
 import { WebSpaceDeployHookButton } from '@/components/webspace/WebSpaceDeployHookButton';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { WebSpaceScheduleDialog } from './WebSpaceScheduleDialog';
 
 interface WebSpaceSchedule {
     id: number;
@@ -71,23 +76,26 @@ interface WebSpaceSchedule {
 
 export default function WebSpaceSchedulesPage() {
     const params = useParams();
-    const router = useRouter();
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const uuidShort = String(params.uuidShort || '');
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [schedules, setSchedules] = useState<WebSpaceSchedule[]>([]);
     const [busy, setBusy] = useState<number | 'abort' | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<WebSpaceSchedule | null>(null);
+    const createDialog = useQueryDialog('create');
+    const editDialog = useQueryDialog('edit');
 
     const load = useCallback(async () => {
         try {
             const { data } = await axios.get(`/api/user/webspaces/${uuidShort}/schedules`);
             const list = (data.data?.schedules || []) as WebSpaceSchedule[];
+            setLoadError(null);
             setSchedules(Array.isArray(list) ? list : []);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'serverSchedules.failedToFetch'));
+            setLoadError(getApiErrorMessage(err, t, 'serverSchedules.failedToFetch'));
         } finally {
             setLoading(false);
         }
@@ -153,6 +161,49 @@ export default function WebSpaceSchedulesPage() {
     };
 
     const pageSchedules = useClientPagination(schedules);
+    const activeCount = schedules.filter((x) => Boolean(x.is_active)).length;
+    const lockedCount = schedules.filter((x) => isWebSpaceScheduleLocked(x)).length;
+    const taskCount = schedules.reduce((sum, x) => sum + (x.tasks?.length ?? 0), 0);
+    const nextUp = schedules
+        .filter((x) => Boolean(x.is_active) && x.next_run_at)
+        .sort(
+            (a, b) =>
+                (parseApiDate(a.next_run_at ?? undefined)?.getTime() ?? 0) -
+                (parseApiDate(b.next_run_at ?? undefined)?.getTime() ?? 0),
+        )[0];
+    const statItems: StatBandItem[] = [
+        {
+            key: 'active',
+            label: t('serverSchedules.stats.active'),
+            icon: CalendarClock,
+            value: String(activeCount),
+            segments: { filled: activeCount, total: schedules.length },
+            sub: t('serverSchedules.stats.of_total', { total: String(schedules.length) }),
+        },
+        {
+            key: 'next',
+            label: t('serverSchedules.stats.next'),
+            icon: Clock,
+            value: nextUp?.next_run_at
+                ? formatRelativeTime(nextUp.next_run_at, dateOpts)
+                : t('serverSchedules.stats.none'),
+            sub: nextUp?.name,
+        },
+        {
+            key: 'tasks',
+            label: t('webSpaces.schedules.stats.tasks'),
+            icon: ListChecks,
+            value: String(taskCount),
+            sub: t('webSpaces.schedules.stats.tasks_hint'),
+        },
+        {
+            key: 'locked',
+            label: t('webSpaces.schedules.locked'),
+            icon: Lock,
+            value: String(lockedCount),
+            sub: t('webSpaces.schedules.stats.locked_hint'),
+        },
+    ];
     if (loading) {
         return <TableSkeleton count={4} />;
     }
@@ -173,7 +224,7 @@ export default function WebSpaceSchedulesPage() {
                                 <Square className='mr-2 h-4 w-4' />
                                 {t('webSpaces.schedules.abortRun')}
                             </Button>
-                            <Button onClick={() => router.push(`/webspace/${uuidShort}/schedules/new`)}>
+                            <Button onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSchedules.createSchedule')}
                             </Button>
@@ -181,15 +232,18 @@ export default function WebSpaceSchedulesPage() {
                     }
                 />
                 <WebSpacePageTips page='schedules' />
+                {schedules.length > 0 && <StatBand items={statItems} />}
                 {schedules.length > 0 && <WebSpaceScheduleCalendar schedules={schedules} />}
 
-                {schedules.length === 0 ? (
+                {loadError && schedules.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => void load()} />
+                ) : schedules.length === 0 ? (
                     <EmptyState
                         icon={Calendar}
                         title={t('serverSchedules.noSchedules')}
                         description={t('serverSchedules.noSchedulesDescription')}
                         action={
-                            <Button onClick={() => router.push(`/webspace/${uuidShort}/schedules/new`)}>
+                            <Button onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSchedules.createSchedule')}
                             </Button>
@@ -197,156 +251,128 @@ export default function WebSpaceSchedulesPage() {
                     />
                 ) : (
                     <>
-                        <ResourceTable>
+                        <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
                             {pageSchedules.paged.map((schedule) => {
                                 const active = Boolean(schedule.is_active);
                                 const processing = Boolean(schedule.is_processing);
                                 const locked = isWebSpaceScheduleLocked(schedule);
+                                const human = describeCronParts(schedule, t);
+                                const taskLabels = (schedule.tasks || []).map((task) => {
+                                    const action = String(task.action || '');
+                                    const actionKey = `webSpaces.schedules.actions.${action}`;
+                                    const actionLabel = t(actionKey);
+                                    return actionLabel === actionKey ? action : actionLabel;
+                                });
                                 return (
-                                    <ResourceCard
+                                    <div
                                         key={schedule.id}
-                                        icon={Calendar}
-                                        iconWrapperClassName={
-                                            processing
-                                                ? 'bg-blue-500/10 border-blue-500/20 text-blue-500'
-                                                : active
-                                                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                                                  : 'bg-gray-500/10 border-gray-500/20 text-gray-500'
-                                        }
-                                        title={schedule.name}
-                                        description={
-                                            <div className='text-muted-foreground flex flex-wrap items-center gap-3 text-xs'>
-                                                <span className='bg-muted/40 flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono'>
-                                                    <Clock className='h-3 w-3' />
-                                                    {formatCron(schedule)}
-                                                </span>
-                                                {schedule.timezone && (
-                                                    <span className='font-mono'>{schedule.timezone}</span>
-                                                )}
-                                                {schedule.next_run_at && (
-                                                    <span className='flex items-center gap-1.5'>
-                                                        <CalendarClock className='h-3 w-3' />
-                                                        {t('serverSchedules.nextRun')}{' '}
-                                                        {formatDateTimeInTz(schedule.next_run_at, dateOpts)}
+                                        className={cn(
+                                            'flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-nowrap',
+                                            !active && 'opacity-75',
+                                        )}
+                                    >
+                                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                                            {processing ? (
+                                                <Loader2 className='h-4 w-4 animate-spin' />
+                                            ) : (
+                                                <Calendar className='h-4 w-4' />
+                                            )}
+                                        </span>
+                                        <div className='min-w-0 flex-1'>
+                                            <div className='flex min-w-0 items-center gap-2'>
+                                                <span className='truncate text-sm font-medium'>{schedule.name}</span>
+                                                {processing && (
+                                                    <span className='border-border text-foreground/80 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium'>
+                                                        {t('serverSchedules.statusProcessing')}
                                                     </span>
-                                                )}
-                                                <span>
-                                                    {t('webSpaces.schedules.taskCount', {
-                                                        count: String(schedule.tasks?.length ?? 0),
-                                                    })}
-                                                </span>
-                                                {(schedule.tasks || []).slice(0, 2).map((task, taskIndex) => {
-                                                    const action = String(task.action || '');
-                                                    const actionKey = `webSpaces.schedules.actions.${action}`;
-                                                    const actionLabel = t(actionKey);
-                                                    const label =
-                                                        action === 'command' || action === 'exec'
-                                                            ? `${actionLabel === actionKey ? t('webSpaces.schedules.actions.command') : actionLabel}: ${(task.payload || '').slice(0, 40)}${(task.payload || '').length > 40 ? '…' : ''}`
-                                                            : actionLabel === actionKey
-                                                              ? action
-                                                              : actionLabel;
-                                                    return (
-                                                        <span
-                                                            key={`${schedule.id}-task-${task.id ?? taskIndex}`}
-                                                            className='bg-muted/40 rounded-lg px-2 py-1 font-mono'
-                                                        >
-                                                            {label}
-                                                        </span>
-                                                    );
-                                                })}
-                                            </div>
-                                        }
-                                        badges={[
-                                            {
-                                                label: processing
-                                                    ? t('serverSchedules.statusProcessing')
-                                                    : active
-                                                      ? t('serverSchedules.statusActive')
-                                                      : t('serverSchedules.statusInactive'),
-                                                className: active
-                                                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                                    : processing
-                                                      ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
-                                                      : 'bg-destructive/10 text-destructive border-destructive/20',
-                                            },
-                                            ...(locked
-                                                ? [
-                                                      {
-                                                          label: t('webSpaces.schedules.locked'),
-                                                          className:
-                                                              'bg-amber-500/10 text-amber-500 border-amber-500/20',
-                                                      },
-                                                  ]
-                                                : []),
-                                        ]}
-                                        actions={
-                                            <div className='flex flex-wrap items-center gap-2'>
-                                                <WebSpaceDeployHookButton
-                                                    uuidShort={uuidShort}
-                                                    scheduleId={schedule.id}
-                                                    enabled={!!schedule.has_deploy_hook}
-                                                    onChanged={() => void load()}
-                                                />
-                                                {!locked && (
-                                                    <Button
-                                                        variant='glass'
-                                                        size='sm'
-                                                        onClick={() =>
-                                                            router.push(
-                                                                `/webspace/${uuidShort}/schedules/${schedule.id}/edit`,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Pencil className='mr-1.5 h-3.5 w-3.5' />
-                                                        {t('common.edit')}
-                                                    </Button>
-                                                )}
-                                                <Button
-                                                    variant='glass'
-                                                    size='sm'
-                                                    disabled={busy === schedule.id}
-                                                    onClick={() => void handleExecute(schedule)}
-                                                >
-                                                    {busy === schedule.id ? (
-                                                        <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
-                                                    ) : (
-                                                        <Play className='mr-1.5 h-3.5 w-3.5' />
-                                                    )}
-                                                    {t('serverSchedules.runNow')}
-                                                </Button>
-                                                {!locked && (
-                                                    <>
-                                                        <Button
-                                                            variant='glass'
-                                                            size='sm'
-                                                            disabled={busy === schedule.id}
-                                                            onClick={() => void handleToggle(schedule)}
-                                                        >
-                                                            <Power className='mr-1.5 h-3.5 w-3.5' />
-                                                            {active ? t('common.disable') : t('common.enable')}
-                                                        </Button>
-                                                        <Button
-                                                            variant='destructive'
-                                                            size='sm'
-                                                            onClick={() => setDeleteTarget(schedule)}
-                                                        >
-                                                            <Trash2 className='mr-1.5 h-3.5 w-3.5' />
-                                                            {t('common.delete')}
-                                                        </Button>
-                                                    </>
                                                 )}
                                                 {locked && (
-                                                    <span className='text-muted-foreground flex items-center gap-1.5 text-xs'>
-                                                        <Lock className='h-3.5 w-3.5' />
-                                                        {t('webSpaces.schedules.lockedHelp')}
+                                                    <span
+                                                        className='border-border text-foreground/80 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium'
+                                                        title={t('webSpaces.schedules.lockedHelp')}
+                                                    >
+                                                        <Lock className='h-3 w-3 text-amber-600 dark:text-amber-400' />
+                                                        {t('webSpaces.schedules.locked')}
                                                     </span>
                                                 )}
                                             </div>
-                                        }
-                                    />
+                                            <p className='text-muted-foreground truncate text-xs'>
+                                                {human ?? <span className='font-mono'>{formatCron(schedule)}</span>}
+                                                {taskLabels.length > 0 && ` · ${taskLabels.slice(0, 3).join(', ')}`}
+                                                {taskLabels.length > 3 && ` +${taskLabels.length - 3}`}
+                                            </p>
+                                        </div>
+                                        <div className='text-muted-foreground order-last w-full text-xs lg:order-none lg:w-40 lg:text-right'>
+                                            <span className='lg:block'>{t('serverSchedules.nextRun')}</span>{' '}
+                                            <span
+                                                className='text-foreground font-medium'
+                                                title={
+                                                    schedule.next_run_at
+                                                        ? formatDateTimeInTz(schedule.next_run_at, dateOpts)
+                                                        : undefined
+                                                }
+                                            >
+                                                {active && schedule.next_run_at
+                                                    ? formatRelativeTime(schedule.next_run_at, dateOpts)
+                                                    : t('serverSchedules.statusInactive')}
+                                            </span>
+                                        </div>
+                                        <div className='ml-auto flex shrink-0 items-center gap-1'>
+                                            <WebSpaceDeployHookButton
+                                                uuidShort={uuidShort}
+                                                scheduleId={schedule.id}
+                                                enabled={!!schedule.has_deploy_hook}
+                                                onChanged={() => void load()}
+                                            />
+                                            <Button
+                                                variant='outline'
+                                                size='sm'
+                                                disabled={busy === schedule.id}
+                                                onClick={() => void handleExecute(schedule)}
+                                            >
+                                                {busy === schedule.id ? (
+                                                    <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
+                                                ) : (
+                                                    <Play className='mr-1.5 h-3.5 w-3.5' />
+                                                )}
+                                                {t('serverSchedules.runNow')}
+                                            </Button>
+                                            {!locked && (
+                                                <>
+                                                    <Switch
+                                                        className='ml-1'
+                                                        checked={active}
+                                                        disabled={busy === schedule.id}
+                                                        onCheckedChange={() => void handleToggle(schedule)}
+                                                        aria-label={active ? t('common.disable') : t('common.enable')}
+                                                    />
+                                                    <Button
+                                                        variant='ghost'
+                                                        size='icon'
+                                                        className='h-8 w-8'
+                                                        onClick={() => editDialog.open(String(schedule.id))}
+                                                        aria-label={t('common.edit')}
+                                                        title={t('common.edit')}
+                                                    >
+                                                        <Pencil className='h-4 w-4' />
+                                                    </Button>
+                                                    <Button
+                                                        variant='ghost'
+                                                        size='icon'
+                                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8'
+                                                        onClick={() => setDeleteTarget(schedule)}
+                                                        aria-label={t('common.delete')}
+                                                        title={t('common.delete')}
+                                                    >
+                                                        <Trash2 className='h-4 w-4' />
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
                                 );
                             })}
-                        </ResourceTable>
+                        </div>
                         <ListPagination
                             page={pageSchedules.page}
                             totalPages={pageSchedules.totalPages}
@@ -381,6 +407,19 @@ export default function WebSpaceSchedulesPage() {
                         </Button>
                     </div>
                 </Dialog>
+                <WebSpaceScheduleDialog
+                    uuidShort={uuidShort}
+                    open={createDialog.isOpen}
+                    onOpenChange={createDialog.onOpenChange}
+                    onSaved={() => void load()}
+                />
+                <WebSpaceScheduleDialog
+                    uuidShort={uuidShort}
+                    scheduleId={editDialog.value}
+                    open={editDialog.isOpen}
+                    onOpenChange={editDialog.onOpenChange}
+                    onSaved={() => void load()}
+                />
             </div>
         </WebSpacePageWidgets>
     );

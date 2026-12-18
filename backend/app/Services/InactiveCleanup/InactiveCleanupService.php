@@ -348,6 +348,7 @@ class InactiveCleanupService
             FROM featherpanel_servers s
             LEFT JOIN (SELECT server_id, MAX(timestamp) AS last_at FROM featherpanel_server_activities WHERE user_id IS NOT NULL GROUP BY server_id) a ON a.server_id = s.id
             LEFT JOIN featherpanel_users u ON u.id = s.owner_id
+            WHERE s.is_system = 0
             ORDER BY last_activity_at ASC';
 
         return Database::getPdoConnection()->query($sql)->fetchAll(\PDO::FETCH_ASSOC);

@@ -21,6 +21,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import React, { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { formatBucketLabel } from '@/lib/kpi-overview';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { PageHeader } from '@/components/featherui/PageHeader';
@@ -69,7 +70,9 @@ export default function TicketsAnalyticsPage() {
         { name: t('admin.analytics.tickets.this_week'), value: data.velocity.this_week ?? 0 },
         { name: t('admin.analytics.tickets.last_week'), value: data.velocity.last_week ?? 0 },
     ];
-    const trendBars = (data.trend_42d || []).slice(-14).map((p) => ({ name: p.date.slice(5), value: p.count }));
+    const trendBars = (data.trend_42d || [])
+        .slice(-14)
+        .map((p) => ({ name: formatBucketLabel(p.date, 'day'), value: p.count }));
 
     return (
         <>
@@ -82,24 +85,28 @@ export default function TicketsAnalyticsPage() {
                 />
                 <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.tickets.tickets ?? 0)}
                         subtitle={t('admin.analytics.tickets.tickets')}
                         description={t('admin.analytics.tickets.total_tickets')}
                         icon={Ticket}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.tickets.messages ?? 0)}
                         subtitle={t('admin.analytics.tickets.ticket_messages')}
                         description={t('admin.analytics.tickets.conversation_volume')}
                         icon={MessageSquare}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={String(data.tickets.attachments ?? 0)}
                         subtitle={t('admin.analytics.tickets.ticket_attachments')}
                         description={t('admin.analytics.tickets.uploaded_files')}
                         icon={Paperclip}
                     />
                     <ResourceCard
+                        className='fp-surface border'
                         title={`${data.velocity.weekly_growth_percent > 0 ? '+' : ''}${data.velocity.weekly_growth_percent}%`}
                         subtitle={t('admin.analytics.tickets.weekly_growth')}
                         description={t('admin.analytics.tickets.weekly_comparison', {

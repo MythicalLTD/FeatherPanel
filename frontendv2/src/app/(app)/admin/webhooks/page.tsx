@@ -46,6 +46,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Select } from '@/components/ui/select-native';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -116,6 +117,7 @@ export default function AdminWebhooksPage() {
     const canManage = hasPermission(Permissions.ADMIN_WEBHOOKS_MANAGE);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [rows, setRows] = useState<WebhookRow[]>([]);
     const [events, setEvents] = useState<EventDef[]>([]);
     const [settings, setSettings] = useState<WebhookSettings | null>(null);
@@ -136,12 +138,13 @@ export default function AdminWebhooksPage() {
     const load = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/webhooks');
             setRows((data?.data?.webhooks || []) as WebhookRow[]);
             setEvents((data?.data?.events || []) as EventDef[]);
             setSettings((data?.data?.settings || null) as WebhookSettings | null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.webhooks.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.webhooks.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -321,7 +324,7 @@ export default function AdminWebhooksPage() {
             row.enabled
                 ? {
                       label: t('admin.webhooks.enabled'),
-                      className: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                      className: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                   }
                 : { label: t('admin.webhooks.disabled'), className: 'border-border bg-muted/40 text-muted-foreground' },
             {
@@ -369,6 +372,8 @@ export default function AdminWebhooksPage() {
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && rows.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : rows.length === 0 ? (
                 <ListEmptyState
                     icon={WebhookIcon}
@@ -458,7 +463,7 @@ export default function AdminWebhooksPage() {
                                                 <Button
                                                     size='sm'
                                                     variant='ghost'
-                                                    className='text-destructive'
+                                                    className='hover:bg-destructive/10 hover:text-destructive'
                                                     onClick={() => setConfirmDeleteId(row.id)}
                                                     title={t('common.delete')}
                                                     aria-label={t('common.delete')}
@@ -599,11 +604,11 @@ export default function AdminWebhooksPage() {
                                                         checked={on}
                                                         onCheckedChange={(v) => toggleGroup(groupEvents, v)}
                                                     />
-                                                    <span className='text-xs font-semibold tracking-wide uppercase'>
+                                                    <span className='text-xs font-medium'>
                                                         {t(`admin.webhooks.groups.${group}`)}
                                                     </span>
                                                 </label>
-                                                <div className='grid gap-2 sm:grid-cols-2'>
+                                                <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                                     {groupEvents.map((event) => (
                                                         <label
                                                             key={event}
@@ -617,7 +622,7 @@ export default function AdminWebhooksPage() {
                                                                 <span className='block text-sm'>
                                                                     {eventLabel(event, t)}
                                                                 </span>
-                                                                <span className='text-muted-foreground block font-mono text-[11px]'>
+                                                                <span className='text-muted-foreground block font-mono text-xs'>
                                                                     {event}
                                                                 </span>
                                                             </span>

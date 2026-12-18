@@ -18,11 +18,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
+import Link from 'next/link';
+import { History, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { AiHelperDialog, useAiHelperAvailable } from '@/components/server/AiHelperDialog';
 import type { AiHelperRequest } from '@/lib/api/aiEditorHelper';
@@ -95,7 +98,12 @@ function AutoRestartSwitch({
                 <span className='block text-sm font-medium'>{t('servers.crash.autoRestart')}</span>
                 <span className='text-muted-foreground block text-xs'>{t('servers.crash.autoRestartDescription')}</span>
             </span>
-            <Switch checked={info.auto_restart} disabled={disabled || saving} onCheckedChange={(v) => void toggle(v)} />
+            <Switch
+                checked={info.auto_restart}
+                disabled={disabled || saving}
+                onCheckedChange={(v) => void toggle(v)}
+                aria-label={t('servers.crash.autoRestart')}
+            />
         </label>
     );
 }
@@ -114,6 +122,8 @@ export function ServerCrashCard({
     canToggle: boolean;
 }) {
     const { t, locale } = useTranslation();
+    const { settings } = useSettings();
+    const historyEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled);
     const { info, setInfo, url } = useCrashInfo(uuidShort, status);
     const aiHelperAvailable = useAiHelperAvailable();
     const [aiOpen, setAiOpen] = useState(false);
@@ -146,7 +156,7 @@ export function ServerCrashCard({
         >
             <div className='space-y-4'>
                 {info.last_crash.lines.length > 0 ? (
-                    <pre className='bg-muted/50 border-border/50 max-h-72 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
+                    <pre className='fp-surface-inset max-h-72 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                         {info.last_crash.lines.join('\n')}
                     </pre>
                 ) : (
@@ -169,6 +179,14 @@ export function ServerCrashCard({
                         {t('servers.aiHelper.explainCrash')}
                     </Button>
                 )}
+                {historyEnabled && (
+                    <Button size='sm' variant='ghost' className='gap-2' asChild>
+                        <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                            <History className='h-4 w-4' />
+                            {t('servers.crash.viewHistory')}
+                        </Link>
+                    </Button>
+                )}
                 <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />
                 <AiHelperDialog
                     uuidShort={uuidShort}
@@ -185,10 +203,25 @@ export function ServerCrashCard({
 /** Settings page card with the auto restart toggle. */
 export function CrashAutoRestartSetting({ uuidShort, canToggle }: { uuidShort: string; canToggle: boolean }) {
     const { t } = useTranslation();
+    const { settings } = useSettings();
+    const historyEnabled = isEnabledUnlessExplicitlyFalse(settings?.server_crash_history_enabled);
     const { info, setInfo } = useCrashInfo(uuidShort);
     if (!info) return null;
     return (
-        <PageCard title={t('servers.crash.settingsTitle')} icon={RotateCcw}>
+        <PageCard
+            title={t('servers.crash.settingsTitle')}
+            icon={RotateCcw}
+            action={
+                historyEnabled ? (
+                    <Button size='sm' variant='ghost' className='gap-2' asChild>
+                        <Link href={`/server/${encodeURIComponent(uuidShort)}/crashes`}>
+                            <History className='h-4 w-4' />
+                            {t('servers.crash.viewHistory')}
+                        </Link>
+                    </Button>
+                ) : undefined
+            }
+        >
             <AutoRestartSwitch uuidShort={uuidShort} info={info} onChange={setInfo} disabled={!canToggle} />
         </PageCard>
     );

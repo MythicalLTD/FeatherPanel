@@ -42,6 +42,7 @@ use App\CloudFlare\CloudFlareRealIP;
 use App\Mail\templates\VmUnsuspended;
 use App\Helpers\ModerationReasonHelper;
 use App\Plugins\Events\Events\VdsEvent;
+use App\Services\NodeVisibilityService;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Services\Backup\BackupFifoEviction;
 use App\Services\Webhooks\WebhookDispatcher;
@@ -56,6 +57,7 @@ use Symfony\Component\HttpFoundation\Response;
         new OA\Property(property: 'vmid', type: 'integer', description: 'Proxmox VMID'),
         new OA\Property(property: 'vm_node_id', type: 'integer', description: 'VM Node ID'),
         new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System VDS: owned by the panel instead of a user account'),
         new OA\Property(property: 'pve_node', type: 'string', description: 'Proxmox node name'),
         new OA\Property(property: 'plan_id', type: 'integer', nullable: true, description: 'Plan ID'),
         new OA\Property(property: 'template_id', type: 'integer', nullable: true, description: 'Template ID'),
@@ -101,7 +103,8 @@ use Symfony\Component\HttpFoundation\Response;
         new OA\Property(property: 'hostname', type: 'string', nullable: true, description: 'Hostname'),
         new OA\Property(property: 'vm_ip_id', type: 'integer', nullable: true, description: 'Specific IP ID to assign'),
         new OA\Property(property: 'networks', type: 'array', items: new OA\Items(type: 'object'), nullable: true, description: 'List of network IP assignments for this VM'),
-        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID (ignored when is_system is true)'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'System VDS: owned by the panel instead of a user account. Only staff can see and manage it'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, description: 'Notes'),
         new OA\Property(property: 'ci_user', type: 'string', nullable: true, description: 'Cloud-init user (required for KVM/QEMU)'),
         new OA\Property(property: 'ci_password', type: 'string', nullable: true, description: 'Cloud-init password (required for KVM/QEMU). Not used for LXC.'),
@@ -113,7 +116,8 @@ use Symfony\Component\HttpFoundation\Response;
     properties: [
         new OA\Property(property: 'hostname', type: 'string', nullable: true, description: 'Hostname'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, description: 'Notes'),
-        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID'),
+        new OA\Property(property: 'user_uuid', type: 'string', nullable: true, description: 'User UUID (ignored when the instance is or becomes a system VDS)'),
+        new OA\Property(property: 'is_system', type: 'boolean', description: 'Turn the instance into a system VDS (removes its user and subusers) or back into a regular one'),
         new OA\Property(property: 'vm_ip_id', type: 'integer', nullable: true, description: 'VM IP ID'),
         new OA\Property(property: 'memory', type: 'integer', nullable: true, description: 'Memory in MB'),
         new OA\Property(property: 'cpus', type: 'integer', nullable: true, description: 'Number of CPUs'),
@@ -163,10 +167,20 @@ class VmInstancesController
         $limit = min(100, max(1, (int) $request->query->get('limit', 25)));
         $search = $request->query->get('search', null);
 
-        $instances = VmInstance::getAll($page, $limit, $search);
-        $total = VmInstance::countAll($search);
+        $isSystemRaw = $request->query->get('is_system');
+        $isSystem = null;
+        if ($isSystemRaw !== null && $isSystemRaw !== '' && $isSystemRaw !== 'all') {
+            $isSystem = filter_var($isSystemRaw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_SYSTEM_FILTER', 400);
+            }
+        }
+
+        $allowedVmNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'vm');
+        $instances = VmInstance::getAll($page, $limit, $search, $allowedVmNodeIds, $isSystem);
+        $total = VmInstance::countAll($search, $allowedVmNodeIds, $isSystem);
         $totalPages = (int) ceil($total / $limit);
-        $statusCounts = VmInstance::countByStatus();
+        $statusCounts = VmInstance::countByStatus($allowedVmNodeIds);
 
         return ApiResponse::success([
             'instances' => $instances,
@@ -231,12 +245,20 @@ class VmInstancesController
             }
             $existing = VmInstance::getByExternalId($externalId);
             if ($existing) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($existing['vm_node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
+
                 return ApiResponse::error('A VM instance with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
                     'instance_id' => (int) $existing['id'],
                 ]);
             }
             $pending = VmTask::getActiveCreateByExternalId($externalId);
             if ($pending) {
+                if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
+                }
+
                 return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, [
                     'creation_id' => (string) $pending['task_id'],
                 ]);
@@ -246,6 +268,10 @@ class VmInstancesController
         $vmNodeId = isset($data['vm_node_id']) ? (int) $data['vm_node_id'] : 0;
         if ($vmNodeId <= 0) {
             return ApiResponse::error('vm_node_id is required and must be a positive integer', 'VALIDATION_FAILED', 400);
+        }
+
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $vmNodeId)) {
+            return ApiResponse::error('VM node not found', 'VM_NODE_NOT_FOUND', 404);
         }
 
         $vmNode = VmNode::getVmNodeById($vmNodeId);
@@ -259,7 +285,11 @@ class VmInstancesController
         }
 
         $template = VmTemplate::getById($templateId);
-        if (!$template) {
+        $templateNodeId = (int) ($template['vm_node_id'] ?? 0);
+        if (
+            !$template
+            || ($templateNodeId > 0 && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', $templateNodeId))
+        ) {
             return ApiResponse::error('Template not found', 'TEMPLATE_NOT_FOUND', 404);
         }
 
@@ -409,7 +439,18 @@ class VmInstancesController
             }
         }
 
-        $userUuid = isset($data['user_uuid']) && is_string($data['user_uuid']) ? trim($data['user_uuid']) : null;
+        $isSystemVm = false;
+        if (array_key_exists('is_system', $data) && $data['is_system'] !== null) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $isSystemVm = $parsedSystem;
+        }
+        // A system VDS belongs to the panel: it is never assigned to a user.
+        $userUuid = !$isSystemVm && isset($data['user_uuid']) && is_string($data['user_uuid']) && trim($data['user_uuid']) !== ''
+            ? trim($data['user_uuid'])
+            : null;
 
         $notesRaw = isset($data['notes']) && is_string($data['notes']) ? trim($data['notes']) : null;
         $ciUserInput = isset($data['ci_user']) && is_string($data['ci_user']) ? trim($data['ci_user']) : null;
@@ -563,6 +604,7 @@ class VmInstancesController
             'ci_user' => $ciUserInput,
             'ci_password' => $ciPasswordInput,
             'external_id' => $externalId,
+            'is_system' => $isSystemVm,
             'current_step' => 'initial',
         ];
 
@@ -626,6 +668,9 @@ class VmInstancesController
         }
 
         $task = VmTask::getByTaskId($creationId);
+        if ($task && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
+            return ApiResponse::error('Creation not found', 'NOT_FOUND', 404);
+        }
         if (!$task) {
             // Check if it was already deleted or move to permanent instance
             $idMatch = preg_match('/^[a-f0-9]{32}$/', $creationId);
@@ -696,7 +741,7 @@ class VmInstancesController
     public function show(Request $request, int $id): Response
     {
         $instance = VmInstance::getById($id);
-        if (!$instance) {
+        if (!$instance || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($instance['vm_node_id'] ?? 0))) {
             return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
         }
 
@@ -749,6 +794,10 @@ class VmInstancesController
 
         $pending = VmTask::getActiveCreateByExternalId($externalId);
         if ($pending) {
+            if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($pending['vm_node_id'] ?? 0))) {
+                return ApiResponse::error('VM instance not found', 'VM_INSTANCE_NOT_FOUND', 404);
+            }
+
             return ApiResponse::error('VM instance is still being created', 'CREATION_IN_PROGRESS', 404, [
                 'creation_id' => (string) $pending['task_id'],
                 'status' => (string) $pending['status'],
@@ -813,14 +862,16 @@ class VmInstancesController
             if ($newExternalId !== null) {
                 $holder = VmInstance::getByExternalId($newExternalId);
                 if ($holder && (int) $holder['id'] !== $id) {
-                    return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'instance_id' => (int) $holder['id'],
-                    ]);
+                    $details = NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                        ? ['instance_id' => (int) $holder['id']]
+                        : [];
+
+                    return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
                 }
             }
             unset($data['external_id']);
             if ($data === []) {
-                $claim = $this->claimExternalId($id, $newExternalId);
+                $claim = $this->claimExternalId($id, $newExternalId, $request->attributes->get('user'));
                 if ($claim !== null) {
                     return $claim;
                 }
@@ -828,6 +879,30 @@ class VmInstancesController
 
                 return ApiResponse::success(['instance' => $instance], 'VM instance updated successfully', 200);
             }
+        }
+
+        // System VDS have no user. Turning a regular instance into a system one drops its user and subusers.
+        $wasSystemVm = VmInstance::isSystem($instance);
+        $willBeSystemVm = $wasSystemVm;
+        if (array_key_exists('is_system', $data)) {
+            $parsedSystem = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsedSystem === null) {
+                return ApiResponse::error('is_system must be true or false', 'INVALID_DATA_TYPE', 400);
+            }
+            $willBeSystemVm = $parsedSystem;
+            unset($data['is_system']);
+        }
+        if ($willBeSystemVm) {
+            unset($data['user_uuid']);
+        }
+        if ($willBeSystemVm !== $wasSystemVm) {
+            $data['is_system'] = $willBeSystemVm ? 1 : 0;
+            if ($willBeSystemVm) {
+                $data['user_uuid'] = null;
+            }
+        }
+        if (isset($data['user_uuid']) && is_string($data['user_uuid']) && trim($data['user_uuid']) !== '' && !User::getUserByUuid(trim($data['user_uuid']))) {
+            return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
         }
 
         if (isset($data['backup_limit'])) {
@@ -886,13 +961,13 @@ class VmInstancesController
         }
 
         if ($hasExternalId) {
-            $claim = $this->claimExternalId($id, $newExternalId);
+            $claim = $this->claimExternalId($id, $newExternalId, $request->attributes->get('user'));
             if ($claim !== null) {
                 return $claim;
             }
         }
 
-        $dbKeys = ['hostname', 'notes', 'user_uuid', 'vm_ip_id', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
+        $dbKeys = ['hostname', 'notes', 'user_uuid', 'is_system', 'vm_ip_id', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
         $dbUpdate = array_intersect_key($data, array_flip($dbKeys));
         $proxmoxKeys = ['memory', 'cpus', 'cores', 'on_boot', 'vm_ip_id', 'bios', 'efi_enabled', 'efi_storage', 'tpm_enabled', 'tpm_storage'];
         $proxmoxUpdate = array_intersect_key($data, array_flip($proxmoxKeys));
@@ -919,6 +994,14 @@ class VmInstancesController
             $ok = VmInstance::update($id, $dbUpdate);
             if (!$ok) {
                 return ApiResponse::error('Failed to update VM instance', 'UPDATE_FAILED', 500);
+            }
+            if ($willBeSystemVm && !$wasSystemVm) {
+                \App\Chat\VmSubuser::deleteByVmInstance($id);
+            }
+            // A new owner (or becoming a system VDS) ends the team shares the old owner chose.
+            if (array_key_exists('user_uuid', $dbUpdate) && (string) ($dbUpdate['user_uuid'] ?? '') !== (string) ($instance['user_uuid'] ?? '')) {
+                $hostname = trim((string) ($instance['hostname'] ?? ''));
+                \App\Helpers\TeamAccess::unshareFromAllTeams('vds', $id, $hostname !== '' ? $hostname : 'VDS #' . $id, (int) ($request->attributes->get('user')['id'] ?? 0) ?: null);
             }
             $instance = VmInstance::getById($id);
         }
@@ -2383,7 +2466,7 @@ class VmInstancesController
     public function backupStatus(Request $request, string $backupId): Response
     {
         $task = VmTask::getByTaskId($backupId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Backup task not found', 'NOT_FOUND', 404);
         }
         if (($task['task_type'] ?? '') !== 'backup') {
@@ -2656,7 +2739,7 @@ class VmInstancesController
     public function restoreBackupStatus(Request $request, string $restoreId): Response
     {
         $task = VmTask::getByTaskId($restoreId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Restore task not found', 'NOT_FOUND', 404);
         }
         if (($task['task_type'] ?? '') !== 'restore_backup') {
@@ -3210,7 +3293,7 @@ class VmInstancesController
         }
 
         $task = VmTask::getByTaskId($taskId);
-        if (!$task) {
+        if (!$task || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'vm', (int) ($task['vm_node_id'] ?? 0))) {
             return ApiResponse::error('Task not found', 'NOT_FOUND', 404);
         }
 
@@ -3290,7 +3373,7 @@ class VmInstancesController
      * cannot collide with another instance or with a VDS still being created.
      * Returns an error response, or null on success.
      */
-    private function claimExternalId(int $id, ?string $externalId): ?Response
+    private function claimExternalId(int $id, ?string $externalId, ?array $actor): ?Response
     {
         if ($externalId === null) {
             return VmInstance::setExternalId($id, null) ? null : ApiResponse::error('Failed to update external_id', 'UPDATE_FAILED', 500);
@@ -3301,15 +3384,19 @@ class VmInstancesController
         }
         $holder = VmInstance::getByExternalId($externalId);
         if ($holder && (int) $holder['id'] !== $id) {
-            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                'instance_id' => (int) $holder['id'],
-            ]);
+            $details = NodeVisibilityService::canViewNode($actor, 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                ? ['instance_id' => (int) $holder['id']]
+                : [];
+
+            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
         }
         $pending = VmTask::getActiveCreateByExternalId($externalId);
         if ($pending) {
-            return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, [
-                'creation_id' => (string) $pending['task_id'],
-            ]);
+            $details = NodeVisibilityService::canViewNode($actor, 'vm', (int) ($pending['vm_node_id'] ?? 0))
+                ? ['creation_id' => (string) $pending['task_id']]
+                : [];
+
+            return ApiResponse::error('A VM instance with this external_id is already being created', 'CREATION_IN_PROGRESS', 409, $details);
         }
         try {
             $ok = VmInstance::setExternalId($id, $externalId);
@@ -3319,9 +3406,11 @@ class VmInstancesController
             }
             $holder = VmInstance::getByExternalId($externalId);
 
-            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                'instance_id' => $holder ? (int) $holder['id'] : null,
-            ]);
+            $details = $holder && NodeVisibilityService::canViewNode($actor, 'vm', (int) ($holder['vm_node_id'] ?? 0))
+                ? ['instance_id' => (int) $holder['id']]
+                : [];
+
+            return ApiResponse::error('Another VM instance already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, $details);
         }
         $lock->release();
 

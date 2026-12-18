@@ -84,6 +84,18 @@ return function (RouteCollection $routes): void {
 
     App::getInstance(true)->registerAuthRoute(
         $routes,
+        'user-api-client-permissions',
+        '/api/user/api-clients/permissions',
+        function (Request $request) {
+            return (new ApiClientController())->getGrantablePermissions($request);
+        },
+        ['GET'],
+        Rate::perMinute(60),
+        'user-api-clients'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
         'user-api-client-get',
         '/api/user/api-clients/{id}',
         function (Request $request, array $args) {
@@ -110,6 +122,23 @@ return function (RouteCollection $routes): void {
             return (new ApiClientController())->updateApiClient($request, $id);
         },
         ['PUT'],
+        Rate::perMinute(10), // Default: Admin can override in ratelimit.json
+        'user-api-clients'
+    );
+
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-api-client-patch',
+        '/api/user/api-clients/{id}',
+        function (Request $request, array $args) {
+            $id = (int) ($args['id'] ?? 0);
+            if ($id <= 0) {
+                return ApiResponse::error('Missing or invalid API client ID', 'INVALID_API_CLIENT_ID', 400);
+            }
+
+            return (new ApiClientController())->updateApiClient($request, $id);
+        },
+        ['PATCH'],
         Rate::perMinute(10), // Default: Admin can override in ratelimit.json
         'user-api-clients'
     );

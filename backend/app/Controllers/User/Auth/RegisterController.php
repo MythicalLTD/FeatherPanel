@@ -281,7 +281,7 @@ class RegisterController
         $userInfo = [
             'username' => $data['username'],
             'email' => $data['email'],
-            'password' => password_hash($data['password'], PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($data['password']),
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'uuid' => UUIDUtils::generateV4(),
@@ -312,7 +312,7 @@ class RegisterController
 
         if ($user == 1) {
             User::updateUser($userInfo['uuid'], [
-                'role_id' => 4,
+                'role_id' => \App\Helpers\RoleSafeguards::rootRoleId() ?? 4,
             ]);
         }
 

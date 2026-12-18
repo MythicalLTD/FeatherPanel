@@ -27,6 +27,7 @@ import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { toast } from 'sonner';
 import {
@@ -65,12 +66,14 @@ export default function AdminBackupSchedulesPage() {
     const { filters, patchFilters } = usePersistedListFilters(FILTERS_KEY, FILTERS_DEFAULTS);
     const [policies, setPolicies] = useState<Policy[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [totalPages, setTotalPages] = useState(1);
     const [runningId, setRunningId] = useState<number | null>(null);
 
     const load = async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/backup-schedules', {
                 params: {
                     page: filters.page,
@@ -81,7 +84,7 @@ export default function AdminBackupSchedulesPage() {
             setPolicies(data?.data?.policies ?? []);
             setTotalPages(data?.data?.pagination?.total_pages ?? 1);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'adminBackupSchedules.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminBackupSchedules.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -146,8 +149,6 @@ export default function AdminBackupSchedulesPage() {
                 }
             />
 
-            <BackupScheduleCalendar onOpen={(id) => router.push(`/admin/backup-schedules/${id}`)} />
-
             <AdminListToolbar
                 searchPlaceholder={t('adminBackupSchedules.searchPlaceholder')}
                 searchValue={filters.searchQuery}
@@ -164,6 +165,8 @@ export default function AdminBackupSchedulesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && policies.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : policies.length === 0 ? (
                 <EmptyState
                     icon={Archive}
@@ -189,7 +192,7 @@ export default function AdminBackupSchedulesPage() {
                                 className: policy.is_processing
                                     ? 'bg-primary/15 text-primary'
                                     : policy.is_active
-                                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                       : 'bg-muted text-muted-foreground',
                             },
                             { label: scopeLabel(policy.scope_type) },
@@ -206,8 +209,8 @@ export default function AdminBackupSchedulesPage() {
                                     policy.latest_run.status === 'failed'
                                         ? 'bg-destructive/15 text-destructive'
                                         : policy.latest_run.status === 'partial'
-                                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
+                                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                             });
                         }
                         return (
@@ -267,6 +270,10 @@ export default function AdminBackupSchedulesPage() {
                         );
                     })}
                 </ResourceTable>
+            )}
+
+            {policies.length > 0 && (
+                <BackupScheduleCalendar onOpen={(id) => router.push(`/admin/backup-schedules/${id}`)} />
             )}
 
             <TipGrid>

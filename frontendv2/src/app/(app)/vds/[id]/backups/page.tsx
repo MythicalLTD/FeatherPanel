@@ -25,25 +25,27 @@ import {
     RefreshCw,
     Search,
     HardDrive,
-    Calendar,
     AlertTriangle,
     RotateCcw,
     Info,
+    Clock,
+    Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { useVmInstance } from '@/contexts/VmInstanceContext';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { StatBand } from '@/components/featherui/StatBand';
 import { cn, formatMib } from '@/lib/utils';
-import { formatBackupLimitLabel, isBackupLimitDisabled } from '@/lib/server-utils';
+import { isBackupLimitDisabled } from '@/lib/server-utils';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { VdsPageHeader } from '@/components/vds/VdsPageHeader';
 import { VdsPageLoading } from '@/components/vds/VdsPageLoading';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -91,6 +93,7 @@ export default function VdsBackupsPage() {
     const [fifoRolling, setFifoRolling] = useState(false);
     const [, setStorages] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [creating, setCreating] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [restoring, setRestoring] = useState(false);
@@ -115,15 +118,16 @@ export default function VdsBackupsPage() {
             try {
                 const { data } = await axios.get<ListBackupsResponse>(`/api/user/vm-instances/${id}/backups`);
                 if (!data.success) {
-                    toast.error(getApiErrorMessageFromPayload(data, t, 'serverBackups.failedToFetch'));
+                    setLoadError(getApiErrorMessageFromPayload(data, t, 'serverBackups.failedToFetch'));
                     return;
                 }
+                setLoadError(null);
                 setBackups(data.data.backups || []);
                 setBackupLimit(data.data.backup_limit ?? 0);
                 setFifoRolling(Boolean(data.data.fifo_rolling_enabled));
                 setStorages(data.data.storages || []);
             } catch (err) {
-                toast.error(getApiErrorMessage(err, t, 'serverBackups.failedToFetch'));
+                setLoadError(getApiErrorMessage(err, t, 'serverBackups.failedToFetch'));
             } finally {
                 if (!quiet) setLoading(false);
             }
@@ -312,6 +316,10 @@ export default function VdsBackupsPage() {
             : true,
     );
 
+    const latestVmBackup = backups
+        .filter((b) => b.status !== 'failed' && b.status !== 'pending' && b.status !== 'running')
+        .reduce<VmBackup | null>((a, b) => (!a || b.ctime > a.ctime ? b : a), null);
+
     if (instanceLoading || (loading && backups.length === 0)) {
         return <VdsPageLoading label={t('common.loading')} />;
     }
@@ -324,23 +332,19 @@ export default function VdsBackupsPage() {
                 title={t('serverBackups.title')}
                 description={
                     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                        <span>{t('serverBackups.description')}</span>
-                        <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-semibold tracking-wide whitespace-nowrap uppercase'>
-                            {backups.length} / {formatBackupLimitLabel(backupLimit, t('common.disabled'))}
-                            {fifoRolling ? ' · FIFO' : ''}
-                        </span>
+                        <span>{t('vds.backups.description')}</span>
                     </div>
                 }
                 actions={
-                    <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3'>
+                    <div className='flex w-full items-center gap-2 sm:w-auto sm:gap-3'>
                         {backups.length > 0 && (
                             <Button
                                 size='default'
                                 disabled={limitReached || loading}
                                 onClick={() => setConfirmCreateOpen(true)}
-                                className='order-1 w-full transition-all active:scale-95 sm:order-2 sm:w-auto'
+                                className='order-1 flex-1 transition-all active:scale-95 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverBackups.createBackup')}
                             </Button>
                         )}
@@ -352,7 +356,7 @@ export default function VdsBackupsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverBackups.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverBackups.refresh')}</span>
                         </Button>
                     </div>
@@ -360,16 +364,14 @@ export default function VdsBackupsPage() {
             />
 
             {fifoRolling && backupLimit > 0 && (
-                <div className='relative overflow-hidden rounded-xl border border-sky-500/20 bg-sky-500/10 p-6'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/20'>
-                            <Info className='h-6 w-6 text-sky-500' />
+                <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <Info className='h-4 w-4 text-sky-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-sky-600 dark:text-sky-400'>
-                                {t('serverBackups.fifoRollingTitle')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-sky-600/85 dark:text-sky-400/85'>
+                            <h3 className='text-foreground font-medium'>{t('serverBackups.fifoRollingTitle')}</h3>
+                            <p className='text-muted-foreground'>
                                 {t('serverBackups.fifoRollingDescription', { limit: String(backupLimit) })}
                             </p>
                         </div>
@@ -377,20 +379,22 @@ export default function VdsBackupsPage() {
                 </div>
             )}
 
-            {limitReached && (
-                <div className='relative overflow-hidden rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
-                            <AlertTriangle className='h-6 w-6 text-yellow-700 dark:text-yellow-400' />
+            {limitReached && !loadError && (
+                <div className='fp-surface-inset rounded-lg border px-3.5 py-3 text-sm'>
+                    <div className='flex items-start gap-3'>
+                        <div className='mt-0.5 shrink-0'>
+                            <AlertTriangle className='h-4 w-4 text-amber-500' />
                         </div>
                         <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold text-yellow-700 dark:text-yellow-400'>
-                                {t('serverBackups.backupLimitReached')}
+                            <h3 className='text-foreground font-medium'>
+                                {backupsDisabled
+                                    ? t('vds.backups.disabledTitle')
+                                    : t('serverBackups.backupLimitReached')}
                             </h3>
-                            <p className='text-sm leading-relaxed font-medium text-yellow-800 dark:text-yellow-500/80'>
-                                {t('serverBackups.backupLimitReachedDescription', {
-                                    limit: String(backupLimit),
-                                })}
+                            <p className='text-muted-foreground'>
+                                {backupsDisabled
+                                    ? t('vds.backups.disabledDescription')
+                                    : t('vds.backups.limitReachedDescription', { limit: String(backupLimit) })}
                             </p>
                         </div>
                     </div>
@@ -398,28 +402,76 @@ export default function VdsBackupsPage() {
             )}
 
             <div className='space-y-6'>
-                <div className='flex items-center gap-4'>
-                    <Button
-                        variant='glass'
-                        disabled={loading}
-                        onClick={() => void fetchBackups()}
-                        className='h-14 shrink-0'
-                    >
-                        {t('serverBackups.recheckAction')}
-                    </Button>
+                {backups.length > 0 && (
+                    <StatBand
+                        items={[
+                            {
+                                key: 'count',
+                                label: t('serverBackups.stats.count'),
+                                icon: Archive,
+                                value: String(backups.length),
+                                sub: [
+                                    backupsDisabled
+                                        ? t('common.disabled')
+                                        : backupLimit > 0
+                                          ? t('serverBackups.stats.of_limit', { limit: String(backupLimit) })
+                                          : t('serverBackups.stats.no_limit'),
+                                    fifoRolling ? 'FIFO' : null,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · '),
+                                segments: backupLimit > 0 ? { filled: backups.length, total: backupLimit } : undefined,
+                                tone: limitReached && !backupsDisabled ? 'warning' : 'default',
+                            },
+                            {
+                                key: 'size',
+                                label: t('serverBackups.stats.size'),
+                                icon: HardDrive,
+                                value: formatMib(
+                                    backups.reduce((sum, b) => sum + (b.size_bytes || 0), 0) / 1024 / 1024,
+                                ),
+                                sub: t('serverBackups.stats.size_hint', { count: String(backups.length) }),
+                            },
+                            {
+                                key: 'latest',
+                                label: t('serverBackups.stats.latest'),
+                                icon: Clock,
+                                value: latestVmBackup
+                                    ? formatRelativeTime(
+                                          latestVmBackup.ctime > 0 ? latestVmBackup.ctime : latestVmBackup.created_at,
+                                          dateOpts,
+                                      )
+                                    : t('serverBackups.stats.never'),
+                                // Old backups already show the full date as the value; only add it under a relative time.
+                                sub:
+                                    latestVmBackup &&
+                                    formatRelativeTime(
+                                        latestVmBackup.ctime > 0 ? latestVmBackup.ctime : latestVmBackup.created_at,
+                                        dateOpts,
+                                    ) !== backupDisplayTime(latestVmBackup)
+                                        ? backupDisplayTime(latestVmBackup)
+                                        : undefined,
+                            },
+                        ]}
+                    />
+                )}
+                <div className={cn('flex items-center gap-4', loadError && backups.length === 0 && 'hidden')}>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('serverBackups.searchPlaceholder')}
+                            aria-label={t('serverBackups.searchPlaceholder')}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
                     </div>
                 </div>
 
-                {filteredBackups.length === 0 ? (
+                {loadError && backups.length === 0 ? (
+                    <ErrorState message={loadError} onRetry={() => void fetchBackups()} />
+                ) : filteredBackups.length === 0 ? (
                     <EmptyState
                         title={t('serverBackups.noBackups')}
                         description={
@@ -430,93 +482,67 @@ export default function VdsBackupsPage() {
                         icon={Archive}
                         action={
                             !limitReached ? (
-                                <Button
-                                    size='default'
-                                    onClick={() => setConfirmCreateOpen(true)}
-                                    className='h-14 px-10 text-lg'
-                                    disabled={loading}
-                                >
-                                    <Plus className='mr-2 h-6 w-6' />
+                                <Button size='default' onClick={() => setConfirmCreateOpen(true)} disabled={loading}>
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('serverBackups.createBackup')}
                                 </Button>
                             ) : undefined
                         }
                     />
                 ) : (
-                    <div className='grid grid-cols-1 gap-4'>
+                    <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
                         {filteredBackups.map((backup) => {
                             const isPending = backup.status === 'pending' || backup.status === 'running';
                             const isFailed = backup.status === 'failed';
+                            const fileName = backup.volid ? backup.volid.split('/').pop() : `#${backup.id}`;
 
                             return (
-                                <ResourceCard
+                                <div
                                     key={backup.id}
-                                    icon={Archive}
-                                    iconWrapperClassName={cn(
-                                        isPending && 'bg-blue-500/10 border-blue-500/20 text-blue-500',
-                                        isFailed && 'bg-red-500/10 border-red-500/20 text-red-500',
-                                        !isPending && !isFailed && 'bg-primary/10 border-primary/20 text-primary',
-                                    )}
-                                    title={backup.volid || `Backup #${backup.id}`}
-                                    description={
-                                        <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
+                                    className='flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4'
+                                >
+                                    <div className='flex min-w-0 flex-1 items-center gap-3'>
+                                        <span
+                                            className={cn(
+                                                'fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                                                isPending && 'text-sky-600 dark:text-sky-400',
+                                                isFailed && 'text-red-600 dark:text-red-400',
+                                            )}
+                                        >
                                             {isPending ? (
-                                                <div className='flex items-center gap-2 text-blue-500'>
-                                                    <Loader2 className='h-4 w-4 animate-spin' />
-                                                    <span className='text-sm font-semibold'>
-                                                        {t('serverBackups.creating')}
-                                                    </span>
-                                                </div>
-                                            ) : isFailed ? (
-                                                <div className='flex items-center gap-2 text-red-500'>
-                                                    <AlertTriangle className='h-4 w-4' />
-                                                    <span className='text-sm font-semibold'>
-                                                        {t('serverBackups.failed')}
-                                                    </span>
-                                                </div>
+                                                <Loader2 className='h-4 w-4 animate-spin' />
                                             ) : (
-                                                <>
-                                                    <div className='text-muted-foreground flex items-center gap-2'>
-                                                        <HardDrive className='h-4 w-4 opacity-50' />
-                                                        <span className='text-sm font-semibold'>
-                                                            {formatMib(backup.size_bytes / 1024 / 1024)}
-                                                        </span>
-                                                    </div>
-                                                    <div className='text-muted-foreground flex items-center gap-2'>
-                                                        <Calendar className='h-4 w-4 opacity-50' />
-                                                        <span className='text-sm font-semibold'>
-                                                            {backupDisplayTime(backup)}
-                                                        </span>
-                                                    </div>
-                                                </>
+                                                <Archive className='h-4 w-4' />
                                             )}
+                                        </span>
+                                        <div className='min-w-0'>
+                                            <p className='truncate text-sm font-medium'>{backupDisplayTime(backup)}</p>
+                                            <p className='text-muted-foreground truncate font-mono text-[11px]'>
+                                                {fileName}
+                                                {backup.storage ? ` · ${backup.storage}` : ''}
+                                            </p>
                                         </div>
-                                    }
-                                    badges={
-                                        <div className='flex items-center gap-2'>
-                                            {backup.storage && (
-                                                <span className='bg-background/50 border-border/40 rounded-full border px-3 py-1 text-[10px] leading-none font-semibold tracking-wide uppercase'>
-                                                    {backup.storage}
-                                                </span>
-                                            )}
-                                            {isPending && (
-                                                <span className='animate-pulse rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-[10px] leading-none font-semibold tracking-wide text-blue-500 uppercase'>
-                                                    {t(
-                                                        backup.is_stale
-                                                            ? 'serverBackups.statusStale'
-                                                            : 'serverBackups.inProgress',
-                                                    )}
-                                                </span>
-                                            )}
-                                            {isFailed && (
-                                                <span className='rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1 text-[10px] leading-none font-semibold tracking-wide text-red-500 uppercase'>
-                                                    {t('serverBackups.failed')}
-                                                </span>
-                                            )}
-                                        </div>
-                                    }
-                                    actions={
-                                        isPending && backup.is_stale ? (
+                                    </div>
+                                    <div className='flex shrink-0 items-center justify-between gap-3 sm:justify-end'>
+                                        {isPending ? (
+                                            <span className='border-border text-foreground/80 inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium'>
+                                                {t(
+                                                    backup.is_stale
+                                                        ? 'serverBackups.statusStale'
+                                                        : 'serverBackups.inProgress',
+                                                )}
+                                            </span>
+                                        ) : isFailed ? (
+                                            <span className='border-border text-foreground/80 inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium'>
+                                                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
+                                                {t('serverBackups.failed')}
+                                            </span>
+                                        ) : (
+                                            <span className='text-sm tabular-nums'>
+                                                {formatMib(backup.size_bytes / 1024 / 1024)}
+                                            </span>
+                                        )}
+                                        {isPending && backup.is_stale ? (
                                             <Button
                                                 variant='outline'
                                                 size='sm'
@@ -524,18 +550,12 @@ export default function VdsBackupsPage() {
                                             >
                                                 {t('serverBackups.recoverAction')}
                                             </Button>
-                                        ) : isPending ? (
-                                            <div className='text-muted-foreground flex items-center gap-2 text-sm'>
-                                                <Loader2 className='h-4 w-4 animate-spin' />
-                                                <span>{t('serverBackups.pleaseWait')}</span>
-                                            </div>
-                                        ) : (
-                                            <div className='flex items-center gap-2'>
+                                        ) : isPending ? null : (
+                                            <div className='flex items-center gap-1'>
                                                 {!isFailed && (
                                                     <Button
                                                         variant='outline'
                                                         size='sm'
-                                                        className='h-9 rounded-xl px-4'
                                                         onClick={() => {
                                                             setSelectedForRestore(backup);
                                                             setConfirmRestoreOpen(true);
@@ -546,21 +566,22 @@ export default function VdsBackupsPage() {
                                                     </Button>
                                                 )}
                                                 <Button
-                                                    variant='destructive'
+                                                    variant='ghost'
                                                     size='sm'
-                                                    className='h-9 rounded-xl px-4'
+                                                    className='text-muted-foreground h-8 w-8 p-0 hover:text-red-500'
+                                                    title={t('serverBackups.delete')}
+                                                    aria-label={t('serverBackups.delete')}
                                                     onClick={() => {
                                                         setSelectedForDelete(backup);
                                                         setConfirmDeleteOpen(true);
                                                     }}
                                                 >
-                                                    <AlertTriangle className='mr-1.5 h-3.5 w-3.5' />
-                                                    {t('serverBackups.delete')}
+                                                    <Trash2 className='h-4 w-4' />
                                                 </Button>
                                             </div>
-                                        )
-                                    }
-                                />
+                                        )}
+                                    </div>
+                                </div>
                             );
                         })}
                     </div>
@@ -596,21 +617,16 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.createBackup')}</DialogTitle>
                         <DialogDescription>{t('serverBackups.createBackupDescription')}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmCreateOpen(false)}
                             disabled={creating}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleCreateBackup}
-                            disabled={creating}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleCreateBackup} disabled={creating}>
                             {creating ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
                             {t('serverBackups.create')}
                         </Button>
@@ -625,21 +641,16 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.confirmDeleteTitle')}</DialogTitle>
                         <DialogDescription>{t('serverBackups.deleteConfirm')}</DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmDeleteOpen(false)}
                             disabled={deleting}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleDeleteBackup}
-                            disabled={deleting}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleDeleteBackup} disabled={deleting}>
                             {deleting ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : null}
                             {t('serverBackups.delete')}
                         </Button>
@@ -654,13 +665,13 @@ export default function VdsBackupsPage() {
                         <DialogTitle>{t('serverBackups.confirmRestoreTitle')}</DialogTitle>
                         <DialogDescription>
                             <div className='space-y-3'>
-                                <p className='flex items-center gap-2 font-semibold text-yellow-700 dark:text-yellow-400'>
+                                <p className='flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-400'>
                                     <AlertTriangle className='h-4 w-4' />
                                     {t('serverBackups.restoreWarning')}
                                 </p>
                                 <p>{t('serverBackups.restoreConfirm')}</p>
                                 {selectedForRestore && (
-                                    <div className='bg-muted/50 border-border/50 mt-4 rounded-lg border p-3'>
+                                    <div className='fp-surface-inset mt-4 rounded-lg border p-3'>
                                         <p className='text-muted-foreground font-mono text-sm'>
                                             {selectedForRestore.volid}
                                         </p>
@@ -672,21 +683,16 @@ export default function VdsBackupsPage() {
                             </div>
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className='flex justify-end gap-3'>
+                    <DialogFooter className='gap-3'>
                         <Button
                             variant='outline'
                             onClick={() => setConfirmRestoreOpen(false)}
                             disabled={restoring}
-                            className='rounded-xl'
+                            className='rounded-lg'
                         >
                             {t('common.cancel')}
                         </Button>
-                        <Button
-                            variant='destructive'
-                            onClick={handleRestoreBackup}
-                            disabled={restoring}
-                            className='rounded-xl'
-                        >
+                        <Button variant='destructive' onClick={handleRestoreBackup} disabled={restoring}>
                             {restoring ? (
                                 <Loader2 className='mr-2 h-4 w-4 animate-spin' />
                             ) : (

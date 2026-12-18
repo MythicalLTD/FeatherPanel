@@ -93,9 +93,7 @@ export function ImagePreviewDialog({
             <DialogContent className='border-border flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl'>
                 <DialogHeader className='flex flex-row items-center justify-between space-y-0 p-4 text-left'>
                     <div className='flex flex-col gap-1'>
-                        <DialogTitle className='text-primary text-base leading-none font-semibold tracking-tight'>
-                            {file.name}
-                        </DialogTitle>
+                        <DialogTitle>{file.name}</DialogTitle>
                         <p className='text-muted-foreground text-sm'>{formatFileSize(file.size)}</p>
                     </div>
                     <div className='flex items-center gap-2'>
@@ -133,7 +131,7 @@ export function ImagePreviewDialog({
 
                     {error && (
                         <div className='flex flex-col items-center gap-3 px-4 text-center'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10'>
+                            <div className='fp-surface-inset flex h-12 w-12 items-center justify-center rounded-full border'>
                                 <AlertCircle className='h-6 w-6 text-red-500' />
                             </div>
                             <p className='max-w-xs text-sm font-medium text-red-400'>{error}</p>

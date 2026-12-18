@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import axios from 'axios';
@@ -30,16 +31,12 @@ import {
     Database as DatabaseIcon,
     RefreshCw,
     Search,
-    MoreVertical,
     Eye,
     Copy,
-    User,
     Server as ServerIcon,
     Globe,
-    AlertTriangle,
     ShieldAlert,
 } from 'lucide-react';
-import { ResourceTable } from '@/components/featherui/ResourceCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { useClientPagination } from '@/hooks/useClientPagination';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
@@ -47,16 +44,11 @@ import { WebSpacePageTips } from '@/components/webspace/WebSpacePageTips';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogTitle, DialogDescription, DialogHeader, DialogFooter } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
 import { useWebSpace } from '@/contexts/WebSpaceContext';
@@ -66,6 +58,8 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { appendPmaAuthParams, preparePmaAuthContext, storePmaAuthContext } from '@/lib/pma-auth-context';
 import { cn, copyToClipboard as copyUtil } from '@/lib/utils';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { WebSpaceDatabaseDialog } from './WebSpaceDatabaseDialog';
 
 interface DatabaseRow {
     id: number;
@@ -102,6 +96,7 @@ export default function WebSpaceDatabasesPage() {
     const canViewPassword = hasPermission(WebSpaceSubuserPermissions['database.view_password']);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [rows, setRows] = useState<DatabaseRow[]>([]);
     const [hosts, setHosts] = useState<DatabaseHost[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -118,24 +113,26 @@ export default function WebSpaceDatabasesPage() {
 
     const databaseLimit = Number(webspace?.database_limit ?? 1);
     const atLimit = databaseLimit > 0 && rows.length >= databaseLimit;
+    const createDialog = useQueryDialog('create');
 
     const load = useCallback(async () => {
         try {
             setLoading(true);
             const [listRes, hostsRes, pmaRes, ppaRes] = await Promise.all([
                 axios.get(`/api/user/webspaces/${uuidShort}/databases`),
-                axios.get(`/api/user/webspaces/${uuidShort}/databases/hosts`),
+                axios.get(`/api/user/webspaces/${uuidShort}/databases/hosts`).catch(() => null),
                 axios.get(`/api/user/webspaces/${uuidShort}/databases/phpmyadmin/check`).catch(() => null),
                 axios.get(`/api/user/webspaces/${uuidShort}/databases/phppgadmin/check`).catch(() => null),
             ]);
             const payload = listRes.data?.data;
             const list = (payload?.data ?? payload ?? []) as DatabaseRow[];
+            setLoadError(null);
             setRows(Array.isArray(list) ? list : []);
-            setHosts((hostsRes.data?.data?.hosts || []) as DatabaseHost[]);
+            setHosts((hostsRes?.data?.data?.hosts || []) as DatabaseHost[]);
             setPhpMyAdminInstalled(!!pmaRes?.data?.data?.installed);
             setPhpPgAdminInstalled(!!ppaRes?.data?.data?.installed);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'webSpaces.databases.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'webSpaces.databases.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -281,13 +278,42 @@ export default function WebSpaceDatabasesPage() {
     };
 
     const pageFiltered = useClientPagination(filtered);
+    const openRemote = rows.filter((db) => db.remote === '%').length;
+    const engines = Array.from(new Set(rows.map((db) => db.database_type).filter(Boolean))) as string[];
+    const statItems: StatBandItem[] = [
+        {
+            key: 'count',
+            label: t('webSpaces.databases.stats.count'),
+            icon: DatabaseIcon,
+            value: databaseLimit > 0 ? `${rows.length} / ${databaseLimit}` : String(rows.length),
+            segments: databaseLimit > 0 ? { filled: rows.length, total: databaseLimit } : undefined,
+            sub: atLimit
+                ? t('webSpaces.databases.databaseLimitReached')
+                : t('webSpaces.databases.stats.room', {
+                      count: databaseLimit > 0 ? String(databaseLimit - rows.length) : '∞',
+                  }),
+        },
+        {
+            key: 'engines',
+            label: t('webSpaces.databases.stats.engines'),
+            icon: ServerIcon,
+            value: engines.length > 0 ? engines.join(', ') : '-',
+            sub: t('webSpaces.databases.stats.hosts', { count: String(hosts.length) }),
+        },
+        {
+            key: 'remote',
+            label: t('webSpaces.databases.stats.remote'),
+            icon: Globe,
+            value: String(openRemote),
+            tone: openRemote > 0 ? 'warning' : 'default',
+            sub:
+                openRemote > 0
+                    ? t('webSpaces.databases.stats.remote_open')
+                    : t('webSpaces.databases.stats.remote_closed'),
+        },
+    ];
     if (loading && rows.length === 0) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     const showHeaderCreateAction = canCreate && rows.length > 0;
@@ -297,24 +323,17 @@ export default function WebSpaceDatabasesPage() {
             <div key={pathname} className='space-y-8 pb-12'>
                 <PageHeader
                     title={t('webSpaces.databases.title')}
-                    description={
-                        <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                            <span>{t('webSpaces.databases.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
-                                {rows.length} / {databaseLimit > 0 ? databaseLimit : '∞'}
-                            </span>
-                        </div>
-                    }
+                    description={t('webSpaces.databases.description')}
                     actions={
-                        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3'>
+                        <div className='flex w-full items-center gap-2 sm:w-auto sm:gap-3'>
                             {showHeaderCreateAction && (
                                 <Button
                                     size='default'
                                     disabled={atLimit || loading}
-                                    onClick={() => router.push(`/webspace/${uuidShort}/databases/new`)}
-                                    className='order-1 w-full transition-all active:scale-95 sm:order-3 sm:w-auto'
+                                    onClick={() => createDialog.open()}
+                                    className='order-1 flex-1 transition-all active:scale-95 sm:order-3 sm:flex-none'
                                 >
-                                    <Plus className='mr-2 h-5 w-5' />
+                                    <Plus className='mr-2 h-4 w-4' />
                                     {t('webSpaces.databases.createDatabase')}
                                 </Button>
                             )}
@@ -326,7 +345,7 @@ export default function WebSpaceDatabasesPage() {
                                 className='order-2 sm:order-4'
                                 aria-label={t('webSpaces.databases.refresh')}
                             >
-                                <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                                <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                                 <span className='hidden sm:inline'>{t('webSpaces.databases.refresh')}</span>
                             </Button>
                         </div>
@@ -334,39 +353,23 @@ export default function WebSpaceDatabasesPage() {
                 />
                 <WebSpacePageTips page='databases' />
 
-                {atLimit && (
-                    <div className='relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6'>
-                        <div className='relative z-10 flex items-start gap-5'>
-                            <div className='flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
-                                <AlertTriangle className='h-6 w-6 text-yellow-500' />
-                            </div>
-                            <div className='space-y-1'>
-                                <h3 className='text-lg leading-none font-bold text-yellow-500'>
-                                    {t('webSpaces.databases.databaseLimitReached')}
-                                </h3>
-                                <p className='text-sm leading-relaxed font-medium text-yellow-500/80'>
-                                    {t('webSpaces.databases.databaseLimitReachedDescription', {
-                                        limit: String(databaseLimit),
-                                    })}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                {rows.length > 0 && <StatBand items={statItems} />}
 
                 <div className='space-y-6'>
                     <div className='group relative w-full min-w-0 flex-1'>
-                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                        <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                         <Input
                             placeholder={t('webSpaces.databases.searchPlaceholder')}
                             variant='surface'
-                            className='h-14 pl-12 text-base'
+                            className='pl-9'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
 
-                    {filtered.length === 0 ? (
+                    {loadError && rows.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
+                    ) : filtered.length === 0 ? (
                         <EmptyState
                             title={t('webSpaces.databases.noDatabases')}
                             description={
@@ -377,12 +380,8 @@ export default function WebSpaceDatabasesPage() {
                             icon={DatabaseIcon}
                             action={
                                 canCreate && !atLimit && hosts.length > 0 ? (
-                                    <Button
-                                        size='default'
-                                        onClick={() => router.push(`/webspace/${uuidShort}/databases/new`)}
-                                        className='h-14 px-10 text-lg'
-                                    >
-                                        <Plus className='mr-2 h-6 w-6' />
+                                    <Button size='default' onClick={() => createDialog.open()}>
+                                        <Plus className='mr-2 h-4 w-4' />
                                         {t('webSpaces.databases.createDatabase')}
                                     </Button>
                                 ) : undefined
@@ -390,150 +389,124 @@ export default function WebSpaceDatabasesPage() {
                         />
                     ) : (
                         <>
-                            <ResourceTable>
-                                {pageFiltered.paged.map((db) => (
-                                    <ResourceCard
-                                        key={db.id}
-                                        icon={DatabaseIcon}
-                                        title={db.database}
-                                        badges={
-                                            <>
-                                                {db.database_type && (
-                                                    <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] leading-none font-black tracking-widest uppercase'>
-                                                        {db.database_type}
-                                                    </span>
-                                                )}
-                                                {db.remote === '%' ? (
-                                                    <span className='flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-emerald-500 uppercase'>
-                                                        <Globe className='h-3 w-3' />
-                                                        {t('serverDatabases.allHosts')}
-                                                    </span>
-                                                ) : db.remote ? (
-                                                    <span className='bg-muted border-border/50 text-muted-foreground rounded-full border px-3 py-1 font-mono text-[10px] leading-none font-black tracking-widest uppercase'>
-                                                        {db.remote}
-                                                    </span>
-                                                ) : null}
-                                            </>
-                                        }
-                                        description={
-                                            <>
-                                                <div className='text-muted-foreground flex items-center gap-2'>
-                                                    <User className='h-4 w-4 opacity-50' />
-                                                    <span className='text-sm font-semibold'>{db.username}</span>
+                            <DataTable
+                                rows={pageFiltered.paged}
+                                rowKey={(db) => db.id}
+                                columns={[
+                                    {
+                                        key: 'name',
+                                        header: t('serverDatabases.databaseName'),
+                                        cell: (db) => (
+                                            <div className='flex min-w-0 items-center gap-3'>
+                                                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                                    <DatabaseIcon className='h-4 w-4' />
+                                                </span>
+                                                <div className='min-w-0'>
+                                                    <p className='truncate font-medium'>{db.database}</p>
+                                                    <p className='text-muted-foreground text-xs'>{db.database_type}</p>
                                                 </div>
-                                                <div className='text-muted-foreground flex items-center gap-2'>
-                                                    <ServerIcon className='h-4 w-4 opacity-50' />
-                                                    <span className='font-mono text-sm font-semibold'>
-                                                        {getDatabaseDisplayHost(db)}
-                                                        {db.database_port ? `:${db.database_port}` : ''}
-                                                    </span>
-                                                </div>
-                                            </>
-                                        }
-                                        actions={
-                                            (canViewPassword || canReset || canDelete || canRead) && (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                        <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent
-                                                        align='end'
-                                                        className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
-                                                    >
-                                                        {canViewPassword && (
-                                                            <DropdownMenuItem
-                                                                onClick={() => openViewDatabase(db)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                            >
-                                                                <Eye className='text-primary h-4 w-4' />
-                                                                <span className='font-bold'>
-                                                                    {t('webSpaces.databases.view')}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {canRead && (
-                                                            <DropdownMenuItem
-                                                                onClick={() => void dumpDatabase(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                            >
-                                                                <Download className='h-4 w-4' />
-                                                                <span className='font-bold'>
-                                                                    {t('webSpaces.databases.dump')}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {canReset && (
-                                                            <DropdownMenuItem
-                                                                onClick={() => void restoreDatabase(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                            >
-                                                                <Upload className='h-4 w-4' />
-                                                                <span className='font-bold'>
-                                                                    {t('webSpaces.databases.restore')}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {canViewPassword &&
-                                                            phpMyAdminInstalled &&
-                                                            !['postgresql', 'pgsql', 'postgres'].includes(
-                                                                (db.database_type || '').toLowerCase(),
-                                                            ) && (
-                                                                <DropdownMenuItem
-                                                                    onClick={() => void openPhpMyAdmin(db.id)}
-                                                                    className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                                >
-                                                                    <ExternalLink className='h-4 w-4 text-blue-500' />
-                                                                    <span className='font-bold'>phpMyAdmin</span>
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                        {canViewPassword &&
-                                                            phpPgAdminInstalled &&
-                                                            ['postgresql', 'pgsql', 'postgres'].includes(
-                                                                (db.database_type || '').toLowerCase(),
-                                                            ) && (
-                                                                <DropdownMenuItem
-                                                                    onClick={() => void openPhpPgAdmin(db.id)}
-                                                                    className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                                >
-                                                                    <ExternalLink className='h-4 w-4 text-blue-500' />
-                                                                    <span className='font-bold'>phpPgAdmin</span>
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                        {canReset && (
-                                                            <DropdownMenuItem
-                                                                onClick={() => void resetPassword(db.id)}
-                                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                            >
-                                                                <KeyRound className='h-4 w-4 text-amber-500' />
-                                                                <span className='font-bold'>
-                                                                    {t('webSpaces.databases.resetPassword')}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        )}
-                                                        {canDelete && (
-                                                            <>
-                                                                <DropdownMenuSeparator className='bg-border/40 my-1' />
-                                                                <DropdownMenuItem
-                                                                    onClick={() => {
-                                                                        setDatabaseToDelete(db);
-                                                                        setConfirmDeleteDialogOpen(true);
-                                                                    }}
-                                                                    className='text-destructive focus:text-destructive focus:bg-destructive/10 flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                                                >
-                                                                    <Trash2 className='h-4 w-4' />
-                                                                    <span className='font-bold'>
-                                                                        {t('webSpaces.databases.deleteConfirm')}
-                                                                    </span>
-                                                                </DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            )
-                                        }
-                                    />
-                                ))}
-                            </ResourceTable>
+                                            </div>
+                                        ),
+                                    },
+                                    {
+                                        key: 'user',
+                                        header: t('serverDatabases.username'),
+                                        cell: (db) => <span className='font-mono text-xs'>{db.username}</span>,
+                                    },
+                                    {
+                                        key: 'host',
+                                        header: t('serverDatabases.host'),
+                                        cellClassName: 'font-mono text-xs',
+                                        cell: (db) =>
+                                            `${getDatabaseDisplayHost(db)}${db.database_port ? `:${db.database_port}` : ''}`,
+                                    },
+                                    {
+                                        key: 'remote',
+                                        header: t('serverDatabases.remote'),
+                                        cell: (db) =>
+                                            db.remote === '%' ? (
+                                                <span className='inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400'>
+                                                    <Globe className='h-3 w-3' />
+                                                    {t('serverDatabases.allHosts')}
+                                                </span>
+                                            ) : (
+                                                <span className='text-muted-foreground font-mono text-xs'>
+                                                    {db.remote || '-'}
+                                                </span>
+                                            ),
+                                    },
+                                ]}
+                                mobileCard={(db) => (
+                                    <div className='min-w-0 space-y-1'>
+                                        <p className='truncate font-medium'>{db.database}</p>
+                                        <p className='text-muted-foreground text-xs'>
+                                            {db.database_type ? `${db.database_type} · ` : ''}
+                                            {db.username}
+                                        </p>
+                                        <p className='text-muted-foreground font-mono text-xs'>
+                                            {getDatabaseDisplayHost(db)}
+                                            {db.database_port ? `:${db.database_port}` : ''}
+                                        </p>
+                                    </div>
+                                )}
+                                actions={(db) => {
+                                    const isPg = ['postgresql', 'pgsql', 'postgres'].includes(
+                                        (db.database_type || '').toLowerCase(),
+                                    );
+                                    return (
+                                        <RowActionsMenu
+                                            items={[
+                                                {
+                                                    label: t('webSpaces.databases.view'),
+                                                    icon: Eye,
+                                                    onClick: () => openViewDatabase(db),
+                                                    hidden: !canViewPassword,
+                                                },
+                                                {
+                                                    label: 'phpMyAdmin',
+                                                    icon: ExternalLink,
+                                                    onClick: () => void openPhpMyAdmin(db.id),
+                                                    hidden: !canViewPassword || !phpMyAdminInstalled || isPg,
+                                                },
+                                                {
+                                                    label: 'phpPgAdmin',
+                                                    icon: ExternalLink,
+                                                    onClick: () => void openPhpPgAdmin(db.id),
+                                                    hidden: !canViewPassword || !phpPgAdminInstalled || !isPg,
+                                                },
+                                                {
+                                                    label: t('webSpaces.databases.dump'),
+                                                    icon: Download,
+                                                    onClick: () => void dumpDatabase(db.id),
+                                                    hidden: !canRead,
+                                                },
+                                                {
+                                                    label: t('webSpaces.databases.restore'),
+                                                    icon: Upload,
+                                                    onClick: () => void restoreDatabase(db.id),
+                                                    hidden: !canReset,
+                                                },
+                                                {
+                                                    label: t('webSpaces.databases.resetPassword'),
+                                                    icon: KeyRound,
+                                                    onClick: () => void resetPassword(db.id),
+                                                    hidden: !canReset,
+                                                },
+                                                {
+                                                    label: t('webSpaces.databases.deleteConfirm'),
+                                                    icon: Trash2,
+                                                    destructive: true,
+                                                    onClick: () => {
+                                                        setDatabaseToDelete(db);
+                                                        setConfirmDeleteDialogOpen(true);
+                                                    },
+                                                    hidden: !canDelete,
+                                                },
+                                            ]}
+                                        />
+                                    );
+                                }}
+                            />
                             <ListPagination
                                 page={pageFiltered.page}
                                 totalPages={pageFiltered.totalPages}
@@ -548,18 +521,12 @@ export default function WebSpaceDatabasesPage() {
                 <Dialog open={sensitiveWarningOpen} onClose={() => setSensitiveWarningOpen(false)} className='max-w-md'>
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-yellow-500/20 bg-yellow-500/10 shadow-inner'>
-                                <ShieldAlert className='h-8 w-8 text-yellow-500' />
-                            </div>
-                            <DialogTitle className='text-2xl leading-tight font-black text-yellow-500'>
-                                {t('serverDatabases.sensitiveInfoWarning')}
-                            </DialogTitle>
-                            <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
-                                {t('serverDatabases.sensitiveInfoDescription')}
-                            </DialogDescription>
+                            <ShieldAlert className='mx-auto mb-2 h-6 w-6 text-amber-500' />
+                            <DialogTitle>{t('serverDatabases.sensitiveInfoWarning')}</DialogTitle>
+                            <DialogDescription>{t('serverDatabases.sensitiveInfoDescription')}</DialogDescription>
                         </DialogHeader>
                         <div
-                            className='fp-surface group hover:bg-accent/50 mx-1 flex cursor-pointer items-center gap-4 rounded-xl border p-5 transition-all'
+                            className='fp-surface group hover:bg-accent/50 mx-1 flex cursor-pointer items-center gap-4 rounded-lg border p-5 transition-all'
                             onClick={() => setRememberSensitiveChoice(!rememberSensitiveChoice)}
                         >
                             <Checkbox
@@ -571,24 +538,20 @@ export default function WebSpaceDatabasesPage() {
                             <div className='space-y-0.5'>
                                 <label
                                     htmlFor='remember-choice-ws'
-                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-bold transition-colors'
+                                    className='group-hover:text-primary block cursor-pointer text-sm leading-tight font-semibold transition-colors'
                                 >
                                     {t('serverDatabases.rememberChoice')}
                                 </label>
-                                <p className='text-[10px] font-bold tracking-tighter uppercase opacity-40'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('serverDatabases.skipWarningInFuture')}
                                 </p>
                             </div>
                         </div>
-                        <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
-                            <Button
-                                variant='ghost'
-                                className='h-12 flex-1 rounded-xl font-bold'
-                                onClick={() => setSensitiveWarningOpen(false)}
-                            >
+                        <DialogFooter className='gap-3'>
+                            <Button variant='ghost' className='flex-1' onClick={() => setSensitiveWarningOpen(false)}>
                                 {t('common.cancel')}
                             </Button>
-                            <Button className='h-12 flex-1 rounded-xl font-bold' onClick={confirmSensitiveWarning}>
+                            <Button className='flex-1' onClick={confirmSensitiveWarning}>
                                 {t('serverDatabases.viewDatabase')}
                             </Button>
                         </DialogFooter>
@@ -600,23 +563,20 @@ export default function WebSpaceDatabasesPage() {
                         <div className='space-y-6 p-2'>
                             <DialogHeader>
                                 <div className='flex items-center gap-4'>
-                                    <div className='bg-primary/10 border-primary/20 flex h-12 w-12 items-center justify-center rounded-xl border shadow-inner'>
-                                        <DatabaseIcon className='text-primary h-6 w-6' />
+                                    <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                        <DatabaseIcon className='h-4 w-4' />
                                     </div>
                                     <div className='space-y-0.5'>
-                                        <DialogTitle className='text-xl leading-none font-bold'>
-                                            {viewingDatabase.database}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm opacity-70'>
+                                        <DialogTitle>{viewingDatabase.database}</DialogTitle>
+                                        <DialogDescription>
                                             {t('serverDatabases.databaseCredentials')}
                                         </DialogDescription>
                                     </div>
                                 </div>
                             </DialogHeader>
                             <div className='space-y-6 px-1'>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6'>
-                                    <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase'>
-                                        <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
+                                <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
+                                    <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
                                         {t('serverDatabases.connectionDetails')}
                                     </h3>
                                     <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
@@ -635,19 +595,20 @@ export default function WebSpaceDatabasesPage() {
                                             },
                                         ].map((item) => (
                                             <div key={item.label} className='space-y-2'>
-                                                <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
+                                                <label className='text-muted-foreground text-xs font-medium'>
                                                     {item.label}
                                                 </label>
                                                 <div className='group relative'>
                                                     <Input
                                                         readOnly
                                                         value={item.value || 'N/A'}
-                                                        className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                        className='pr-10 font-mono text-sm'
                                                     />
                                                     <Button
-                                                        variant='glass'
+                                                        aria-label={t('common.copy')}
+                                                        variant='ghost'
                                                         size='sm'
-                                                        className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                        className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                         onClick={() => copyToClipboard(item.value || '')}
                                                     >
                                                         <Copy className='h-3.5 w-3.5' />
@@ -657,26 +618,26 @@ export default function WebSpaceDatabasesPage() {
                                         ))}
                                     </div>
                                 </div>
-                                <div className='border-primary/20 bg-primary/5 space-y-5 rounded-3xl border p-6'>
-                                    <h3 className='text-primary/60 flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase'>
-                                        <div className='bg-primary/30 h-4 w-1.5 rounded-full' />
+                                <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
+                                    <h3 className='text-primary/60 flex items-center gap-2 text-xs font-semibold'>
                                         {t('serverDatabases.loginCredentials')}
                                     </h3>
                                     <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                         <div className='space-y-2'>
-                                            <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
+                                            <label className='text-muted-foreground text-xs font-medium'>
                                                 {t('serverDatabases.username')}
                                             </label>
                                             <div className='group relative'>
                                                 <Input
                                                     readOnly
                                                     value={viewingDatabase.username}
-                                                    className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                    className='pr-10 font-mono text-sm'
                                                 />
                                                 <Button
-                                                    variant='glass'
+                                                    aria-label={t('common.copy')}
+                                                    variant='ghost'
                                                     size='sm'
-                                                    className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                    className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                     onClick={() => copyToClipboard(viewingDatabase.username)}
                                                 >
                                                     <Copy className='h-3.5 w-3.5' />
@@ -685,11 +646,11 @@ export default function WebSpaceDatabasesPage() {
                                         </div>
                                         <div className='space-y-2'>
                                             <div className='flex items-center justify-between'>
-                                                <label className='text-[10px] font-bold tracking-widest uppercase opacity-40'>
+                                                <label className='text-muted-foreground text-xs font-medium'>
                                                     {t('serverDatabases.password')}
                                                 </label>
                                                 <button
-                                                    className='text-primary text-[10px] font-black uppercase hover:underline'
+                                                    className='text-primary text-xs font-semibold hover:underline'
                                                     onClick={() => setShowPassword(!showPassword)}
                                                 >
                                                     {showPassword ? t('common.hide') : t('common.show')}
@@ -705,14 +666,15 @@ export default function WebSpaceDatabasesPage() {
                                                             ? viewingDatabase.password
                                                             : ''
                                                     }
-                                                    className='bg-card border-border/50 pr-10 font-mono text-xs'
+                                                    className='pr-10 font-mono text-sm'
                                                 />
                                                 {viewingDatabase.password &&
                                                     viewingDatabase.password !== '[REDACTED]' && (
                                                         <Button
-                                                            variant='glass'
+                                                            aria-label={t('common.copy')}
+                                                            variant='ghost'
                                                             size='sm'
-                                                            className='bg-muted/60 absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2 p-0 opacity-0 transition-opacity group-hover:opacity-100'
+                                                            className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0'
                                                             onClick={() =>
                                                                 copyToClipboard(viewingDatabase.password || '')
                                                             }
@@ -725,20 +687,20 @@ export default function WebSpaceDatabasesPage() {
                                     </div>
                                 </div>
                             </div>
-                            <DialogFooter className='border-border/40 mt-4 flex-col gap-4 border-t px-1 pt-6 sm:flex-row'>
+                            <DialogFooter className='flex-col gap-4 sm:flex-row'>
                                 <Button
                                     variant='ghost'
                                     onClick={() => {
                                         localStorage.removeItem('featherpanel-remember-sensitive-info');
                                         toast.success(t('serverDatabases.rememberedChoiceCleared'));
                                     }}
-                                    className='text-[10px] font-black tracking-widest uppercase opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
+                                    className='text-xs font-semibold opacity-40 transition-opacity hover:opacity-100 sm:mr-auto'
                                 >
                                     {t('serverDatabases.resetWarning')}
                                 </Button>
                                 <Button
                                     size='default'
-                                    className='rounded-xl px-10 font-bold'
+                                    className='px-10 font-semibold'
                                     onClick={() => setViewDialogOpen(false)}
                                 >
                                     {t('common.close')}
@@ -755,29 +717,25 @@ export default function WebSpaceDatabasesPage() {
                 >
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='text-center'>
-                            <div className='mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-red-500/20 bg-red-500/10 shadow-inner'>
-                                <Trash2 className='h-8 w-8 text-red-500' />
-                            </div>
-                            <DialogTitle className='text-2xl leading-tight font-black text-red-500'>
-                                {t('webSpaces.databases.confirmDeleteTitle')}
-                            </DialogTitle>
-                            <DialogDescription className='px-4 text-sm leading-relaxed opacity-70'>
+                            <Trash2 className='mx-auto mb-2 h-6 w-6 text-red-500' />
+                            <DialogTitle>{t('webSpaces.databases.confirmDeleteTitle')}</DialogTitle>
+                            <DialogDescription>
                                 {t('webSpaces.databases.confirmDeleteDescription', {
                                     database: databaseToDelete?.database || '',
                                 })}
                             </DialogDescription>
                         </DialogHeader>
-                        <DialogFooter className='border-border/40 mt-4 gap-3 border-t px-1 pt-6'>
+                        <DialogFooter className='gap-3'>
                             <Button
                                 variant='ghost'
-                                className='h-12 flex-1 rounded-xl font-bold'
+                                className='flex-1'
                                 onClick={() => setConfirmDeleteDialogOpen(false)}
                             >
                                 {t('common.cancel')}
                             </Button>
                             <Button
                                 variant='destructive'
-                                className='h-12 flex-1 rounded-xl font-bold'
+                                className='flex-1'
                                 onClick={() => void handleDeleteDatabase()}
                                 disabled={deletingId !== null}
                             >
@@ -790,6 +748,23 @@ export default function WebSpaceDatabasesPage() {
                         </DialogFooter>
                     </div>
                 </Dialog>
+                {canCreate && (
+                    <WebSpaceDatabaseDialog
+                        uuidShort={uuidShort}
+                        open={createDialog.isOpen}
+                        onOpenChange={createDialog.onOpenChange}
+                        blockedReason={
+                            databaseLimit === 0
+                                ? t('webSpaces.databases.noHosts')
+                                : atLimit
+                                  ? t('webSpaces.databases.databaseLimitReachedDescription', {
+                                        limit: String(databaseLimit),
+                                    })
+                                  : null
+                        }
+                        onCreated={() => void load()}
+                    />
+                )}
             </div>
         </WebSpacePageWidgets>
     );

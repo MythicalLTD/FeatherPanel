@@ -20,12 +20,12 @@ namespace App\Controllers\Admin;
 use App\Chat\User;
 use App\Chat\Ticket;
 use App\Chat\Activity;
-use App\Chat\Database;
 use App\Chat\TicketMessage;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\TicketEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Tickets\TicketNotificationService;
@@ -245,14 +245,12 @@ class TicketMessagesController
             return ApiResponse::error('Ticket not found', 'TICKET_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data) {
-            return ApiResponse::error('Invalid JSON data', 'INVALID_JSON', 400);
-        }
-
-        if (!isset($data['message']) || !is_scalar($data['message']) || trim((string) $data['message']) === '') {
-            return ApiResponse::error('Message is required', 'MISSING_MESSAGE', 400);
+        $data = RequestValidator::json($request, [
+            'message' => 'required|string|max_bytes:65535|no_control_chars',
+            'is_internal' => 'nullable|boolean',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         $currentUser = $request->attributes->get('user');
@@ -260,8 +258,8 @@ class TicketMessagesController
         $messageData = [
             'ticket_id' => $ticket['id'],
             'user_uuid' => $currentUser['uuid'],
-            'message' => trim($data['message']),
-            'is_internal' => isset($data['is_internal']) && $data['is_internal'] ? 1 : 0,
+            'message' => $data['message'],
+            'is_internal' => !empty($data['is_internal']) ? 1 : 0,
         ];
 
         $messageId = TicketMessage::create($messageData);
@@ -365,25 +363,17 @@ class TicketMessagesController
             return ApiResponse::error('Message does not belong to this ticket', 'MESSAGE_MISMATCH', 400);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data) {
-            return ApiResponse::error('Invalid JSON data', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'message' => 'sometimes|required|string|max_bytes:65535|no_control_chars',
+            'is_internal' => 'sometimes|boolean',
+            'user_uuid' => 'sometimes|nullable|string|uuid',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         if (empty($data)) {
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
-        }
-
-        foreach ($data as $field => $value) {
-            if ($value !== null && !is_scalar($value)) {
-                return ApiResponse::error('Field ' . $field . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-        }
-
-        $unknownFields = Database::unknownColumns(TicketMessage::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
 
         $updated = TicketMessage::update($id, $data);

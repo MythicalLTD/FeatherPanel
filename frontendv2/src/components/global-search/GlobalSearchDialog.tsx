@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { reportPanelInteraction } from '@/lib/panel-analytics';
 import { ArrowRight, Bug, FolderSearch, Loader2, Search, Sparkles, Terminal } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { DynamicIcon } from 'lucide-react/dynamic';
+import { LazyDynamicIcon } from '@/lib/lucideDynamic';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/featherui/Button';
 import { PanelIcon } from '@/components/icons/PanelIcon';
@@ -75,7 +75,7 @@ function ResultIcon({ result }: { result: GlobalSearchResult }) {
         return <Icon className='h-4 w-4 shrink-0' aria-hidden />;
     }
     if (result.lucideIcon && isKnownLucideName(result.lucideIcon)) {
-        return <DynamicIcon name={result.lucideIcon as never} className='h-4 w-4 shrink-0' aria-hidden />;
+        return <LazyDynamicIcon name={result.lucideIcon as never} className='h-4 w-4 shrink-0' aria-hidden />;
     }
     if (result.panelIcon) {
         return (
@@ -90,42 +90,7 @@ function ResultIcon({ result }: { result: GlobalSearchResult }) {
     return <Sparkles className='text-primary/80 h-4 w-4 shrink-0' aria-hidden />;
 }
 
-export function GlobalSearchTrigger({
-    variant = 'classic',
-    className,
-}: {
-    variant?: 'classic' | 'modern';
-    className?: string;
-}) {
-    const { setOpen } = useGlobalSearch();
-    const { t } = useTranslation();
-    const isModern = variant === 'modern';
-
-    return (
-        <button
-            type='button'
-            onClick={() => setOpen(true)}
-            className={cn(
-                'group text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background @container flex min-w-0 items-center gap-2 transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-                isModern
-                    ? 'bg-muted/15 hover:bg-muted/25 border-border/35 hover:border-primary/30 w-full rounded-xl border px-3 py-2 shadow-sm'
-                    : 'hover:bg-accent/50 border-border/35 bg-muted/10 hidden w-full rounded-xl border px-3 py-2 md:flex',
-                className,
-            )}
-            aria-label={t('globalSearch.open')}
-        >
-            <Search className='h-4 w-4 shrink-0 opacity-70' aria-hidden />
-            <span className='truncate text-left text-sm'>{t('globalSearch.placeholder')}</span>
-            <kbd
-                className={cn(
-                    'border-border/60 bg-background/80 ml-auto hidden shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase opacity-70 @[18rem]:inline',
-                )}
-            >
-                {t('globalSearch.shortcut')}
-            </kbd>
-        </button>
-    );
-}
+export { GlobalSearchTrigger } from '@/components/global-search/GlobalSearchTrigger';
 
 export default function GlobalSearchDialog() {
     const router = useRouter();
@@ -262,16 +227,14 @@ export default function GlobalSearchDialog() {
     let runningIndex = -1;
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={setOpen}
-            className='border-border/60 max-w-2xl overflow-hidden p-0 shadow-2xl'
-        >
+        <Dialog open={open} onOpenChange={setOpen} className='border-border/60 max-w-2xl overflow-hidden p-0 shadow-sm'>
             <div className='border-border/50 bg-muted/10 flex items-center gap-3 border-b px-4 py-3.5'>
                 <div
                     className={cn(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                        isDebugMode ? 'bg-amber-500/15 text-amber-500' : 'bg-primary/10 text-primary',
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                        isDebugMode
+                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                            : 'bg-primary/10 text-primary',
                     )}
                 >
                     <Search className='h-4 w-4' aria-hidden />
@@ -291,24 +254,24 @@ export default function GlobalSearchDialog() {
                     <Loader2 className='text-muted-foreground h-4 w-4 animate-spin' aria-hidden />
                 ) : null}
                 {parsedQuery.scopeExplicit && !isDebugMode ? (
-                    <span className='bg-primary/10 text-primary hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide uppercase sm:inline'>
+                    <span className='bg-primary/10 text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-xs font-medium sm:inline'>
                         {parsedQuery.scopeLabel ?? parsedQuery.scope}
                     </span>
                 ) : null}
                 {isDebugMode ? (
-                    <span className='bg-muted text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide uppercase sm:inline'>
+                    <span className='bg-muted text-muted-foreground hidden shrink-0 rounded-md px-2 py-1 text-xs font-medium sm:inline'>
                         debug
                     </span>
                 ) : null}
-                <kbd className='border-border/60 bg-background/70 text-muted-foreground hidden rounded-md border px-2 py-1 text-[10px] font-medium sm:inline'>
+                <kbd className='border-border/60 bg-background/70 text-muted-foreground hidden rounded-md border px-2 py-1 text-xs font-medium sm:inline'>
                     {t('globalSearch.shortcut')}
                 </kbd>
             </div>
 
             {isDebugMode ? (
                 <div className='flex flex-col items-center gap-5 px-6 py-12 text-center'>
-                    <div className='border-border/60 bg-muted/30 flex h-14 w-14 items-center justify-center rounded-xl border'>
-                        <Terminal className='text-foreground h-6 w-6' />
+                    <div className='border-border/60 bg-muted/30 flex h-10 w-10 items-center justify-center rounded-lg border'>
+                        <Terminal className='text-foreground h-5 w-5' />
                     </div>
                     <div className='max-w-sm space-y-2'>
                         <p className='text-foreground text-base font-semibold'>
@@ -327,7 +290,7 @@ export default function GlobalSearchDialog() {
                         <Bug className='mr-2 h-4 w-4' />
                         {t('globalSearch.debug.openConsole')}
                     </Button>
-                    <p className='text-muted-foreground text-[11px]'>{t('globalSearch.debug.launcherShortcut')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('globalSearch.debug.launcherShortcut')}</p>
                 </div>
             ) : (
                 <div
@@ -337,7 +300,7 @@ export default function GlobalSearchDialog() {
                     {flatResults.length === 0 && loading ? (
                         <div className='space-y-1.5 p-1' aria-busy='true' aria-label={t('globalSearch.loading')}>
                             {[0, 1, 2, 3].map((row) => (
-                                <div key={row} className='flex items-center gap-3 rounded-xl px-2.5 py-2'>
+                                <div key={row} className='flex items-center gap-3 rounded-lg px-2.5 py-2'>
                                     <div className='bg-muted/50 h-9 w-9 shrink-0 animate-pulse rounded-lg' />
                                     <div className='flex-1 space-y-1.5'>
                                         <div className='bg-muted/50 h-3 w-1/3 animate-pulse rounded' />
@@ -348,7 +311,7 @@ export default function GlobalSearchDialog() {
                         </div>
                     ) : flatResults.length === 0 ? (
                         <div className='animate-in fade-in-0 flex flex-col items-center justify-center gap-2 px-6 py-12 text-center duration-300'>
-                            <div className='bg-muted/40 flex h-12 w-12 items-center justify-center rounded-2xl'>
+                            <div className='bg-muted/40 flex h-10 w-10 items-center justify-center rounded-lg'>
                                 {parsedQuery.scope === 'files' ? (
                                     <FolderSearch className='text-muted-foreground h-5 w-5' aria-hidden />
                                 ) : (
@@ -396,13 +359,13 @@ export default function GlobalSearchDialog() {
                                 className={cn(
                                     'mb-3 last:mb-0',
                                     group.category === 'currentContext' &&
-                                        'border-primary/15 bg-primary/4 mb-3 rounded-xl border p-1.5',
+                                        'border-primary/15 bg-primary/4 mb-3 rounded-lg border p-1.5',
                                 )}
                             >
                                 <div className='flex items-center justify-between gap-2 px-2 py-2'>
                                     <p
                                         className={cn(
-                                            'text-[11px] font-semibold tracking-[0.12em] uppercase',
+                                            'text-xs font-semibold',
                                             group.category === 'currentContext'
                                                 ? 'text-primary'
                                                 : 'text-muted-foreground',
@@ -414,18 +377,18 @@ export default function GlobalSearchDialog() {
                                         <button
                                             type='button'
                                             onClick={clearRecents}
-                                            className='text-muted-foreground hover:text-foreground text-[11px] transition-colors'
+                                            className='text-muted-foreground hover:text-foreground text-xs transition-colors'
                                         >
                                             {t('globalSearch.clearRecents')}
                                         </button>
                                     ) : (
-                                        <span className='text-muted-foreground/70 text-[10px] tabular-nums'>
+                                        <span className='text-muted-foreground/70 text-xs tabular-nums'>
                                             {group.items.length}
                                         </span>
                                     )}
                                 </div>
                                 <ul className='space-y-0.5'>
-                                    {group.items.map((result, itemIndex) => {
+                                    {group.items.map((result) => {
                                         runningIndex += 1;
                                         const index = runningIndex;
                                         const selected = index === selectedIndex;
@@ -434,12 +397,7 @@ export default function GlobalSearchDialog() {
                                             : (formatGroupLabel(result.subtitle) ?? result.subtitle);
 
                                         return (
-                                            <li
-                                                key={result.id}
-                                                data-selected={selected ? 'true' : 'false'}
-                                                className='animate-in fade-in-0 slide-in-from-bottom-1 duration-300'
-                                                style={{ animationDelay: `${Math.min(itemIndex, 8) * 30}ms` }}
-                                            >
+                                            <li key={result.id} data-selected={selected ? 'true' : 'false'}>
                                                 <button
                                                     type='button'
                                                     onMouseEnter={() => setSelectedIndex(index)}
@@ -447,18 +405,16 @@ export default function GlobalSearchDialog() {
                                                         selectResult(result, event.ctrlKey || event.metaKey)
                                                     }
                                                     className={cn(
-                                                        'group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-all',
-                                                        selected
-                                                            ? 'bg-primary/12 ring-primary/20 ring-1'
-                                                            : 'hover:bg-muted/55',
+                                                        'group flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition-colors',
+                                                        selected ? 'bg-muted' : 'hover:bg-muted/50',
                                                     )}
                                                 >
                                                     <div
                                                         className={cn(
-                                                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors',
+                                                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-md border transition-colors',
                                                             selected
-                                                                ? 'border-primary/25 bg-primary/12 text-primary'
-                                                                : 'border-border/45 bg-background/60 text-muted-foreground',
+                                                                ? 'border-border bg-background text-foreground'
+                                                                : 'border-border/50 bg-background/60 text-muted-foreground',
                                                         )}
                                                     >
                                                         <ResultIcon result={result} />
@@ -472,7 +428,7 @@ export default function GlobalSearchDialog() {
                                                                 <ModuleBadge module={result.module} />
                                                             ) : null}
                                                             {result.contextTag ? (
-                                                                <span className='border-primary/20 bg-background/80 text-primary max-w-[8rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-[10px] font-medium'>
+                                                                <span className='border-border/70 text-muted-foreground max-w-[8rem] shrink-0 truncate rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                                     {result.contextTag}
                                                                 </span>
                                                             ) : null}
@@ -487,8 +443,8 @@ export default function GlobalSearchDialog() {
                                                         className={cn(
                                                             'h-4 w-4 shrink-0 transition-all',
                                                             selected
-                                                                ? 'text-primary translate-x-0 opacity-100'
-                                                                : 'translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-50',
+                                                                ? 'text-muted-foreground opacity-100'
+                                                                : 'opacity-0 group-hover:opacity-50',
                                                         )}
                                                         aria-hidden
                                                     />
@@ -503,23 +459,45 @@ export default function GlobalSearchDialog() {
                 </div>
             )}
 
-            <div className='border-border/50 bg-muted/15 text-muted-foreground flex flex-col gap-2 border-t px-4 py-2.5 text-[11px] sm:flex-row sm:items-center sm:justify-between'>
-                <div className='space-y-1'>
-                    <span>{isDebugMode ? t('globalSearch.debug.footer') : t('globalSearch.footerHint')}</span>
-                    {!isDebugMode ? (
-                        <p className='text-muted-foreground/75 hidden text-[10px] leading-relaxed lg:block'>
-                            {t('globalSearch.scopeHint')}
-                        </p>
-                    ) : null}
-                </div>
+            <div className='border-border/60 text-muted-foreground flex items-center justify-between gap-4 border-t px-4 py-2 text-xs'>
+                {isDebugMode ? (
+                    <span>{t('globalSearch.debug.footer')}</span>
+                ) : (
+                    <div className='flex min-w-0 items-center gap-3' title={t('globalSearch.scopeHint')}>
+                        <span className='inline-flex items-center gap-1.5'>
+                            <kbd className='border-border/70 bg-background text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 font-mono text-[11px]'>
+                                &gt;
+                            </kbd>
+                            {t('globalSearch.hintCommands')}
+                        </span>
+                        <span className='inline-flex items-center gap-1.5'>
+                            <kbd className='border-border/70 bg-background text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 font-mono text-[11px]'>
+                                /
+                            </kbd>
+                            {t('globalSearch.hintFiles')}
+                        </span>
+                        <span className='hidden items-center gap-1.5 sm:inline-flex'>
+                            <kbd className='border-border/70 bg-background text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 font-mono text-[11px]'>
+                                #
+                            </kbd>
+                            {t('globalSearch.hintFilter')}
+                        </span>
+                    </div>
+                )}
                 {!isDebugMode ? (
-                    <div className='hidden items-center gap-2 sm:flex'>
-                        <kbd className='border-border/60 bg-background/70 rounded border px-1.5 py-0.5'>↑↓</kbd>
-                        <span>{t('globalSearch.navigate')}</span>
-                        <kbd className='border-border/60 bg-background/70 rounded border px-1.5 py-0.5'>↵</kbd>
-                        <span>{t('globalSearch.openItem')}</span>
-                        <kbd className='border-border/60 bg-background/70 rounded border px-1.5 py-0.5'>Tab</kbd>
-                        <span>{t('globalSearch.nextGroup')}</span>
+                    <div className='hidden shrink-0 items-center gap-3 sm:flex'>
+                        <span className='inline-flex items-center gap-1.5'>
+                            <kbd className='border-border/70 bg-background text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 font-mono text-[11px]'>
+                                ↑↓
+                            </kbd>
+                            {t('globalSearch.navigate')}
+                        </span>
+                        <span className='inline-flex items-center gap-1.5'>
+                            <kbd className='border-border/70 bg-background text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 font-mono text-[11px]'>
+                                ↵
+                            </kbd>
+                            {t('globalSearch.openItem')}
+                        </span>
                     </div>
                 ) : null}
             </div>

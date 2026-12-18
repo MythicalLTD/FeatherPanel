@@ -1723,12 +1723,6 @@ parameters:
 			path: app/Controllers/User/Server/ServerDatabaseController.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 4
-			path: app/Controllers/User/Server/ServerDatabaseController.php
-
-		-
 			message: '#^Offset ''directory'' on array\{directory\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -2763,12 +2757,6 @@ parameters:
 		-
 			message: '#^Negated boolean expression is always true\.$#'
 			identifier: booleanNot.alwaysTrue
-			count: 1
-			path: app/Services/Chatbot/Tools/CreateDatabaseTool.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Services/Chatbot/Tools/CreateDatabaseTool.php
 

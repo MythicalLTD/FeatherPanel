@@ -44,14 +44,14 @@ export default function AdminSupportPage() {
             <PageHeader title={t('admin.support.title')} description={t('admin.support.description')} icon={LifeBuoy} />
 
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as SupportTab)}>
-                <TabsList className='fp-surface flex h-auto w-full flex-wrap gap-2 rounded-2xl border p-2'>
+                <TabsList className='flex h-auto w-full flex-wrap [&>button]:h-8'>
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
                         return (
                             <TabsTrigger
                                 key={tab.id}
                                 value={tab.id}
-                                className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto justify-start rounded-xl border border-transparent px-4 py-2.5 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium'
+                                className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto justify-start rounded-lg border border-transparent px-4 py-2.5 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium'
                             >
                                 <Icon className='mr-2 h-4 w-4' />
                                 {tab.label}
@@ -65,7 +65,7 @@ export default function AdminSupportPage() {
                 </TabsContent>
 
                 <TabsContent value='resources' className='mt-6 focus-visible:ring-0 focus-visible:outline-none'>
-                    <div className='grid gap-6 lg:grid-cols-2'>
+                    <div className='grid gap-6 md:grid-cols-2 xl:grid-cols-3'>
                         <PageCard
                             title={t('admin.support.resources.logs_title')}
                             description={t('admin.support.resources.logs_description')}

@@ -42,6 +42,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TipCard } from '@/components/featherui/TipCard';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Label } from '@/components/ui/label';
@@ -84,6 +85,7 @@ const starterBlocks: MailBlock[] = [
 export default function MailTemplatesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
     const [categories, setCategories] = useState<MailCategory[]>([]);
     const [meta, setMeta] = useState<MailTemplateMeta | null>(null);
@@ -151,6 +153,7 @@ export default function MailTemplatesPage() {
                     category: category || undefined,
                 },
             });
+            setLoadError(null);
             if (data.success) {
                 setTemplates(data.data.templates || []);
                 setCategories(data.data.categories || []);
@@ -166,7 +169,7 @@ export default function MailTemplatesPage() {
                 toast.error(getApiErrorMessageFromPayload(data, t, 'admin.mail_templates.messages.fetch_failed'));
             }
         } catch (error: unknown) {
-            toast.error(getApiErrorMessage(error, t, 'admin.mail_templates.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.mail_templates.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -498,7 +501,7 @@ export default function MailTemplatesPage() {
     };
 
     return (
-        <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
+        <div className='space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-mail-templates', 'top-of-page')} />
             <PageHeader
                 title={t('admin.mail_templates.title')}
@@ -527,7 +530,7 @@ export default function MailTemplatesPage() {
                 <Button
                     type='button'
                     size='sm'
-                    variant={section === 'templates' ? 'default' : 'ghost'}
+                    variant={section === 'templates' ? 'selected' : 'ghost'}
                     onClick={() => setSection('templates')}
                 >
                     {t('admin.mail_templates.tabs.templates')}
@@ -535,7 +538,7 @@ export default function MailTemplatesPage() {
                 <Button
                     type='button'
                     size='sm'
-                    variant={section === 'components' ? 'default' : 'ghost'}
+                    variant={section === 'components' ? 'selected' : 'ghost'}
                     onClick={() => setSection('components')}
                 >
                     {t('admin.mail_templates.tabs.components')}
@@ -553,12 +556,13 @@ export default function MailTemplatesPage() {
                 />
             ) : (
                 <>
-                    <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4'>
+                    <div className='flex flex-col gap-3'>
                         <div className='group relative w-full'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
-                                className='h-11 w-full pl-10'
+                                className='w-full pl-9'
                                 placeholder={t('admin.mail_templates.search_placeholder')}
+                                aria-label={t('admin.mail_templates.search_placeholder')}
                                 value={searchQuery}
                                 onChange={(event) => patchFilters({ searchQuery: event.target.value, page: 1 })}
                             />
@@ -567,16 +571,16 @@ export default function MailTemplatesPage() {
                             <div className='flex flex-wrap gap-2'>
                                 <Button
                                     size='sm'
-                                    variant={category === '' ? 'default' : 'outline'}
+                                    variant={category === '' ? 'selected' : 'outline'}
                                     onClick={() => patchFilters({ category: '', page: 1 })}
                                 >
-                                    All
+                                    {t('admin.mail_templates.all_categories')}
                                 </Button>
                                 {categories.map((item) => (
                                     <Button
                                         key={item.id}
                                         size='sm'
-                                        variant={category === item.id ? 'default' : 'outline'}
+                                        variant={category === item.id ? 'selected' : 'outline'}
                                         onClick={() => patchFilters({ category: item.id, page: 1 })}
                                     >
                                         {item.label}
@@ -621,7 +625,8 @@ export default function MailTemplatesPage() {
                                             ? [
                                                   {
                                                       label: t('admin.mail_templates.unknown_badge'),
-                                                      className: 'bg-amber-500/10 text-amber-200 border-amber-500/20',
+                                                      className:
+                                                          'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                                   },
                                               ]
                                             : []),
@@ -666,7 +671,7 @@ export default function MailTemplatesPage() {
                                                 variant='ghost'
                                                 size='sm'
                                                 title={t('common.delete')}
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={() => void handleDelete(template.id)}
                                             >
                                                 <Trash2 className='h-4 w-4' />
@@ -681,6 +686,8 @@ export default function MailTemplatesPage() {
                                 />
                             ))}
                         </ResourceTable>
+                    ) : loadError ? (
+                        <ErrorState message={loadError} onRetry={() => void fetchTemplates()} />
                     ) : (
                         <ListEmptyState
                             icon={Mail}
@@ -804,7 +811,7 @@ export default function MailTemplatesPage() {
                     <MailHtmlFrame
                         html={preview?.html || selectedTemplate?.body || ''}
                         title={t('admin.mail_templates.preview_frame')}
-                        className='min-h-[480px] rounded-xl'
+                        className='min-h-[480px] rounded-lg'
                     />
                 </div>
             </Sheet>

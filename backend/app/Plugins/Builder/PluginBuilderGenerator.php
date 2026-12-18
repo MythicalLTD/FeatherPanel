@@ -1249,12 +1249,18 @@ PHP;
             if ($area === 'public' && PluginBuilderSpec::isRestrictedPublicHandler($route['handler'])) {
                 continue;
             }
-            $map[$route['id']] = [
+            $entry = [
                 'area' => $route['area'],
                 'method' => $route['method'],
                 'path' => $route['path'],
                 'handler' => $route['handler'],
             ];
+            // Graph routes name their graph so native blocks bound to that graph can find the route.
+            $graphId = (string) (($route['config']['graph_id'] ?? '') ?: '');
+            if ($route['handler'] === 'graph' && $graphId !== '') {
+                $entry['graph_id'] = $graphId;
+            }
+            $map[$route['id']] = $entry;
         }
         if ($area === 'server' && isset($map['builder_server_settings'])) {
             $map['__settings'] = $map['builder_server_settings'];

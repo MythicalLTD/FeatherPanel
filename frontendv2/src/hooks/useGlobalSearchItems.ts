@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
     Activity,
+    EyeOff,
     Globe,
     HardDrive,
     Key,
@@ -126,6 +127,7 @@ const APPEARANCE_SECTIONS = [
         labelKey: 'appearance.sections.language',
         descKey: 'appearance.sections.languageDesc',
     },
+    { id: 'privacy', icon: EyeOff, labelKey: 'privacy.title', descKey: 'privacy.description' },
 ] as const;
 
 const ACCOUNT_ITEMS = [

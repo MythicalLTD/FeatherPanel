@@ -26,10 +26,24 @@ import {
     TrendChart,
     ResourceTrendChart,
 } from '@/components/admin/analytics/ServerCharts';
+import { RankedList } from '@/components/admin/analytics/SharedCharts';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
-import { Server, HardDrive, Cpu, Archive, Users, Clock, Settings, ShieldAlert, Activity } from 'lucide-react';
+import {
+    Server,
+    HardDrive,
+    Cpu,
+    Archive,
+    Users,
+    Clock,
+    Settings,
+    ShieldAlert,
+    Activity,
+    MemoryStick,
+    Infinity as InfinityIcon,
+} from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface ServerOverview {
     total_servers: number;
@@ -45,11 +59,53 @@ interface TrendData {
     count: number;
 }
 
+interface ResourceUsage {
+    total_memory_mb: number;
+    total_disk_mb: number;
+    total_cpu_percent: number;
+    avg_memory_mb: number;
+    avg_disk_mb: number;
+    avg_cpu_percent: number;
+    servers_with_unlimited: number;
+}
+
+interface DatabaseUsage {
+    servers_with_databases: number;
+    avg_databases_per_server: number;
+    max_databases_per_server: number;
+    distribution: { db_count: number; server_count: number }[];
+}
+
+interface AllocationUsage {
+    avg_allocations_per_server: number;
+    max_allocations_per_server: number;
+    top_servers: {
+        server_id: number;
+        server_name: string;
+        allocation_limit: number | null;
+        allocation_count: number;
+    }[];
+}
+
+interface NamedCount {
+    key: string;
+    label: string;
+    hint?: string;
+    value: number;
+}
+
+/** Megabytes as a short human size: 512 MB, 2.5 GB, 1.2 TB. */
+function formatMegabytes(mb: number): string {
+    if (mb >= 1024 * 1024) return `${(mb / 1024 / 1024).toFixed(1)} TB`;
+    if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
+    return `${Math.round(mb)} MB`;
+}
+
 interface ResourceTrendData {
     date: string;
-    memory: number;
-    disk: number;
-    cpu: number;
+    memory: number | null;
+    disk: number | null;
+    cpu: number | null;
 }
 
 interface DistributionData {
@@ -111,6 +167,11 @@ export default function ServerAnalyticsPage() {
     const [overview, setOverview] = useState<ServerOverview | null>(null);
     const [creationTrend, setCreationTrend] = useState<TrendData[]>([]);
     const [resourceTrends, setResourceTrends] = useState<ResourceTrendData[]>([]);
+    const [resourceUsage, setResourceUsage] = useState<ResourceUsage | null>(null);
+    const [databaseUsage, setDatabaseUsage] = useState<DatabaseUsage | null>(null);
+    const [allocationUsage, setAllocationUsage] = useState<AllocationUsage | null>(null);
+    const [topSpells, setTopSpells] = useState<NamedCount[]>([]);
+    const [topImages, setTopImages] = useState<NamedCount[]>([]);
     const [serversByRealm, setServersByRealm] = useState<DistributionData[]>([]);
     const [statusDistribution, setStatusDistribution] = useState<DistributionData[]>([]);
     const [memoryDistribution, setMemoryDistribution] = useState<DistributionData[]>([]);
@@ -145,6 +206,11 @@ export default function ServerAnalyticsPage() {
                 configurationRes,
                 variablesRes,
                 serverActivitiesRes,
+                resourcesRes,
+                databaseUsageRes,
+                allocationUsageRes,
+                bySpellRes,
+                imagesRes,
             ] = await Promise.all([
                 api.get('/admin/analytics/servers/overview'),
                 api.get('/admin/analytics/servers/creation-trend'),
@@ -161,11 +227,58 @@ export default function ServerAnalyticsPage() {
                 api.get('/admin/analytics/servers/configuration'),
                 api.get('/admin/analytics/servers/variables'),
                 api.get('/admin/analytics/servers/server-activities'),
+                api.get('/admin/analytics/servers/resources'),
+                api.get('/admin/analytics/servers/database-usage'),
+                api.get('/admin/analytics/servers/allocation-usage'),
+                api.get('/admin/analytics/servers/by-spell'),
+                api.get('/admin/analytics/servers/images?limit=10'),
             ]);
 
             setOverview(overviewRes.data.data);
             setCreationTrend(creationTrendRes.data.data.data || []);
-            setResourceTrends(resourceTrendsRes.data.data.data || []);
+            setResourceTrends(
+                (resourceTrendsRes.data.data.data || []).map(
+                    (r: {
+                        date: string;
+                        avg_memory: number | null;
+                        avg_disk: number | null;
+                        avg_cpu: number | null;
+                    }) => ({
+                        date: r.date,
+                        memory: r.avg_memory,
+                        disk: r.avg_disk,
+                        cpu: r.avg_cpu,
+                    }),
+                ),
+            );
+            setResourceUsage(resourcesRes.data.data);
+            setDatabaseUsage(databaseUsageRes.data.data);
+            setAllocationUsage(allocationUsageRes.data.data);
+            setTopSpells(
+                (bySpellRes.data.data.spells || [])
+                    .filter((sp: { server_count: number }) => sp.server_count > 0)
+                    .slice(0, 10)
+                    .map(
+                        (sp: {
+                            spell_id: number;
+                            spell_name: string;
+                            realm_name: string | null;
+                            server_count: number;
+                        }) => ({
+                            key: String(sp.spell_id),
+                            label: sp.spell_name,
+                            hint: sp.realm_name ?? undefined,
+                            value: sp.server_count,
+                        }),
+                    ),
+            );
+            setTopImages(
+                (imagesRes.data.data.images || []).map((img: { image: string; count: number }) => ({
+                    key: img.image,
+                    label: img.image,
+                    value: img.count,
+                })),
+            );
             setServersByRealm(
                 (serversByRealmRes.data.data.realms || []).map((r: { realm_name: string; server_count: number }) => ({
                     name: r.realm_name,
@@ -255,17 +368,7 @@ export default function ServerAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
     return (
@@ -409,6 +512,45 @@ export default function ServerAnalyticsPage() {
                     </div>
                 )}
 
+                {resourceUsage && (
+                    <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
+                        <ResourceCard
+                            title={formatMegabytes(resourceUsage.total_memory_mb)}
+                            subtitle={t('admin.analytics.servers.allocated_memory')}
+                            description={t('admin.analytics.servers.avg_per_server', {
+                                value: formatMegabytes(resourceUsage.avg_memory_mb),
+                            })}
+                            icon={MemoryStick}
+                            className='fp-surface border'
+                        />
+                        <ResourceCard
+                            title={formatMegabytes(resourceUsage.total_disk_mb)}
+                            subtitle={t('admin.analytics.servers.allocated_disk')}
+                            description={t('admin.analytics.servers.avg_per_server', {
+                                value: formatMegabytes(resourceUsage.avg_disk_mb),
+                            })}
+                            icon={HardDrive}
+                            className='fp-surface border'
+                        />
+                        <ResourceCard
+                            title={`${resourceUsage.total_cpu_percent}%`}
+                            subtitle={t('admin.analytics.servers.allocated_cpu')}
+                            description={t('admin.analytics.servers.avg_per_server', {
+                                value: `${resourceUsage.avg_cpu_percent}%`,
+                            })}
+                            icon={Cpu}
+                            className='fp-surface border'
+                        />
+                        <ResourceCard
+                            title={String(resourceUsage.servers_with_unlimited)}
+                            subtitle={t('admin.analytics.servers.unlimited_servers')}
+                            description={t('admin.analytics.servers.unlimited_desc')}
+                            icon={InfinityIcon}
+                            className='fp-surface border'
+                        />
+                    </div>
+                )}
+
                 <div className='grid gap-4 md:grid-cols-2'>
                     <TrendChart
                         title={t('admin.analytics.servers.creation_trend')}
@@ -453,6 +595,58 @@ export default function ServerAnalyticsPage() {
                         description={t('admin.analytics.servers.age_dist_desc')}
                         data={serverAgeDistribution}
                         color='#8b5cf6'
+                    />
+                </div>
+
+                <div className='grid gap-4 md:grid-cols-2'>
+                    <RankedList
+                        title={t('admin.analytics.servers.top_spells')}
+                        description={t('admin.analytics.servers.top_spells_desc')}
+                        empty={t('admin.analytics.servers.empty')}
+                        items={topSpells}
+                    />
+                    <RankedList
+                        title={t('admin.analytics.servers.top_images')}
+                        description={t('admin.analytics.servers.top_images_desc')}
+                        empty={t('admin.analytics.servers.empty')}
+                        items={topImages.map((img) => ({
+                            ...img,
+                            title: img.label,
+                            label: <span className='font-mono text-xs'>{img.label}</span>,
+                        }))}
+                    />
+                </div>
+
+                <div className='grid gap-4 md:grid-cols-2'>
+                    <SimpleBarChart
+                        title={t('admin.analytics.servers.db_per_server')}
+                        description={t('admin.analytics.servers.db_per_server_desc', {
+                            with: String(databaseUsage?.servers_with_databases ?? 0),
+                            avg: String(databaseUsage?.avg_databases_per_server ?? 0),
+                            max: String(databaseUsage?.max_databases_per_server ?? 0),
+                        })}
+                        data={(databaseUsage?.distribution ?? []).map((d) => ({
+                            name: t('admin.analytics.servers.db_count_label', { count: String(d.db_count) }),
+                            value: d.server_count,
+                        }))}
+                        color='#f59e0b'
+                    />
+                    <RankedList
+                        title={t('admin.analytics.servers.alloc_per_server')}
+                        description={t('admin.analytics.servers.alloc_per_server_desc', {
+                            avg: String(allocationUsage?.avg_allocations_per_server ?? 0),
+                            max: String(allocationUsage?.max_allocations_per_server ?? 0),
+                        })}
+                        empty={t('admin.analytics.servers.empty')}
+                        items={(allocationUsage?.top_servers ?? []).slice(0, 10).map((srv) => ({
+                            key: srv.server_id,
+                            label: srv.server_name,
+                            value: srv.allocation_count,
+                            hint:
+                                srv.allocation_limit === null
+                                    ? t('admin.analytics.servers.no_limit')
+                                    : t('admin.analytics.servers.alloc_limit', { limit: String(srv.allocation_limit) }),
+                        }))}
                     />
                 </div>
             </div>

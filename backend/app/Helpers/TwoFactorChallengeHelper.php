@@ -30,6 +30,9 @@ class TwoFactorChallengeHelper
 {
     private const TTL_SECONDS = 600; // 10 minutes
 
+    /** @var \Redis|false|null test hook: false forces fail-closed (no store) */
+    public static $redisOverride;
+
     /**
      * Issue a challenge token bound to the user UUID after primary auth succeeds.
      *
@@ -100,6 +103,12 @@ class TwoFactorChallengeHelper
 
     private static function getRedis(): ?\Redis
     {
+        if (self::$redisOverride === false) {
+            return null;
+        }
+        if (self::$redisOverride instanceof \Redis) {
+            return self::$redisOverride;
+        }
         try {
             $app = App::getInstance(true);
 

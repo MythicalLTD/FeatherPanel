@@ -138,8 +138,10 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                     <div className='flex items-start gap-3'>
                         <div
                             className={cn(
-                                'border-border/60 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
-                                baselineOk ? 'bg-emerald-500/15 text-emerald-600' : 'bg-primary/10 text-primary',
+                                'border-border/60 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border',
+                                baselineOk
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                    : 'bg-primary/10 text-primary',
                             )}
                         >
                             {baselineOk ? (
@@ -149,12 +151,8 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                             )}
                         </div>
                         <div className='min-w-0 flex-1 space-y-1'>
-                            <DialogTitle className='text-base sm:text-lg'>
-                                {t('admin.version.integrity_modal_title')}
-                            </DialogTitle>
-                            <DialogDescription className='text-xs sm:text-sm'>
-                                {t('admin.version.integrity_modal_desc')}
-                            </DialogDescription>
+                            <DialogTitle>{t('admin.version.integrity_modal_title')}</DialogTitle>
+                            <DialogDescription>{t('admin.version.integrity_modal_desc')}</DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
@@ -172,20 +170,20 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                     ) : data ? (
                         <div className='space-y-4 text-sm'>
                             <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
-                                <div className='border-border/50 bg-muted/20 rounded-lg border px-3 py-2'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <div className='fp-surface-inset rounded-lg border px-3 py-2'>
+                                    <p className='text-muted-foreground text-xs font-semibold'>
                                         {t('admin.version.integrity_files')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>{data.files_scanned}</p>
                                 </div>
-                                <div className='border-border/50 bg-muted/20 rounded-lg border px-3 py-2'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <div className='fp-surface-inset rounded-lg border px-3 py-2'>
+                                    <p className='text-muted-foreground text-xs font-semibold'>
                                         {t('admin.version.integrity_duration')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>{data.duration_ms} ms</p>
                                 </div>
-                                <div className='border-border/50 bg-muted/20 col-span-2 rounded-lg border px-3 py-2 sm:col-span-1'>
-                                    <p className='text-muted-foreground text-[10px] font-bold tracking-wider uppercase'>
+                                <div className='fp-surface-inset col-span-2 rounded-lg border px-3 py-2 sm:col-span-1'>
+                                    <p className='text-muted-foreground text-xs font-semibold'>
                                         {t('admin.version.integrity_bytes')}
                                     </p>
                                     <p className='text-lg font-semibold tabular-nums'>
@@ -213,19 +211,19 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                                     </p>
                                 </div>
                             ) : (
-                                <div className='rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300'>
+                                <div className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs [&_svg]:text-amber-500'>
                                     {t('admin.version.integrity_no_baseline')}
                                 </div>
                             )}
 
                             {data.comparison && (
                                 <div className='space-y-2'>
-                                    <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                                    <p className='text-muted-foreground text-xs font-medium'>
                                         {t('admin.version.integrity_drift_heading')}
                                     </p>
                                     <div className='grid grid-cols-3 gap-2 text-center text-xs'>
                                         <div className='border-border/50 rounded-md border py-2'>
-                                            <p className='text-destructive font-bold'>
+                                            <p className='text-destructive font-semibold'>
                                                 {data.comparison.modified.length}
                                             </p>
                                             <p className='text-muted-foreground'>
@@ -233,20 +231,22 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                                             </p>
                                         </div>
                                         <div className='border-border/50 rounded-md border py-2'>
-                                            <p className='font-bold text-amber-600'>{data.comparison.missing.length}</p>
+                                            <p className='font-semibold text-amber-600'>
+                                                {data.comparison.missing.length}
+                                            </p>
                                             <p className='text-muted-foreground'>
                                                 {t('admin.version.integrity_missing')}
                                             </p>
                                         </div>
                                         <div className='border-border/50 rounded-md border py-2'>
-                                            <p className='font-bold text-blue-600'>{data.comparison.extra.length}</p>
+                                            <p className='font-semibold text-sky-600'>{data.comparison.extra.length}</p>
                                             <p className='text-muted-foreground'>
                                                 {t('admin.version.integrity_extra')}
                                             </p>
                                         </div>
                                     </div>
                                     {data.comparison.modified.length > 0 && (
-                                        <div className='border-border/40 bg-muted/10 max-h-32 overflow-y-auto rounded-md border p-2 font-mono text-[10px]'>
+                                        <div className='border-border/40 bg-muted/10 max-h-32 overflow-y-auto rounded-md border p-2 font-mono text-xs'>
                                             {data.comparison.modified.map((m) => (
                                                 <div
                                                     key={m.path}
@@ -293,7 +293,7 @@ export function IntegrityCheckDialog({ open, onOpenChange }: IntegrityCheckDialo
                     ) : null}
                 </div>
 
-                <DialogFooter className='border-border/50 bg-muted/10 flex-col gap-2 border-t px-4 py-3 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6'>
+                <DialogFooter className='bg-muted/10 flex-col gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6'>
                     {canSaveBaseline && !loading && data && (
                         <Button
                             type='button'

@@ -47,6 +47,7 @@ use App\Observability\StructuredLog;
 use Symfony\Component\Routing\Route;
 use App\Plugins\Events\Events\AppEvent;
 use App\Middleware\FeatherQuilldMiddleware;
+use App\Middleware\NodeVisibilityMiddleware;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouteCollection;
@@ -500,6 +501,20 @@ class App
             AuthMiddleware::class,
             AdminMiddleware::class,
         ];
+
+        // Node visibility is enforced centrally for every per-node admin route.
+        // List endpoints are filtered by their controllers before pagination.
+        if (
+            str_starts_with($path, '/api/admin/nodes/') || $path === '/api/admin/nodes'
+            || str_starts_with($path, '/api/admin/vm-nodes/') || $path === '/api/admin/vm-nodes'
+            || str_starts_with($path, '/api/admin/web-nodes/') || $path === '/api/admin/web-nodes'
+            || str_starts_with($path, '/api/admin/vm-instances/')
+            || str_starts_with($path, '/api/admin/vm-capacity/')
+            || str_starts_with($path, '/api/admin/servers/')
+            || str_starts_with($path, '/api/admin/webspaces/')
+        ) {
+            $middleware[] = NodeVisibilityMiddleware::class;
+        }
 
         $routeAttributes = [
             '_controller' => $controller,

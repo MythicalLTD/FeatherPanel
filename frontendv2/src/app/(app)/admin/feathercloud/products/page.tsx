@@ -41,6 +41,7 @@ import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import {
@@ -314,8 +315,8 @@ export default function MythicProductsPage() {
             />
 
             {credentialsError ? (
-                <section className='fp-surface flex flex-col items-center gap-4 rounded-2xl border px-6 py-12 text-center'>
-                    <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-xl'>
+                <section className='fp-surface flex flex-col items-center gap-4 rounded-lg border px-6 py-12 text-center'>
+                    <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
                         <Link2 className='h-6 w-6' />
                     </div>
                     <div className='max-w-md space-y-1'>
@@ -328,7 +329,7 @@ export default function MythicProductsPage() {
                 </section>
             ) : (
                 <>
-                    <div className='fp-surface flex flex-col gap-2 rounded-xl border p-2 lg:flex-row lg:items-center'>
+                    <div className='fp-surface flex flex-col gap-2 rounded-lg border p-2 lg:flex-row lg:items-center'>
                         <div className='relative min-w-0 flex-1'>
                             <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
@@ -385,7 +386,7 @@ export default function MythicProductsPage() {
                     </div>
 
                     {selected.size > 0 ? (
-                        <div className='fp-surface border-primary/30 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5'>
+                        <div className='fp-surface border-primary/30 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5'>
                             <p className='text-sm'>
                                 {t('admin.marketplace.plugins.selected_count', { count: String(selected.size) })}
                             </p>
@@ -408,7 +409,7 @@ export default function MythicProductsPage() {
                     {loading ? (
                         <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' aria-busy='true'>
                             {Array.from({ length: 6 }).map((_, i) => (
-                                <div key={i} className='fp-surface h-80 animate-pulse rounded-2xl border' />
+                                <div key={i} className='fp-surface h-80 animate-pulse rounded-lg border' />
                             ))}
                         </div>
                     ) : filtered.length === 0 ? (
@@ -448,7 +449,7 @@ export default function MythicProductsPage() {
                                     <article
                                         key={slug}
                                         className={cn(
-                                            'fp-surface group flex flex-col overflow-hidden rounded-2xl border transition-colors',
+                                            'fp-surface group flex flex-col overflow-hidden rounded-lg border transition-colors',
                                             'hover:border-primary/30',
                                             checked && 'border-primary/50',
                                         )}
@@ -466,29 +467,29 @@ export default function MythicProductsPage() {
                                                         <img
                                                             src={banner}
                                                             alt=''
-                                                            className='h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]'
+                                                            className='h-full w-full object-cover transition duration-300'
                                                         />
                                                     ) : (
-                                                        <div className='from-primary/10 flex h-full items-center justify-center bg-linear-to-br to-transparent'>
-                                                            <span className='text-primary/70 text-4xl font-semibold'>
+                                                        <div className='bg-muted flex h-full items-center justify-center'>
+                                                            <span className='text-muted-foreground text-4xl font-semibold'>
                                                                 {initial}
                                                             </span>
                                                         </div>
                                                     )}
                                                 </div>
                                             </button>
-                                            <span
+                                            <Badge
                                                 className={cn(
-                                                    'absolute top-2.5 right-2.5 rounded-md border px-2 py-0.5 text-xs font-medium backdrop-blur-md',
+                                                    'absolute top-2.5 right-2.5',
                                                     isFree
-                                                        ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                                                        ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                         : 'border-white/10 bg-black/50 text-white',
                                                 )}
                                             >
                                                 {priceLabel}
-                                            </span>
+                                            </Badge>
                                             {actionable ? (
-                                                <div className='absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/50 p-1 backdrop-blur-md'>
+                                                <div className='absolute top-2.5 left-2.5 rounded-md border border-white/10 bg-black/50 p-1'>
                                                     <Checkbox
                                                         checked={checked}
                                                         disabled={busy}
@@ -516,8 +517,8 @@ export default function MythicProductsPage() {
                                                         className='h-10 w-10 shrink-0 rounded-lg object-cover'
                                                     />
                                                 ) : (
-                                                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                                                        <Package className='h-5 w-5' />
+                                                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                                        <Package className='h-4 w-4' />
                                                     </div>
                                                 )}
                                                 <div className='min-w-0'>
@@ -611,7 +612,7 @@ export default function MythicProductsPage() {
                                             <Button
                                                 size='sm'
                                                 className='flex-1'
-                                                variant={actionable ? 'default' : 'outline'}
+                                                variant={actionable ? 'selected' : 'outline'}
                                                 disabled={!actionable || busy}
                                                 onClick={() => void installOrUpdate(slug)}
                                             >

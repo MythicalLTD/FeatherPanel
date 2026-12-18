@@ -66,15 +66,24 @@ class PanelIpBlockGuard
             return null;
         }
 
-        $message = 'Registration is not allowed from this IP address';
-        if ($block['reason'] !== null) {
-            $message .= ': ' . $block['reason'];
-        }
-
-        return ApiResponse::error($message, self::ERROR_CODE, 403, [
+        return ApiResponse::error(self::deniedMessage($block['reason']), self::ERROR_CODE, 403, [
             'blocked_ip' => $block['ip'],
             'expires_at' => $block['expires_at'],
             'reason' => $block['reason'],
         ]);
+    }
+
+    /**
+     * Human-readable registration denial (pure; no DB).
+     */
+    public static function deniedMessage(?string $reason): string
+    {
+        $message = 'Registration is not allowed from this IP address';
+        $reason = $reason !== null ? trim($reason) : '';
+        if ($reason !== '') {
+            $message .= ': ' . $reason;
+        }
+
+        return $message;
     }
 }

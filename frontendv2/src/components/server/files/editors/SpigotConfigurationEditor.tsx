@@ -232,11 +232,13 @@ export function SpigotConfigurationEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>{t('files.editors.spigotConfig.title')}</CardTitle>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                            {t('files.editors.spigotConfig.title')}
+                        </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
                             {t('files.editors.spigotConfig.description')}
                         </CardDescription>
@@ -258,11 +260,11 @@ export function SpigotConfigurationEditor({
             <div className='flex-1 space-y-10 overflow-y-auto p-6'>
                 <section className='space-y-4'>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg'>
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
                             <Settings2 className='h-5 w-5' />
                         </div>
                         <div>
-                            <h3 className='text-lg font-semibold'>
+                            <h3 className='text-base font-semibold'>
                                 {t('files.editors.spigotConfig.sections.settings')}
                             </h3>
                             <p className='text-muted-foreground text-sm'>
@@ -311,7 +313,7 @@ export function SpigotConfigurationEditor({
                             <div key={field.key} className='bg-muted/20 space-y-3 rounded-lg border-0 p-4'>
                                 <div className='flex items-start justify-between gap-4'>
                                     <div className='space-y-1'>
-                                        <Label className='text-sm font-semibold'>{field.label}</Label>
+                                        <Label className='text-sm font-medium'>{field.label}</Label>
                                     </div>
                                     <Checkbox
                                         checked={
@@ -370,7 +372,7 @@ export function SpigotConfigurationEditor({
                             },
                         ].map((field) => (
                             <div key={field.key} className='bg-muted/20 space-y-2 rounded-lg border-0 p-4'>
-                                <Label className='text-sm font-semibold'>{field.label}</Label>
+                                <Label className='text-sm font-medium'>{field.label}</Label>
                                 <Input
                                     type='number'
                                     value={localForm.settings[field.key as keyof typeof localForm.settings] as number}
@@ -384,8 +386,8 @@ export function SpigotConfigurationEditor({
                         ))}
                     </div>
 
-                    <div className='bg-card/30 border-border/30 space-y-6 rounded-xl border p-6'>
-                        <h4 className='text-lg font-black tracking-tight uppercase'>
+                    <div className='fp-surface-inset space-y-6 rounded-lg border p-6'>
+                        <h4 className='text-base font-semibold tracking-tight'>
                             {t('files.editors.spigotConfig.sections.attributeLimits')}
                         </h4>
                         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
@@ -418,9 +420,7 @@ export function SpigotConfigurationEditor({
                                 },
                             ].map((field) => (
                                 <div key={field.key} className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                                        {field.label}
-                                    </label>
+                                    <label className='text-sm font-medium'>{field.label}</label>
                                     <Input
                                         type='number'
                                         value={
@@ -445,14 +445,14 @@ export function SpigotConfigurationEditor({
 
                 <section className='space-y-6'>
                     <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                        <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            <MessageSquare className='text-primary h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <MessageSquare className='h-4 w-4' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h3 className='text-base font-semibold tracking-tight'>
                                 {t('files.editors.spigotConfig.sections.messages')}
                             </h3>
-                            <p className='text-muted-foreground text-[9px] font-bold tracking-widest uppercase opacity-50'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.spigotConfig.sectionsDescriptions.messages')}
                             </p>
                         </div>
@@ -495,9 +495,7 @@ export function SpigotConfigurationEditor({
                             },
                         ].map((field) => (
                             <div key={field.key} className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                                    {field.label}
-                                </label>
+                                <label className='text-sm font-medium'>{field.label}</label>
                                 <Textarea
                                     value={localForm.messages[field.key as keyof typeof localForm.messages] as string}
                                     onChange={(e) => updateForm(['messages', field.key], e.target.value)}

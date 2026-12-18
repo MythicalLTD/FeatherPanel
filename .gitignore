@@ -53,6 +53,12 @@ backend/tests/*
 !backend/tests/Services/Placement/*.php
 !backend/tests/Services/Spells/
 !backend/tests/Services/Spells/*.php
+!backend/tests/Vm/
+!backend/tests/Vm/*.php
+!backend/tests/Teams/
+!backend/tests/Teams/*.php
+!backend/tests/FeatherProxy/
+!backend/tests/FeatherProxy/*.php
 !backend/tests/fixtures/
 !backend/tests/fixtures/**
 runner/async-runner.out
@@ -79,3 +85,12 @@ cli/bin/
 cli/obj/
 cli/publish/
 cli/dist/
+!backend/tests/Helpers/
+backend/tests/Helpers/*
+!backend/tests/Helpers/StepUpAuthTest.php
+!backend/tests/Helpers/SubuserPermissionCheckerTest.php
+!backend/tests/Middleware/
+backend/tests/Middleware/*
+!backend/tests/Middleware/AdminMiddlewareErrorPayloadTest.php
+!backend/tests/Middleware/ApiClientPublicKeyAuthTest.php
+!backend/tests/Middleware/NodeVisibilityRestrictedAdminTest.php

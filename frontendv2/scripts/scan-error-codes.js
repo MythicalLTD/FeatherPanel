@@ -22,7 +22,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
  * daemon errors, concatenation) or with several different messages are
  * skipped: a translation would win over the API message and hide the detail.
  *
- * Usage: node scripts/scan-error-codes.js
+ * Codes with more than one message are also listed in src/lib/shared-error-codes.json, so the
+ * frontend shows the API message for them even when a translation exists.
+ *
+ * Usage: node scripts/scan-error-codes.js [--write]
+ * --write refreshes src/lib/shared-error-codes.json (a stale list only prints a warning).
  * Exit 1 when a fixed-message code has no translation.
  * Skips (exit 0) when ../backend is not available, e.g. frontend-only builds.
  */
@@ -34,6 +38,10 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_DIR = path.join(__dirname, '../../backend/app');
 const LOCALE_FILE = path.join(__dirname, '../public/locales/en.json');
+// Codes the backend pairs with more than one message. One translation can't describe them all, so the
+// frontend shows the API message for these (see src/lib/api-errors.ts). Refresh with `--write`.
+const SHARED_FILE = path.join(__dirname, '../src/lib/shared-error-codes.json');
+const WRITE = process.argv.includes('--write');
 
 const colors = {
     reset: '\x1b[0m',
@@ -131,6 +139,25 @@ function main() {
         .sort(([a], [b]) => a.localeCompare(b));
 
     console.log(`${colors.green}✓ ${codes.size} error codes found, ${translated.size} translations.${colors.reset}\n`);
+
+    const shared = [...codes.entries()]
+        .filter(([, e]) => e.messages.size + (e.dynamic ? 1 : 0) > 1)
+        .map(([code]) => code)
+        .sort();
+    const sharedJson = JSON.stringify(shared, null, 4) + '\n';
+    const current = fs.existsSync(SHARED_FILE) ? fs.readFileSync(SHARED_FILE, 'utf8') : '';
+    if (WRITE) {
+        fs.writeFileSync(SHARED_FILE, sharedJson);
+        console.log(
+            `${colors.green}✓ Wrote ${shared.length} shared codes to src/lib/shared-error-codes.json${colors.reset}\n`,
+        );
+    } else if (current !== sharedJson) {
+        // Not fatal: a stale list only means some shared codes show their translation instead of the API message.
+        console.log(
+            `${colors.yellow}⚠ src/lib/shared-error-codes.json is out of date. Run: node scripts/scan-error-codes.js --write${colors.reset}\n`,
+        );
+    }
+
     if (missing.length === 0) {
         console.log(
             `${colors.green}${colors.bold}Success! Every fixed-message error code has a translation.${colors.reset}`,

@@ -22,6 +22,7 @@ use App\Chat\Node;
 use App\Chat\Server;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Services\Server\CrashPolicy;
 use App\Plugins\Events\Events\WingsEvent;
 use App\Services\Server\ServerCrashRecorder;
 use App\Services\Notifications\InboxNotifier;
@@ -60,6 +61,22 @@ use App\Services\Server\LifecycleHookExecutorService;
 )]
 class WingsServerStatusController
 {
+    /** @var list<string> */
+    public const VALID_STATES = [
+        'offline',
+        'starting',
+        'running',
+        'stopping',
+        'stopped',
+        'installing',
+        'install_failed',
+        'update_failed',
+        'backup_failed',
+        'crashed',
+        'suspended',
+        'error',
+    ];
+
     #[OA\Post(
         path: '/api/remote/servers/{uuid}/container/status',
         summary: 'Update server container status',
@@ -120,35 +137,12 @@ class WingsServerStatusController
             return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
         }
 
-        $state = null;
-        if (isset($data['data']) && is_array($data['data'])) {
-            $state = $data['data']['new_state'] ?? null;
-        } elseif (isset($data['state'])) {
-            // Fallback to direct state format
-            $state = $data['state'];
-        }
-
-        if (!$state || !is_string($state)) {
+        $state = self::extractStateFromPayload($data);
+        if ($state === null) {
             return ApiResponse::error('Missing or invalid state field', 'MISSING_STATE', 400);
         }
 
-        // Validate state values
-        $validStates = [
-            'offline',
-            'starting',
-            'running',
-            'stopping',
-            'stopped',
-            'installing',
-            'install_failed',
-            'update_failed',
-            'backup_failed',
-            'crashed',
-            'suspended',
-            'error',
-        ];
-
-        if (!in_array($state, $validStates)) {
+        if (!self::isValidContainerState($state)) {
             return ApiResponse::error('Invalid state value', 'INVALID_STATE', 400);
         }
 
@@ -157,8 +151,7 @@ class WingsServerStatusController
         // A pending or failed install is tracked by the install endpoints, not by power state.
         // Do not let runtime reports (e.g. "offline" after a daemon reboot) turn such a server back
         // into a normal one; only a new install result or reinstall may change it.
-        $installPending = $oldState === Server::STATUS_INSTALLING || in_array($oldState, Server::INSTALL_FAILED_STATUSES, true);
-        if ($installPending && !in_array($state, [Server::STATUS_INSTALLING, Server::STATUS_INSTALL_FAILED], true)) {
+        if (self::shouldPreserveInstallState($oldState, $state)) {
             return ApiResponse::success([
                 'message' => 'Server install state preserved',
                 'state' => $oldState,
@@ -185,15 +178,16 @@ class WingsServerStatusController
             return ApiResponse::error('Failed to update server status', 'UPDATE_FAILED', 500);
         }
 
-        // Wings never sends "crashed": a crash is running/starting straight to offline.
-        // Intentional stops and kills always pass through "stopping" first.
+        // A crash only counts when the panel still had the server as running/starting.
         $previousState = is_array($data['data'] ?? null) ? (string) ($data['data']['previous_state'] ?? '') : '';
-        $crashed = ($state === 'crashed' && $oldState !== 'crashed')
-            || ($state === 'offline' && in_array($previousState, ['running', 'starting'], true));
-
-        if ($crashed) {
-            ServerCrashRecorder::record($server, $node);
-            InboxNotifier::serverCrashed($server);
+        if (ServerCrashRecorder::isCrash($oldState, $state, $previousState)) {
+            $report = is_array($data['data'] ?? null) ? $data['data'] : [];
+            $exitCode = isset($report['exit_code']) && is_numeric($report['exit_code']) ? (int) $report['exit_code'] : null;
+            $oomKilled = isset($report['oom_killed']) ? (bool) $report['oom_killed'] : null;
+            ServerCrashRecorder::record($server, $node, $exitCode, $oomKilled, $previousState);
+            if (CrashPolicy::alertEnabled($server)) {
+                InboxNotifier::serverCrashed($server);
+            }
             try {
                 (new LifecycleHookExecutorService())->executeForServerCrash($server, $node);
             } catch (\Throwable $e) {
@@ -323,5 +317,34 @@ class WingsServerStatusController
             'server_uuid' => $uuid,
             'node_id' => $node['id'],
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function extractStateFromPayload(array $data): ?string
+    {
+        $state = null;
+        if (isset($data['data']) && is_array($data['data'])) {
+            $state = $data['data']['new_state'] ?? null;
+        } elseif (isset($data['state'])) {
+            $state = $data['state'];
+        }
+
+        return is_string($state) && $state !== '' ? $state : null;
+    }
+
+    public static function isValidContainerState(string $state): bool
+    {
+        return in_array($state, self::VALID_STATES, true);
+    }
+
+    public static function shouldPreserveInstallState(string $oldState, string $state): bool
+    {
+        $installPending = $oldState === Server::STATUS_INSTALLING
+            || in_array($oldState, Server::INSTALL_FAILED_STATUSES, true);
+
+        return $installPending
+            && !in_array($state, [Server::STATUS_INSTALLING, Server::STATUS_INSTALL_FAILED], true);
     }
 }

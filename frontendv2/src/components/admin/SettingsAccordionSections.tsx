@@ -19,6 +19,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { useTranslation } from '@/contexts/TranslationContext';
 import type { Setting } from '@/lib/admin-settings-api';
 import { getGroupsForCategory, OTHER_GROUP, type SettingsGroupDef } from '@/lib/admin-settings-groups';
@@ -123,7 +124,7 @@ export function SettingsAccordionSections({
                     <section
                         key={def.id}
                         className={cn(
-                            'border-border/60 bg-card/40 overflow-hidden rounded-2xl border transition-colors',
+                            'border-border/60 bg-card/40 overflow-hidden rounded-lg border transition-colors',
                             expanded ? 'border-primary/20' : 'hover:border-primary/20',
                         )}
                     >
@@ -140,29 +141,23 @@ export function SettingsAccordionSections({
                                 def.alwaysOpen ? 'cursor-default' : 'hover:bg-muted/30',
                             )}
                         >
-                            <span className='bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
-                                <Icon className='h-4.5 w-4.5' />
+                            <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                <Icon className='h-4 w-4' />
                             </span>
                             <span className='min-w-0 flex-1'>
                                 <span className='text-foreground flex flex-wrap items-center gap-2 text-sm font-semibold'>
                                     {title}
                                     {showPill && (
-                                        <span
+                                        <Badge
                                             className={cn(
-                                                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+                                                'inline-flex items-center gap-1',
                                                 on
-                                                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                     : 'border-border bg-muted/50 text-muted-foreground',
                                             )}
                                         >
-                                            <span
-                                                className={cn(
-                                                    'h-1.5 w-1.5 rounded-full',
-                                                    on ? 'bg-emerald-500' : 'bg-muted-foreground/60',
-                                                )}
-                                            />
                                             {on ? t('common.enabled') : t('common.disabled')}
-                                        </span>
+                                        </Badge>
                                     )}
                                 </span>
                                 {description ? (
@@ -171,7 +166,7 @@ export function SettingsAccordionSections({
                                     </span>
                                 ) : null}
                             </span>
-                            <span className='text-muted-foreground bg-muted/50 hidden rounded-md px-1.5 py-0.5 font-mono text-[10px] sm:inline'>
+                            <span className='text-muted-foreground bg-muted/50 hidden rounded-md px-1.5 py-0.5 font-mono text-xs sm:inline'>
                                 {items.length}
                             </span>
                             {!def.alwaysOpen && (
@@ -186,7 +181,7 @@ export function SettingsAccordionSections({
                         {expanded && (
                             <div className='border-border/50 space-y-5 border-t px-4 py-5 sm:px-5'>
                                 {categoryKey === 'vds' && def.id === 'iso' && (
-                                    <div className='border-border/60 bg-muted/30 flex flex-col gap-2 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
+                                    <div className='fp-surface-inset flex flex-col gap-2 rounded-lg border px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
                                         <p className='text-muted-foreground text-sm'>
                                             {t('admin.settings.groups.vds.iso.node_callout') !==
                                             'admin.settings.groups.vds.iso.node_callout'

@@ -41,6 +41,7 @@ import { Input } from '@/components/featherui/Input';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -76,6 +77,7 @@ const IMAGES_LIST_FILTERS_DEFAULTS = {
 export default function ImagesPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [images, setImages] = useState<Image[]>([]);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         IMAGES_LIST_FILTERS_KEY,
@@ -132,6 +134,7 @@ export default function ImagesPage() {
                     search: debouncedSearchQuery || undefined,
                 },
             });
+            setLoadError(null);
             if (data.success) {
                 setImages(data.data.images || []);
                 const apiPag = data.data.pagination;
@@ -147,7 +150,7 @@ export default function ImagesPage() {
             }
         } catch (error) {
             console.error('Error fetching images:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.images.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.images.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -264,7 +267,7 @@ export default function ImagesPage() {
     };
 
     return (
-        <div className='animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-500'>
+        <div className='space-y-6 duration-500'>
             <WidgetRenderer widgets={getWidgets('admin-images', 'top-of-page')} />
             <PageHeader
                 title={t('admin.images.title')}
@@ -280,12 +283,13 @@ export default function ImagesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-images', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row'>
+            <div className='flex flex-col items-center gap-4 sm:flex-row'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                         placeholder={t('admin.images.search_placeholder')}
+                        aria-label={t('admin.images.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
                     />
@@ -306,7 +310,7 @@ export default function ImagesPage() {
             <div className='grid grid-cols-1 gap-4 md:grid-cols-1'>
                 {loading ? (
                     Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className='bg-card/40 h-24 animate-pulse rounded-2xl' />
+                        <div key={i} className='bg-card/40 h-24 animate-pulse rounded-lg' />
                     ))
                 ) : images.length > 0 ? (
                     images.map((image) => (
@@ -330,6 +334,7 @@ export default function ImagesPage() {
                             actions={
                                 <div className='flex gap-2'>
                                     <Button
+                                        aria-label={t('common.view')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -338,6 +343,7 @@ export default function ImagesPage() {
                                         <Eye className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.edit')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -346,6 +352,7 @@ export default function ImagesPage() {
                                         <Pencil className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         variant='ghost'
                                         size='sm'
                                         className='h-9 w-9 p-0'
@@ -354,9 +361,10 @@ export default function ImagesPage() {
                                         <Copy className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         variant='ghost'
                                         size='sm'
-                                        className='text-destructive hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0'
+                                        className='hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0'
                                         onClick={() => handleDelete(image.id)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -365,6 +373,8 @@ export default function ImagesPage() {
                             }
                         />
                     ))
+                ) : loadError ? (
+                    <ErrorState message={loadError} onRetry={() => void fetchImages()} />
                 ) : (
                     <ListEmptyState
                         icon={ImageIcon}
@@ -385,6 +395,7 @@ export default function ImagesPage() {
             {pagination.total > pageSize && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -396,6 +407,7 @@ export default function ImagesPage() {
                         {page} / {totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === totalPages}
@@ -443,7 +455,7 @@ export default function ImagesPage() {
                             {filePreview && (
                                 <div className='space-y-2'>
                                     <Label>{t('admin.images.form.preview')}</Label>
-                                    <div className='fp-surface h-48 w-full overflow-hidden rounded-xl border'>
+                                    <div className='fp-surface h-48 w-full overflow-hidden rounded-lg border'>
                                         <img
                                             src={filePreview}
                                             alt={t('common.preview')}
@@ -507,7 +519,7 @@ export default function ImagesPage() {
                         </SheetDescription>
                     </SheetHeader>
                     <div className='space-y-8'>
-                        <div className='flex h-80 w-full items-center justify-center overflow-hidden rounded-2xl border bg-black/20 p-4'>
+                        <div className='flex h-80 w-full items-center justify-center overflow-hidden rounded-lg border bg-black/20 p-4'>
                             <img
                                 src={selectedImage?.url}
                                 alt={selectedImage?.name}
@@ -517,13 +529,11 @@ export default function ImagesPage() {
 
                         <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                             <div className='space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
-                                    {t('admin.images.form.name')}
-                                </Label>
+                                <Label className='text-xs font-medium opacity-50'>{t('admin.images.form.name')}</Label>
                                 <p className='font-medium'>{selectedImage?.name}</p>
                             </div>
                             <div className='space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
+                                <Label className='text-xs font-medium opacity-50'>
                                     {t('admin.images.form.createdAt')}
                                 </Label>
                                 <p className='font-medium'>
@@ -531,17 +541,16 @@ export default function ImagesPage() {
                                 </p>
                             </div>
                             <div className='col-span-full space-y-1.5'>
-                                <Label className='text-xs font-semibold tracking-wider uppercase opacity-50'>
-                                    {t('admin.images.form.url')}
-                                </Label>
+                                <Label className='text-xs font-medium opacity-50'>{t('admin.images.form.url')}</Label>
                                 <div className='flex items-center gap-2'>
-                                    <div className='fp-surface flex-1 truncate rounded-xl border border-[var(--fp-surface-border)] p-3 font-mono text-sm'>
+                                    <div className='fp-surface flex-1 truncate rounded-lg border border-[var(--fp-surface-border)] p-3 font-mono text-sm'>
                                         {selectedImage?.url}
                                     </div>
                                     <Button
+                                        aria-label={t('common.copy')}
                                         size='sm'
                                         variant='outline'
-                                        className='h-11 w-11 shrink-0 p-0'
+                                        className='h-9 w-9 shrink-0 p-0'
                                         onClick={() => selectedImage && copyToClipboard(selectedImage.url)}
                                     >
                                         <Copy className='h-4 w-4' />

@@ -254,8 +254,8 @@ export default function ProductDetailPage() {
                     <Loader2 className='h-4 w-4 animate-spin' /> {t('admin.marketplace.plugins.detail.loading')}
                 </div>
             ) : !product ? (
-                <div className='bg-muted/40 rounded-2xl px-6 py-16 text-center'>
-                    <Package className='text-muted-foreground mx-auto mb-3 h-10 w-10' />
+                <div className='bg-muted/40 rounded-lg px-6 py-16 text-center'>
+                    <Package className='text-muted-foreground mx-auto mb-3 h-6 w-6' />
                     <p className='font-medium'>{t('admin.marketplace.plugins.detail.not_found_title')}</p>
                     <p className='text-muted-foreground mt-1 text-sm'>
                         {t('admin.marketplace.plugins.detail.not_found_description')}
@@ -270,7 +270,7 @@ export default function ProductDetailPage() {
                 </div>
             ) : (
                 <>
-                    <section className='bg-muted/30 overflow-hidden rounded-2xl'>
+                    <section className='bg-muted/30 overflow-hidden rounded-lg'>
                         <div className='relative h-48 sm:h-64'>
                             {bannerUrl(product) ? (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -278,14 +278,14 @@ export default function ProductDetailPage() {
                             ) : (
                                 <div className='from-muted to-muted/40 flex h-full items-center justify-center bg-linear-to-br' />
                             )}
-                            <div className='from-background via-background/55 absolute inset-0 bg-linear-to-t to-transparent' />
+                            <div className='fp-fade-t absolute inset-0 [--fp-fade:var(--background)]' />
                             <div className='absolute right-5 bottom-5 left-5 flex flex-wrap items-end gap-4'>
                                 {product.icon_url ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={product.icon_url}
                                         alt=''
-                                        className='ring-background h-16 w-16 rounded-2xl object-cover shadow-lg ring-2'
+                                        className='ring-background h-16 w-16 rounded-lg object-cover shadow-lg ring-2'
                                     />
                                 ) : null}
                                 <div className='min-w-0 flex-1 space-y-1'>
@@ -315,16 +315,18 @@ export default function ProductDetailPage() {
                                             </span>
                                         ) : null}
                                         {updateAvailable ? (
-                                            <span className='rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500' />
                                                 {t('admin.marketplace.plugins.labels.update_available')}
                                             </span>
                                         ) : installed ? (
-                                            <span className='bg-primary/10 text-primary rounded-md px-1.5 py-0.5 text-xs font-medium'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                 {t('admin.marketplace.plugins.labels.installed')}
                                             </span>
                                         ) : null}
                                         {item?.owned ? (
-                                            <span className='rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
+                                            <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                 {t('admin.marketplace.plugins.labels.owned')}
                                             </span>
                                         ) : null}
@@ -357,7 +359,7 @@ export default function ProductDetailPage() {
                             </div>
                         </div>
 
-                        <div className='flex gap-1 overflow-x-auto px-3 pt-3 sm:px-5'>
+                        <div className='flex flex-wrap gap-1 px-3 pt-3 sm:px-5'>
                             {[
                                 {
                                     key: 'overview' as const,
@@ -418,14 +420,14 @@ export default function ProductDetailPage() {
                                 ) : null}
                                 <MarkdownBody content={String(product.description || '')} />
                                 {(product.gallery_urls?.length ?? 0) > 1 ? (
-                                    <div className='flex gap-3 overflow-x-auto pb-1'>
+                                    <div className='flex flex-wrap gap-3 pb-1'>
                                         {product.gallery_urls!.map((url) => (
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img
                                                 key={url}
                                                 src={url}
                                                 alt=''
-                                                className='h-36 w-56 shrink-0 rounded-xl object-cover'
+                                                className='h-36 w-56 shrink-0 rounded-lg object-cover'
                                             />
                                         ))}
                                     </div>
@@ -441,7 +443,7 @@ export default function ProductDetailPage() {
                                     versions.map((ver) => (
                                         <div
                                             key={String(ver.id || ver.version)}
-                                            className='bg-muted/25 rounded-xl px-4 py-3'
+                                            className='bg-muted/25 rounded-lg px-4 py-3'
                                         >
                                             <p className='mb-2 font-medium'>
                                                 {ver.title || `v${ver.version}`}
@@ -463,7 +465,7 @@ export default function ProductDetailPage() {
                             </div>
                         ) : tab === 'reviews' ? (
                             <div className='space-y-6'>
-                                <div className='bg-muted/25 space-y-4 rounded-2xl p-4 sm:p-5'>
+                                <div className='bg-muted/25 space-y-4 rounded-lg p-4 sm:p-5'>
                                     <div>
                                         <p className='text-foreground mb-2 text-sm font-semibold'>
                                             {t('admin.marketplace.plugins.detail.your_rating')}
@@ -507,7 +509,7 @@ export default function ProductDetailPage() {
                                 ) : (
                                     <ul className='space-y-3'>
                                         {reviews.map((r) => (
-                                            <li key={String(r.id)} className='bg-muted/20 rounded-xl px-4 py-3 text-sm'>
+                                            <li key={String(r.id)} className='bg-muted/20 rounded-lg px-4 py-3 text-sm'>
                                                 <div className='flex flex-wrap items-center gap-2'>
                                                     <StarDisplay
                                                         rating={Number(r.rating || 0)}
@@ -536,7 +538,7 @@ export default function ProductDetailPage() {
                             </div>
                         ) : (
                             <div className='space-y-6'>
-                                <div className='bg-muted/25 flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-end sm:p-5'>
+                                <div className='bg-muted/25 flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-end sm:p-5'>
                                     <Textarea
                                         rows={3}
                                         value={questionBody}
@@ -560,7 +562,7 @@ export default function ProductDetailPage() {
                                 ) : (
                                     <ul className='space-y-4'>
                                         {questions.map((q) => (
-                                            <li key={String(q.id)} className='bg-muted/20 rounded-xl px-4 py-3 text-sm'>
+                                            <li key={String(q.id)} className='bg-muted/20 rounded-lg px-4 py-3 text-sm'>
                                                 <p className='font-medium'>
                                                     {q.user?.username || t('admin.marketplace.plugins.detail.user')}
                                                     {q.is_team_member ? (

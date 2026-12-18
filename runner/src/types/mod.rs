@@ -15,9 +15,9 @@ pub struct SettingsReloadNotification {
     pub reason: Option<String>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct MailConfig {
-    /// smtp | resend | sendgrid | mailgun | postmark | brevo | mailersend | sparkpost | ses
+    /// smtp | resend | sendgrid | mailgun | postmark | brevo | mailersend | sparkpost | ses | mailkube
     pub transport: String,
     pub host: String,
     pub port: u16,

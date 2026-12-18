@@ -25,6 +25,7 @@ use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\ImagesEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -245,43 +246,21 @@ class ImagesController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
+        $data = RequestValidator::decodeJson($request, true);
+        if ($data instanceof Response) {
+            return $data;
+        }
 
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
         }
 
-        // Required fields validation
-        $requiredFields = ['name', 'url'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types and length
-        $validationRules = [
-            'name' => ['string', 1, 191],
-            'url' => ['string', 1, 191],
-        ];
-
-        foreach ($validationRules as $field => [$type, $minLength, $maxLength]) {
-            if (!is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-
-            $length = strlen($data[$field]);
-            if ($length < $minLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
-            if ($length > $maxLength) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-            }
+        $data = RequestValidator::data($data, [
+            'name' => 'required|string|max:191|single_line',
+            'url' => 'required|string|max:191|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Validate URL format
@@ -384,6 +363,13 @@ class ImagesController
         if (empty($name)) {
             return ApiResponse::error('Image name is required', 'MISSING_NAME', 400);
         }
+        $validated = RequestValidator::data(['name' => $name], [
+            'name' => 'required|string|max:191|single_line',
+        ]);
+        if ($validated instanceof Response) {
+            return $validated;
+        }
+        $name = $validated['name'];
 
         // Validate file
         if (!$file->isValid()) {
@@ -505,36 +491,23 @@ class ImagesController
             return ApiResponse::error('Image not found', 'IMAGE_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
+        $data = RequestValidator::decodeJson($request, true);
+        if ($data instanceof Response) {
+            return $data;
+        }
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
         }
 
-        // Remove fields that shouldn't be updated
-        unset($data['id'], $data['created_at']);
-
-        // Validate data types and length for provided fields
-        $validationRules = [
-            'name' => ['string', 1, 191],
-            'url' => ['string', 1, 191],
-        ];
-
-        foreach ($data as $field => $value) {
-            if (isset($validationRules[$field])) {
-                [$type, $minLength, $maxLength] = $validationRules[$field];
-
-                if (!is_string($value)) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-                }
-
-                $length = strlen($value);
-                if ($length < $minLength) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be at least $minLength characters long", 'INVALID_DATA_LENGTH', 400);
-                }
-                if ($length > $maxLength) {
-                    return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . " must be less than $maxLength characters long", 'INVALID_DATA_LENGTH', 400);
-                }
-            }
+        $data = RequestValidator::data($data, [
+            'name' => 'sometimes|required|string|max:191|single_line',
+            'url' => 'sometimes|required|string|max:191|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+        if ($data === []) {
+            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
         }
 
         // Validate URL format if updating URL

@@ -22,6 +22,7 @@ import { Archive, ArchiveRestore, Download, Loader2, RefreshCw, Trash2 } from 'l
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import {
@@ -57,13 +58,16 @@ export default function KeptBackupsPage() {
     const [truncate, setTruncate] = useState(true);
     const [restoring, setRestoring] = useState(false);
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const { data } = await axios.get('/api/user/kept-backups');
             setBackups(data?.data?.backups ?? []);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'keptBackups.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'keptBackups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -149,6 +153,8 @@ export default function KeptBackupsPage() {
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && backups.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : backups.length === 0 ? (
                 <EmptyState
                     icon={Archive}

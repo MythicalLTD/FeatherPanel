@@ -21,12 +21,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -42,7 +45,12 @@ import {
     Shield,
     ArrowLeftRight,
     X,
+    Activity,
+    Wrench,
+    MemoryStick,
+    HardDrive,
 } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { MassTransferServersDialog } from '@/components/admin/MassTransferServersDialog';
 import { useIpMask } from '@/hooks/useIpMask';
 import { ListPagination } from '@/components/featherui/ListPagination';
@@ -112,7 +120,7 @@ function NodeHealth({ node, health, daemon }: { node: Node; health: string; daem
             <StatusDot tone={tone}>{t(`admin.node.health.${health}`)}</StatusDot>
             {daemon ? <DaemonHealthBadge status={daemon.status} failingChecks={daemon.failing_checks} /> : null}
             {node.maintenance_mode ? (
-                <span className='rounded-md border border-yellow-500/25 bg-yellow-500/10 px-1.5 py-0.5 text-[11px] font-medium text-yellow-600 dark:text-yellow-400'>
+                <span className='text-foreground rounded-md border border-amber-500/25 bg-amber-500/[0.04] px-1.5 py-0.5 text-xs font-medium [&_svg]:text-amber-500'>
                     {t('ui.admin.nodes.maintenance')}
                 </span>
             ) : null}
@@ -122,6 +130,7 @@ function NodeHealth({ node, health, daemon }: { node: Node; health: string; daem
 
 export default function NodesPage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
     const privacyMask = useIpMask();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -138,6 +147,7 @@ export default function NodesPage() {
     const locationIdFilter = urlLocationId;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [nodes, setNodes] = useState<Node[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [searchQueryDebounced, setDebouncedSearchQuery] = useState('');
@@ -147,6 +157,7 @@ export default function NodesPage() {
     const { summaries: daemonHealth } = useDaemonHealthSummaries(
         'wings',
         nodes.map((node) => node.id),
+        isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled),
     );
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -268,6 +279,7 @@ export default function NodesPage() {
                 },
             });
 
+            setLoadError(null);
             const fetchedNodes = data.data.nodes || [];
             setNodes(fetchedNodes);
             const apiPagination = data.data.pagination;
@@ -283,7 +295,7 @@ export default function NodesPage() {
             }
         } catch (error) {
             console.error('Error fetching nodes:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.node.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.node.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -322,6 +334,50 @@ export default function NodesPage() {
 
     const currentLocation = locationIdFilter ? locations.find((l) => l.id === parseInt(locationIdFilter)) : null;
 
+    const onlineCount = nodes.filter((n) => nodeHealth[n.id] === 'online').length;
+    const offlineCount = nodes.filter((n) => nodeHealth[n.id] === 'offline').length;
+    const maintenanceCount = nodes.filter((n) => n.maintenance_mode).length;
+    const totalMemory = nodes.reduce((sum, n) => sum + (Number(n.memory) || 0), 0);
+    const totalDisk = nodes.reduce((sum, n) => sum + (Number(n.disk) || 0), 0);
+    const healthChecked = Object.keys(nodeHealth).length > 0;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'online',
+            label: t('admin.node.stats.online'),
+            icon: Activity,
+            value: healthChecked ? `${onlineCount} / ${nodes.length}` : `${nodes.length}`,
+            sub: healthChecked
+                ? offlineCount > 0
+                    ? t('admin.node.stats.offline_count', { count: String(offlineCount) })
+                    : t('admin.node.stats.all_reachable')
+                : t('admin.node.stats.checking'),
+            tone: offlineCount > 0 ? 'danger' : 'default',
+            segments: healthChecked ? { filled: onlineCount, total: nodes.length } : undefined,
+        },
+        {
+            key: 'maintenance',
+            label: t('admin.node.stats.maintenance'),
+            icon: Wrench,
+            value: String(maintenanceCount),
+            sub: maintenanceCount > 0 ? t('admin.node.stats.maintenance_hint') : t('admin.node.stats.maintenance_none'),
+            tone: maintenanceCount > 0 ? 'warning' : 'default',
+        },
+        {
+            key: 'memory',
+            label: t('admin.node.stats.memory'),
+            icon: MemoryStick,
+            value: formatNodeMb(totalMemory),
+            sub: t('admin.node.stats.capacity_hint'),
+        },
+        {
+            key: 'disk',
+            label: t('admin.node.stats.disk'),
+            icon: HardDrive,
+            value: formatNodeMb(totalDisk),
+            sub: t('admin.node.stats.capacity_hint'),
+        },
+    ];
+
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-nodes', 'top-of-page')} />
@@ -355,6 +411,8 @@ export default function NodesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-nodes', 'after-header')} />
 
+            {!loading && nodes.length > 0 && <StatBand items={statItems} />}
+
             <AdminListToolbar
                 searchPlaceholder={t('admin.node.search_placeholder')}
                 searchValue={searchQuery}
@@ -363,7 +421,7 @@ export default function NodesPage() {
                 {locationIdFilter ? (
                     <Button
                         variant='outline'
-                        className='h-11 shrink-0 gap-2'
+                        className='shrink-0 gap-2'
                         onClick={() => {
                             patchFilters({ page: 1 });
                             router.replace('/admin/nodes');
@@ -389,6 +447,8 @@ export default function NodesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && nodes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchNodes()} />
             ) : nodes.length === 0 ? (
                 <ListEmptyState
                     icon={Server}

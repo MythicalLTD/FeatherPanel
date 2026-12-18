@@ -26,7 +26,7 @@ interface SupportCommandBlockProps {
 
 export function SupportCommandBlock({ command, copyLabel, onCopy }: SupportCommandBlockProps) {
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex justify-end border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
                 <Button
                     type='button'
@@ -39,7 +39,7 @@ export function SupportCommandBlock({ command, copyLabel, onCopy }: SupportComma
                     <span className='truncate'>{copyLabel}</span>
                 </Button>
             </div>
-            <pre className='overflow-x-auto p-4 font-mono text-xs break-all whitespace-pre-wrap text-zinc-300'>
+            <pre className='p-4 font-mono text-xs break-words break-all whitespace-pre-wrap text-zinc-300'>
                 {command}
             </pre>
         </div>

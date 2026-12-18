@@ -53,8 +53,8 @@ function formatLogTime(timestamp: number): string {
 function lineTone(line: string): string {
     if (/ERROR|❌|panic|fatal/i.test(line)) return 'text-red-400';
     if (/WARN|⚠|warning/i.test(line)) return 'text-amber-300';
-    if (/INFO|✅|DEBUG/i.test(line)) return 'text-slate-300';
-    return 'text-slate-400';
+    if (/INFO|✅|DEBUG/i.test(line)) return 'text-zinc-300';
+    return 'text-zinc-400';
 }
 
 function stripAnsi(value: string): string {
@@ -173,7 +173,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
 
     return (
         <div className='flex min-h-[24rem] flex-col gap-4 lg:flex-row'>
-            <aside className='border-border/60 bg-muted/20 w-full shrink-0 rounded-xl border lg:w-56'>
+            <aside className='border-border/60 bg-muted/20 w-full shrink-0 rounded-lg border lg:w-56'>
                 <div className='border-border/60 border-b px-3 py-2.5'>
                     <p className='text-foreground text-xs font-medium'>{t('globalSearch.debug.logTypes')}</p>
                 </div>
@@ -194,7 +194,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                                     )}
                                 >
                                     <span className='font-medium uppercase'>{type}</span>
-                                    <span className='text-muted-foreground text-[10px] tabular-nums'>{count}</span>
+                                    <span className='text-muted-foreground text-xs tabular-nums'>{count}</span>
                                 </button>
                             </li>
                         );
@@ -202,12 +202,12 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                 </ul>
                 {filesForType.length > 0 ? (
                     <div className='border-border/60 border-t p-2'>
-                        <p className='text-muted-foreground px-2 py-1 text-[10px] font-medium uppercase'>
+                        <p className='text-muted-foreground px-2 py-1 text-xs font-medium'>
                             {t('globalSearch.debug.logFiles')}
                         </p>
                         <ul className='space-y-1'>
                             {filesForType.map((file) => (
-                                <li key={file.name} className='rounded-lg px-2 py-1.5 text-[11px]'>
+                                <li key={file.name} className='rounded-lg px-2 py-1.5 text-xs'>
                                     <p className='text-foreground truncate font-medium'>{file.name}</p>
                                     <p className='text-muted-foreground'>
                                         {formatBytes(file.size)} · {formatLogTime(file.modified)}
@@ -224,7 +224,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                     <select
                         value={lineCount}
                         onChange={(e) => setLineCount(Number(e.target.value))}
-                        className='border-border bg-background h-9 rounded-lg border px-2 text-sm'
+                        className='border-border bg-foreground/[0.02] h-9 rounded-lg border px-2 text-sm'
                     >
                         {LINE_OPTIONS.map((n) => (
                             <option key={n} value={n}>
@@ -282,20 +282,20 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                     </p>
                 ) : null}
 
-                <div className='border-border/60 bg-muted/10 rounded-xl border p-3'>
+                <div className='fp-surface-inset rounded-lg border p-3'>
                     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
                         <p className='text-foreground text-xs font-medium'>
                             {t('globalSearch.debug.uploadAllTypesTitle')}
                         </p>
                         {uploadResult ? (
-                            <span className='text-muted-foreground text-[11px]'>
+                            <span className='text-muted-foreground text-xs'>
                                 {t('globalSearch.debug.uploadAllTypesSummary', {
                                     ok: String(LOG_TYPES.filter((type) => uploadResult[type]?.success).length),
                                     total: String(LOG_TYPES.length),
                                 })}
                             </span>
                         ) : (
-                            <span className='text-muted-foreground text-[11px]'>
+                            <span className='text-muted-foreground text-xs'>
                                 {t('globalSearch.debug.uploadAllTypesHint')}
                             </span>
                         )}
@@ -366,7 +366,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                     </div>
                 </div>
 
-                <div className='border-border/60 min-h-[18rem] flex-1 overflow-hidden rounded-xl border bg-[#0b0f14]'>
+                <div className='border-border/60 min-h-[18rem] flex-1 overflow-hidden rounded-lg border bg-[#0b0f14]'>
                     {loading && !logContent ? (
                         <div className='text-muted-foreground flex h-full items-center justify-center gap-2 py-16 text-sm'>
                             <Loader2 className='h-4 w-4 animate-spin' />
@@ -377,7 +377,7 @@ export function PanelDebugLogsSection({ enabled }: { enabled: boolean }) {
                             {logFilter ? t('globalSearch.debug.logFilterEmpty') : t('globalSearch.debug.logEmpty')}
                         </div>
                     ) : (
-                        <pre className='custom-scrollbar h-full max-h-[min(50vh,28rem)] overflow-auto p-4 font-mono text-[11px] leading-relaxed'>
+                        <pre className='custom-scrollbar h-full max-h-[min(50vh,28rem)] overflow-auto p-4 font-mono text-xs leading-relaxed'>
                             {filteredLines.map((line, index) => (
                                 <div key={`${index}-${line.slice(0, 24)}`} className={lineTone(line)}>
                                     {stripAnsi(line) || ' '}

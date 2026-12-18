@@ -127,7 +127,6 @@ export function OwnerCreateForm({ onCreated, onCancel, showFooter = true }: Owne
                         onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
                         placeholder={t('admin.users.create.form.username_placeholder')}
                         autoComplete='off'
-                        className='h-11'
                     />
                 </div>
                 <div className='space-y-2'>
@@ -140,7 +139,6 @@ export function OwnerCreateForm({ onCreated, onCancel, showFooter = true }: Owne
                         onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                         placeholder={t('admin.users.create.form.email_placeholder')}
                         autoComplete='off'
-                        className='h-11'
                     />
                 </div>
                 <div className='space-y-2'>
@@ -150,7 +148,6 @@ export function OwnerCreateForm({ onCreated, onCancel, showFooter = true }: Owne
                         value={form.first_name}
                         onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))}
                         placeholder={t('admin.users.create.form.first_name_placeholder')}
-                        className='h-11'
                     />
                 </div>
                 <div className='space-y-2'>
@@ -160,7 +157,6 @@ export function OwnerCreateForm({ onCreated, onCancel, showFooter = true }: Owne
                         value={form.last_name}
                         onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))}
                         placeholder={t('admin.users.create.form.last_name_placeholder')}
-                        className='h-11'
                     />
                 </div>
             </div>
@@ -173,7 +169,6 @@ export function OwnerCreateForm({ onCreated, onCancel, showFooter = true }: Owne
                     onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
                     placeholder={t('admin.users.create.form.password_placeholder')}
                     autoComplete='new-password'
-                    className='h-11'
                 />
             </div>
             <div className='space-y-2'>

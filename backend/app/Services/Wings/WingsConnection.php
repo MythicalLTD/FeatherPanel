@@ -273,7 +273,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isDnsResolutionError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('DNS resolution failed for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -284,7 +284,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isTimeoutError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Request timeout for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -297,7 +297,7 @@ class WingsConnection
                 if ($attempt < $maxRetries) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Unexpected error for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . '): ' . $e->getMessage());
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -431,7 +431,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isDnsResolutionError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('DNS resolution failed for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -442,7 +442,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isTimeoutError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Request timeout for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -455,7 +455,7 @@ class WingsConnection
                 if ($attempt < $maxRetries) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Unexpected error for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . '): ' . $e->getMessage());
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -591,7 +591,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isDnsResolutionError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('DNS resolution failed for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000); // Convert to microseconds
+                    usleep((int) ($delay * 1000000)); // Convert to microseconds
                     continue;
                 }
 
@@ -603,7 +603,7 @@ class WingsConnection
                 if ($attempt < $maxRetries && $this->isTimeoutError($e)) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Request timeout for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . ')');
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -617,7 +617,7 @@ class WingsConnection
                 if ($attempt < $maxRetries) {
                     $delay = $this->calculateRetryDelay($attempt);
                     App::getInstance(true)->getLogger()->error('Unexpected error for ' . $url . ', retrying in ' . $delay . 's (attempt ' . ($attempt + 1) . '/' . $maxRetries . '): ' . $e->getMessage());
-                    usleep($delay * 1000000);
+                    usleep((int) ($delay * 1000000));
                     continue;
                 }
 
@@ -799,14 +799,15 @@ class WingsConnection
     /**
      * Calculate retry delay with exponential backoff and jitter.
      */
-    private function calculateRetryDelay(int $attempt): int
+    private function calculateRetryDelay(int $attempt): float
     {
-        // Exponential backoff: 1s, 2s, 4s, 8s, etc.
-        $baseDelay = pow(2, $attempt);
+        // Exponential backoff in seconds: 0.25, 0.5, 1, capped at 2. These retries run inside a
+        // user's HTTP request and hold a PHP worker, so multi-second sleeps made the panel hang.
+        $baseDelay = min(2.0, 0.25 * (2 ** $attempt));
 
         // Add jitter to prevent thundering herd (random between 0.5 and 1.5)
         $jitter = 0.5 + (mt_rand() / mt_getrandmax());
 
-        return (int) ($baseDelay * $jitter);
+        return round($baseDelay * $jitter, 3);
     }
 }

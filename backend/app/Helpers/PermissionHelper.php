@@ -45,6 +45,14 @@ class PermissionHelper
     private static int $cacheGeneration = -1;
 
     /**
+     * Scoped (v2) API key behind the current request: its owner and permission list.
+     * Permission checks for that owner are limited to the list for this request only.
+     *
+     * @var array{uuid: string, permissions: list<string>}|null
+     */
+    private static ?array $apiKeyRestriction = null;
+
+    /**
      * Checks if a user has a specific permission.
      *
      * @param array|null $user Optional already-loaded user row to avoid a redundant UUID lookup
@@ -59,11 +67,71 @@ class PermissionHelper
         $permissionNodes = self::getPermissionNodesForRole($roleId);
 
         // Root permission always grants access
-        if (in_array('admin.root', $permissionNodes, true)) {
-            return true;
+        $granted = in_array('admin.root', $permissionNodes, true) || in_array($permission, $permissionNodes, true);
+        if (!$granted) {
+            return false;
         }
 
-        return in_array($permission, $permissionNodes, true);
+        // A scoped API key only keeps the nodes it lists, and only while the role holds them.
+        $restriction = self::apiKeyRestriction();
+        if ($restriction !== null && $restriction['uuid'] === $userUuid) {
+            return ApiKeyPermissions::keyAllows($restriction['permissions'], $permission);
+        }
+
+        return true;
+    }
+
+    /**
+     * Permission nodes a user can use in this request: the role's nodes, narrowed to the
+     * scoped API key's list when the request is made with one (see restrictToApiKey).
+     * Use this instead of getPermissionNodesForRole() for access decisions.
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<string>
+     */
+    public static function effectiveNodesForUser(array $user): array
+    {
+        $nodes = self::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $restriction = self::apiKeyRestriction();
+        if ($restriction === null || $restriction['uuid'] !== (string) ($user['uuid'] ?? '')) {
+            return $nodes;
+        }
+
+        $keyNodes = $restriction['permissions'];
+        $roleIsRoot = in_array('admin.root', $nodes, true);
+        if (in_array('admin.root', $keyNodes, true)) {
+            return $nodes;
+        }
+        if ($roleIsRoot) {
+            return array_values($keyNodes);
+        }
+
+        return array_values(array_intersect($nodes, $keyNodes));
+    }
+
+    /**
+     * Limit permission checks for this user to a scoped API key's list for the current
+     * request (AuthMiddleware). Null clears it. Legacy keys never set a restriction.
+     *
+     * @param list<string>|null $permissions
+     */
+    public static function restrictToApiKey(string $userUuid, ?array $permissions): void
+    {
+        self::ensureCurrentGeneration();
+        self::$apiKeyRestriction = $permissions === null ? null : ['uuid' => $userUuid, 'permissions' => array_values($permissions)];
+    }
+
+    /**
+     * The scoped API key restriction of the current request, if any.
+     *
+     * @return array{uuid: string, permissions: list<string>}|null
+     */
+    public static function apiKeyRestriction(): ?array
+    {
+        self::ensureCurrentGeneration();
+
+        return self::$apiKeyRestriction;
     }
 
     /**
@@ -126,6 +194,7 @@ class PermissionHelper
     {
         self::$rolePermissionCache = [];
         self::$userRoleCache = [];
+        self::$apiKeyRestriction = null;
         self::$cacheGeneration = RequestContext::generation();
     }
 

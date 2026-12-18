@@ -23,11 +23,23 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
-import { SimplePieChart, SimpleBarChart } from '@/components/admin/analytics/SharedCharts';
-import { Boxes, Server, Archive, Activity } from 'lucide-react';
+import { RankedList, SimpleBarChart, SimplePieChart } from '@/components/admin/analytics/SharedCharts';
+import { TrendChart } from '@/components/admin/analytics/UserCharts';
+import { Boxes, Server, Archive, Activity, LayoutTemplate, ListTodo, Users, Network } from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
+
+interface NamedCount {
+    name: string;
+    count: number;
+}
 
 interface DashboardData {
     vds: Record<string, number>;
+    instances_by_status?: NamedCount[];
+    instances_by_type?: NamedCount[];
+    instances_by_node?: NamedCount[];
+    instances_by_template?: NamedCount[];
+    instances_trend_30d?: { date: string; count: number }[];
     totals: {
         vds_objects: number;
     };
@@ -71,32 +83,71 @@ export default function VdsAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
-    const vdsBreakdown = [
-        { name: t('admin.analytics.vds.instances'), value: dashboard?.vds.instances ?? 0 },
-        { name: t('admin.analytics.vds.nodes'), value: dashboard?.vds.nodes ?? 0 },
-        { name: t('admin.analytics.vds.templates'), value: dashboard?.vds.templates ?? 0 },
-        { name: t('admin.analytics.vds.backups'), value: dashboard?.vds.instance_backups ?? 0 },
-        { name: t('admin.analytics.vds.tasks'), value: dashboard?.vds.tasks ?? 0 },
-    ];
+    if (!dashboard) return null;
 
-    const vdsRuntimeBreakdown = [
-        { name: t('admin.analytics.vds.subusers'), value: dashboard?.vds.subusers ?? 0 },
-        { name: t('admin.analytics.vds.instance_ips'), value: dashboard?.vds.instance_ips ?? 0 },
-        { name: t('admin.analytics.vds.activities'), value: dashboard?.vds.instance_activities ?? 0 },
-        { name: t('admin.analytics.vds.backups'), value: dashboard?.vds.instance_backups ?? 0 },
+    const vds = dashboard.vds;
+    const running = dashboard.instances_by_status?.find((r) => r.name === 'running')?.count ?? 0;
+    const toSlices = (rows: NamedCount[] | undefined) => (rows ?? []).map((r) => ({ name: r.name, value: r.count }));
+    const cards = [
+        {
+            key: 'instances',
+            title: vds.instances,
+            subtitle: t('admin.analytics.vds.vds_instances'),
+            description: t('admin.analytics.vds.running_count', { count: String(running) }),
+            icon: Boxes,
+        },
+        {
+            key: 'nodes',
+            title: vds.nodes,
+            subtitle: t('admin.analytics.vds.vds_nodes'),
+            description: t('admin.analytics.vds.nodes_desc'),
+            icon: Server,
+        },
+        {
+            key: 'templates',
+            title: vds.templates,
+            subtitle: t('admin.analytics.vds.templates'),
+            description: t('admin.analytics.vds.templates_desc'),
+            icon: LayoutTemplate,
+        },
+        {
+            key: 'backups',
+            title: vds.instance_backups,
+            subtitle: t('admin.analytics.vds.instance_backups'),
+            description: t('admin.analytics.vds.backups_desc'),
+            icon: Archive,
+        },
+        {
+            key: 'tasks',
+            title: vds.tasks,
+            subtitle: t('admin.analytics.vds.tasks'),
+            description: t('admin.analytics.vds.tasks_desc'),
+            icon: ListTodo,
+        },
+        {
+            key: 'subusers',
+            title: vds.subusers,
+            subtitle: t('admin.analytics.vds.subusers'),
+            description: t('admin.analytics.vds.subusers_desc'),
+            icon: Users,
+        },
+        {
+            key: 'ips',
+            title: vds.instance_ips,
+            subtitle: t('admin.analytics.vds.instance_ips'),
+            description: t('admin.analytics.vds.ips_desc'),
+            icon: Network,
+        },
+        {
+            key: 'activities',
+            title: vds.instance_activities,
+            subtitle: t('admin.analytics.vds.instance_activities'),
+            description: t('admin.analytics.vds.activities_desc'),
+            icon: Activity,
+        },
     ];
 
     return (
@@ -109,72 +160,73 @@ export default function VdsAnalyticsPage() {
                     icon={Boxes}
                 />
 
-                {dashboard && (
-                    <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
+                <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
+                    {cards.map((card) => (
                         <ResourceCard
-                            title={String(dashboard.vds.instances)}
-                            subtitle={t('admin.analytics.vds.vds_instances')}
-                            description={t('admin.analytics.vds.nodes_templates', {
-                                nodes: String(dashboard.vds.nodes),
-                                templates: String(dashboard.vds.templates),
-                            })}
-                            icon={Boxes}
+                            key={card.key}
+                            title={String(card.title ?? 0)}
+                            subtitle={card.subtitle}
+                            description={card.description}
+                            icon={card.icon}
                             className='fp-surface border'
                         />
-                        <ResourceCard
-                            title={String(dashboard.vds.nodes)}
-                            subtitle={t('admin.analytics.vds.vds_nodes')}
-                            description={t('admin.analytics.vds.templates_tasks', {
-                                templates: String(dashboard.vds.templates),
-                                tasks: String(dashboard.vds.tasks),
-                            })}
-                            icon={Server}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={String(dashboard.vds.instance_backups)}
-                            subtitle={t('admin.analytics.vds.instance_backups')}
-                            description={t('admin.analytics.vds.ips_subusers', {
-                                ips: String(dashboard.vds.instance_ips),
-                                subusers: String(dashboard.vds.subusers),
-                            })}
-                            icon={Archive}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={String(dashboard.vds.instance_activities)}
-                            subtitle={t('admin.analytics.vds.instance_activities')}
-                            description={t('admin.analytics.vds.total_vds_objects', {
-                                count: String(dashboard.totals.vds_objects),
-                            })}
-                            icon={Activity}
-                            className='fp-surface border'
-                        />
-                    </div>
-                )}
+                    ))}
+                </div>
 
                 <div className='grid gap-4 md:grid-cols-2'>
                     <SimplePieChart
-                        title={t('admin.analytics.vds.breakdown')}
-                        description={t('admin.analytics.vds.breakdown_desc')}
-                        data={vdsBreakdown}
+                        title={t('admin.analytics.vds.by_status')}
+                        description={t('admin.analytics.vds.by_status_desc')}
+                        data={toSlices(dashboard.instances_by_status)}
                     />
-                    <SimpleBarChart
-                        title={t('admin.analytics.vds.totals')}
-                        description={t('admin.analytics.vds.totals_desc')}
-                        data={[
-                            { name: t('admin.analytics.vds.vds_objects'), value: dashboard?.totals.vds_objects ?? 0 },
-                        ]}
-                        color='#6366f1'
+                    <SimplePieChart
+                        title={t('admin.analytics.vds.by_type')}
+                        description={t('admin.analytics.vds.by_type_desc')}
+                        data={toSlices(dashboard.instances_by_type)}
                     />
                 </div>
 
-                <div className='grid gap-4 md:grid-cols-1'>
+                <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
+                    <TrendChart
+                        className='lg:col-span-2'
+                        title={t('admin.analytics.vds.trend')}
+                        description={t('admin.analytics.vds.trend_desc')}
+                        data={dashboard.instances_trend_30d ?? []}
+                        color='#6366f1'
+                    />
                     <SimpleBarChart
                         title={t('admin.analytics.vds.runtime_breakdown')}
                         description={t('admin.analytics.vds.runtime_breakdown_desc')}
-                        data={vdsRuntimeBreakdown}
+                        data={[
+                            { name: t('admin.analytics.vds.subusers'), value: vds.subusers ?? 0 },
+                            { name: t('admin.analytics.vds.instance_ips'), value: vds.instance_ips ?? 0 },
+                            { name: t('admin.analytics.vds.backups'), value: vds.instance_backups ?? 0 },
+                            { name: t('admin.analytics.vds.tasks'), value: vds.tasks ?? 0 },
+                        ]}
                         color='#22c55e'
+                    />
+                </div>
+
+                <div className='grid gap-4 md:grid-cols-2'>
+                    <RankedList
+                        title={t('admin.analytics.vds.by_node')}
+                        description={t('admin.analytics.vds.by_node_desc')}
+                        empty={t('admin.analytics.vds.empty')}
+                        items={(dashboard.instances_by_node ?? []).map((r) => ({
+                            key: r.name,
+                            label: r.name,
+                            value: r.count,
+                        }))}
+                    />
+                    <RankedList
+                        title={t('admin.analytics.vds.by_template')}
+                        description={t('admin.analytics.vds.by_template_desc')}
+                        empty={t('admin.analytics.vds.empty')}
+                        items={(dashboard.instances_by_template ?? []).map((r) => ({
+                            key: r.name,
+                            label: r.name,
+                            value: r.count,
+                        }))}
                     />
                 </div>
             </div>

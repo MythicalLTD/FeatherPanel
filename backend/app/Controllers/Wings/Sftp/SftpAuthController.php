@@ -28,6 +28,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerGateway;
 use App\Helpers\PermissionHelper;
+use App\Helpers\UserIgnoredFiles;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -199,12 +200,18 @@ class SftpAuthController
                 ]
             );
 
-            // Return success response in exact schema format
-            return ApiResponse::sendManualResponse([
+            // Return success response in exact schema format; ignored_files only for subusers that have patterns.
+            $body = [
                 'server' => $server['uuid'],
                 'user' => $user['uuid'],
                 'permissions' => $permissions,
-            ], 200);
+            ];
+            $ignoredFiles = UserIgnoredFiles::forUser((int) $user['id'], (int) $server['id']);
+            if ($ignoredFiles !== []) {
+                $body['ignored_files'] = $ignoredFiles;
+            }
+
+            return ApiResponse::sendManualResponse($body, 200);
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('SFTP auth error: ' . $e->getMessage());
 
@@ -301,9 +308,10 @@ class SftpAuthController
             if ($password === '') {
                 return null;
             }
-            if (!password_verify($password, $user['password'])) {
+            if (!\App\Helpers\PasswordHasher::verify($password, (string) $user['password'])) {
                 return null;
             }
+            \App\Helpers\PasswordHasher::upgradeAfterLogin($user, $password);
         } elseif ($type === 'public_key') {
             // The offered key must be one of the user's saved SSH keys (Account > SSH keys)
             if (!$this->validatePublicKey($password)) {
@@ -422,8 +430,13 @@ class SftpAuthController
             ];
         }
 
+        // System servers have no owner or subusers; staff access is handled above.
+        if (Server::isSystem($server)) {
+            return [];
+        }
+
         // Check if user is the owner
-        if ($server['owner_id'] == $userId) {
+        if ($server['owner_id'] !== null && (int) $server['owner_id'] === $userId) {
             // Owner gets full permissions
             return [
                 'file.read',
@@ -435,7 +448,7 @@ class SftpAuthController
         }
 
         // Subuser permissions mapping → SFTP file permissions
-        $subuser = Subuser::getSubuserByUserAndServer($userId, $serverId);
+        $subuser = \App\Helpers\TeamAccess::effectiveSubuserRow($userId, $serverId);
         if ($subuser) {
             $rawPermissions = $subuser['permissions'] ?? '[]';
             $perms = is_array($rawPermissions) ? $rawPermissions : (json_decode($rawPermissions, true) ?: []);

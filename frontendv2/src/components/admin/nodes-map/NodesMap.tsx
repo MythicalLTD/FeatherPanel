@@ -59,7 +59,7 @@ function FitBounds({ points }: { points: LatLngExpression[] }) {
 
 function latencyTone(ms: number | null | undefined): string {
     if (ms == null) return 'text-muted-foreground';
-    if (ms < 80) return 'text-green-600 dark:text-green-400';
+    if (ms < 80) return 'text-emerald-600 dark:text-emerald-400';
     if (ms < 200) return 'text-amber-600 dark:text-amber-400';
     return 'text-red-600 dark:text-red-400';
 }
@@ -104,7 +104,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
     }
 
     return (
-        <div className='fp-surface space-y-3 rounded-xl border p-3 sm:p-4'>
+        <div className='fp-surface space-y-3 rounded-lg border p-3 sm:p-4'>
             <div className='flex flex-wrap items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <h2 className='text-base font-semibold tracking-tight sm:text-lg'>{t('admin.nodes.map_title')}</h2>
@@ -123,7 +123,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
             </div>
 
             {mapped.length === 0 ? (
-                <div className='bg-muted/40 text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm'>
+                <div className='fp-surface-inset text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm'>
                     <p>{t('admin.nodes.map_empty')}</p>
                     <Link
                         href='/admin/locations'
@@ -168,9 +168,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
                                         <div className='space-y-1 text-sm'>
                                             <div className='font-semibold'>{node.name}</div>
                                             {node.kind && (
-                                                <div className='text-muted-foreground text-[10px] tracking-wide uppercase'>
-                                                    {node.kind}
-                                                </div>
+                                                <div className='text-muted-foreground text-xs'>{node.kind}</div>
                                             )}
                                             {node.location_name && (
                                                 <div className='text-muted-foreground'>
@@ -178,7 +176,7 @@ export function NodesMap({ nodes, variant = 'admin' }: { nodes: NodesMapNode[]; 
                                                     {node.approximate ? ` · ${t('admin.nodes.map_approximate')}` : ''}
                                                 </div>
                                             )}
-                                            <div className={healthy ? 'text-green-600' : 'text-red-600'}>
+                                            <div className={healthy ? 'text-emerald-600' : 'text-red-600'}>
                                                 {healthy ? t('admin.nodes.online') : t('admin.nodes.offline')}
                                             </div>
                                             {node.latency_ms != null && (

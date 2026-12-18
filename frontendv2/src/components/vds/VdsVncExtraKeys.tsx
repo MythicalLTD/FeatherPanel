@@ -93,7 +93,7 @@ export function VdsVncExtraKeys({ vncRef, connected, className }: VdsVncExtraKey
             key={id}
             type='button'
             size='sm'
-            variant={active ? 'default' : 'outline'}
+            variant={active ? 'selected' : 'outline'}
             disabled={!connected}
             className={cn(
                 'h-7 shrink-0 rounded-md px-2 font-mono text-[11px] font-semibold tracking-tight',
@@ -116,7 +116,7 @@ export function VdsVncExtraKeys({ vncRef, connected, className }: VdsVncExtraKey
             )}
         >
             <div className='flex flex-wrap items-center gap-1'>
-                <span className='text-muted-foreground mr-1 text-[10px] font-semibold tracking-wide uppercase'>
+                <span className='text-muted-foreground mr-1 text-xs font-medium'>
                     {t('vds.console.extra_keys.modifiers')}
                 </span>
                 {MODS.map((m) =>
@@ -130,7 +130,7 @@ export function VdsVncExtraKeys({ vncRef, connected, className }: VdsVncExtraKey
                 })}
             </div>
             <div className='flex flex-wrap items-center gap-1'>
-                <span className='text-muted-foreground mr-1 text-[10px] font-semibold tracking-wide uppercase'>
+                <span className='text-muted-foreground mr-1 text-xs font-medium'>
                     {t('vds.console.extra_keys.keys')}
                 </span>
                 {NAV_IDS.map((id) => {
@@ -140,7 +140,7 @@ export function VdsVncExtraKeys({ vncRef, connected, className }: VdsVncExtraKey
                 })}
             </div>
             <div className='flex flex-wrap items-center gap-1'>
-                <span className='text-muted-foreground mr-1 text-[10px] font-semibold tracking-wide uppercase'>
+                <span className='text-muted-foreground mr-1 text-xs font-medium'>
                     {t('vds.console.extra_keys.function')}
                 </span>
                 {FN_IDS.map((id) => {
@@ -149,7 +149,7 @@ export function VdsVncExtraKeys({ vncRef, connected, className }: VdsVncExtraKey
                     return chip(id, t(`vds.console.extra_keys.${action.labelKey}`), false, () => fire(id));
                 })}
             </div>
-            <p className='text-muted-foreground text-[10px] leading-snug'>{t('vds.console.extra_keys.hint')}</p>
+            <p className='text-muted-foreground text-xs leading-snug'>{t('vds.console.extra_keys.hint')}</p>
         </div>
     );
 }

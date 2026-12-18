@@ -25,8 +25,19 @@ import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, UserX, UserCheck, ShieldCheck, ArrowUpRight, ShieldAlert, UserMinus } from 'lucide-react';
+import {
+    Users,
+    UserX,
+    UserCheck,
+    ShieldCheck,
+    ArrowUpRight,
+    ShieldAlert,
+    UserMinus,
+    Activity,
+    CalendarDays,
+} from 'lucide-react';
 import { Sensitive } from '@/components/common/Sensitive';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 interface UserOverview {
     total: number;
@@ -68,6 +79,19 @@ interface GrowthStats {
     growth_rate_30d: number;
 }
 
+interface UserActivityWindow {
+    new_users: number;
+    active_users: number;
+}
+
+interface BannedUser {
+    id: number;
+    username: string;
+    email: string;
+    role_display_name: string | null;
+    last_seen: string | null;
+}
+
 interface SecurityOverview {
     fully_secured: number;
     not_secured: number;
@@ -86,18 +110,34 @@ export default function UserAnalyticsPage() {
     const [securityStats, setSecurityStats] = useState<{ name: string; value: number }[]>([]);
     const [securityOverview, setSecurityOverview] = useState<SecurityOverview | null>(null);
     const [growth, setGrowth] = useState<GrowthStats | null>(null);
+    const [activity24h, setActivity24h] = useState<UserActivityWindow | null>(null);
+    const [activity7d, setActivity7d] = useState<UserActivityWindow | null>(null);
+    const [banned, setBanned] = useState<BannedUser[]>([]);
 
     const fetchData = React.useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const [overviewRes, rolesRes, regTrendRes, topUsersRes, securityRes, growthRes] = await Promise.all([
+            const [
+                overviewRes,
+                rolesRes,
+                regTrendRes,
+                topUsersRes,
+                securityRes,
+                growthRes,
+                activity24Res,
+                activity7Res,
+                bannedRes,
+            ] = await Promise.all([
                 api.get('/admin/analytics/users/overview'),
                 api.get('/admin/analytics/users/by-role'),
                 api.get('/admin/analytics/users/registration-trend'),
                 api.get('/admin/analytics/users/top-by-servers'),
                 api.get('/admin/analytics/users/security'),
                 api.get('/admin/analytics/users/growth'),
+                api.get('/admin/analytics/users/activity?hours=24'),
+                api.get('/admin/analytics/users/activity?hours=168'),
+                api.get('/admin/analytics/users/banned?limit=10'),
             ]);
 
             setOverview(overviewRes.data.data);
@@ -116,6 +156,9 @@ export default function UserAnalyticsPage() {
             setRegistrationTrend(regTrendRes.data.data.data);
             setTopUsers(topUsersRes.data.data.users);
             setGrowth(growthRes.data.data);
+            setActivity24h(activity24Res.data.data);
+            setActivity7d(activity7Res.data.data);
+            setBanned(bannedRes.data.data.recent_banned_users || []);
 
             const sec = securityRes.data.data;
             setSecurityOverview({
@@ -160,17 +203,7 @@ export default function UserAnalyticsPage() {
     }
 
     if (error) {
-        return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
-        );
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
     }
 
     return (
@@ -235,6 +268,24 @@ export default function UserAnalyticsPage() {
                             icon={ShieldAlert}
                             className='fp-surface border'
                         />
+                        <ResourceCard
+                            title={String(activity24h?.active_users ?? 0)}
+                            subtitle={t('admin.analytics.users.active_24h')}
+                            description={t('admin.analytics.users.new_in_24h', {
+                                count: String(activity24h?.new_users ?? 0),
+                            })}
+                            icon={Activity}
+                            className='fp-surface border'
+                        />
+                        <ResourceCard
+                            title={String(activity7d?.active_users ?? 0)}
+                            subtitle={t('admin.analytics.users.active_7d')}
+                            description={t('admin.analytics.users.new_in_7d', {
+                                count: String(activity7d?.new_users ?? 0),
+                            })}
+                            icon={CalendarDays}
+                            className='fp-surface border'
+                        />
                     </div>
                 )}
 
@@ -246,11 +297,11 @@ export default function UserAnalyticsPage() {
                                     {t('admin.analytics.users.growth_7d')}
                                 </CardTitle>
                                 <ArrowUpRight
-                                    className={`h-4 w-4 ${growth.growth_rate_7d >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                                    className={`h-4 w-4 ${growth.growth_rate_7d >= 0 ? 'text-emerald-500' : 'text-red-500'}`}
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className='text-2xl font-bold'>
+                                <div className='text-2xl font-semibold'>
                                     {growth.growth_rate_7d > 0 ? '+' : ''}
                                     {growth.growth_rate_7d}%
                                 </div>
@@ -268,11 +319,11 @@ export default function UserAnalyticsPage() {
                                     {t('admin.analytics.users.growth_30d')}
                                 </CardTitle>
                                 <ArrowUpRight
-                                    className={`h-4 w-4 ${growth.growth_rate_30d >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                                    className={`h-4 w-4 ${growth.growth_rate_30d >= 0 ? 'text-emerald-500' : 'text-red-500'}`}
                                 />
                             </CardHeader>
                             <CardContent>
-                                <div className='text-2xl font-bold'>
+                                <div className='text-2xl font-semibold'>
                                     {growth.growth_rate_30d > 0 ? '+' : ''}
                                     {growth.growth_rate_30d}%
                                 </div>
@@ -289,6 +340,7 @@ export default function UserAnalyticsPage() {
 
                 <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
                     <TrendChart
+                        className='lg:col-span-2'
                         title={t('admin.analytics.users.reg_trend')}
                         description={t('admin.analytics.users.reg_trend_desc')}
                         data={registrationTrend}
@@ -320,7 +372,7 @@ export default function UserAnalyticsPage() {
                                     {topUsers.map((user, index) => (
                                         <div key={user.id} className='flex items-center justify-between'>
                                             <div className='flex items-center gap-3'>
-                                                <span className='text-muted-foreground w-4 text-sm font-bold'>
+                                                <span className='text-muted-foreground w-4 text-sm font-semibold'>
                                                     #{index + 1}
                                                 </span>
                                                 <div className='space-y-0.5'>
@@ -346,6 +398,51 @@ export default function UserAnalyticsPage() {
                         </CardContent>
                     </Card>
                 </div>
+
+                <Card className='fp-surface border'>
+                    <CardHeader>
+                        <CardTitle>{t('admin.analytics.users.banned_list_title')}</CardTitle>
+                        <CardDescription>{t('admin.analytics.users.banned_list_desc')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {banned.length > 0 ? (
+                            <ul className='grid gap-2 sm:grid-cols-2 xl:grid-cols-3'>
+                                {banned.map((user) => (
+                                    <li
+                                        key={user.id}
+                                        className='fp-surface-inset flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2'
+                                    >
+                                        <UserX className='h-4 w-4 shrink-0 text-red-500' aria-hidden />
+                                        <span className='min-w-0 flex-1'>
+                                            <span className='block truncate text-sm font-medium'>{user.username}</span>
+                                            <span className='text-muted-foreground block truncate text-xs'>
+                                                <Sensitive>{user.email}</Sensitive>
+                                            </span>
+                                        </span>
+                                        <span className='text-muted-foreground shrink-0 text-right text-xs'>
+                                            {user.role_display_name ? (
+                                                <span className='block'>{user.role_display_name}</span>
+                                            ) : null}
+                                            {user.last_seen ? (
+                                                <span className='block'>
+                                                    {t('admin.analytics.users.last_seen', {
+                                                        date: new Date(
+                                                            user.last_seen.replace(' ', 'T'),
+                                                        ).toLocaleDateString(),
+                                                    })}
+                                                </span>
+                                            ) : null}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className='text-muted-foreground flex justify-center py-8 text-sm'>
+                                {t('admin.analytics.users.banned_none')}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
             </div>
             <WidgetRenderer widgets={getWidgets('admin-analytics-users', 'bottom-of-page')} />
         </>

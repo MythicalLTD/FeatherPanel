@@ -20,14 +20,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {
     Check,
+    EyeOff,
     Globe,
     LayoutTemplate,
     Moon,
     Palette,
-    PanelBottom,
     PanelLeft,
-    PanelRight,
-    PanelTop,
     Sparkles,
     Sun,
     Type,
@@ -45,6 +43,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { usePluginUi } from '@/contexts/PluginUiContext';
 import { useNavbarHoverReveal } from '@/hooks/useNavbarHoverReveal';
 import { useNavbarSticky } from '@/hooks/useNavbarSticky';
+import { CONSOLE_STATS_LAYOUTS, useConsoleStatsLayout } from '@/hooks/useConsoleStatsLayout';
 import { useChromeLayout } from '@/hooks/useChromeLayout';
 import { useSidebarPreferences } from '@/hooks/useSidebarPreferences';
 import { useFeatherOsSidebarShortcut } from '@/hooks/useFeatherOsSidebarShortcut';
@@ -56,6 +55,16 @@ import { ACCENT_PRESET_IDS, resolveAccentSwatchCss } from '@/lib/accent-colors';
 import { formatCustomAccent, getCustomAccentHex, isCustomAccent } from '@/lib/accent-color-utils';
 import { isRtlLocale } from '@/lib/locale-flags';
 import LocaleFlag from '@/components/preferences/LocaleFlag';
+import {
+    ConsoleStatsWireframe,
+    DensityWireframe,
+    ShellWireframe,
+    SidebarPositionWireframe,
+    TopBarWireframe,
+    VisualChoiceGroup,
+    VisualOption,
+} from '@/components/preferences/LayoutOptionCards';
+import PrivacySettingsPanel from '@/components/preferences/PrivacySettingsPanel';
 import { cn } from '@/lib/utils';
 import { safeCssUrl } from '@/lib/safe-css-url';
 
@@ -65,7 +74,8 @@ const BackgroundEffectPreview = dynamic(() => import('@/components/theme/Backgro
     ssr: false,
 });
 
-type AppearanceSection = 'theme' | 'background' | 'typography' | 'layout' | 'sidebar' | 'motion' | 'language';
+type AppearanceSection =
+    'theme' | 'background' | 'typography' | 'layout' | 'sidebar' | 'motion' | 'language' | 'privacy';
 type BackgroundTab = 'animated' | 'static' | 'custom';
 
 const BLUR_STEPS = [0, 4, 8, 12, 16, 24];
@@ -108,7 +118,30 @@ const NAV_ITEMS: { id: AppearanceSection; icon: typeof Palette; labelKey: string
         labelKey: 'appearance.sections.language',
         descKey: 'appearance.sections.languageDesc',
     },
+    { id: 'privacy', icon: EyeOff, labelKey: 'privacy.title', descKey: 'privacy.description' },
 ];
+
+const DOCK_SIZE_KEYS = {
+    sm: 'appearance.sidebar.dockSizeSmall',
+    md: 'appearance.sidebar.dockSizeMedium',
+    lg: 'appearance.sidebar.dockSizeLarge',
+} as const;
+const GLOW_KEYS = {
+    none: 'appearance.sidebar.glowNone',
+    subtle: 'appearance.sidebar.glowSubtle',
+    accent: 'appearance.sidebar.glowAccent',
+} as const;
+const ICON_LIBRARY_KEYS = {
+    lucide: 'appearance.sidebar.iconLibraryLucide',
+    tabler: 'appearance.sidebar.iconLibraryTabler',
+    mdi: 'appearance.sidebar.iconLibraryMdi',
+    phosphor: 'appearance.sidebar.iconLibraryPhosphor',
+} as const;
+const TOGGLE_PLACEMENT_KEYS = {
+    sidebar: 'appearance.sidebar.toggleOnSidebar',
+    navbar: 'appearance.sidebar.toggleOnNavbar',
+    both: 'appearance.sidebar.toggleBoth',
+} as const;
 
 function SegmentGroup({
     label,
@@ -121,20 +154,17 @@ function SegmentGroup({
     children: React.ReactNode;
     columns?: 2 | 3 | 4 | 5;
 }) {
+    void columns;
     return (
-        <div className='space-y-2'>
-            <div>
-                <p className='text-foreground text-sm font-semibold'>{label}</p>
-                {hint && <p className='text-muted-foreground text-xs leading-relaxed'>{hint}</p>}
+        <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+            <div className='min-w-0'>
+                <p className='text-foreground text-sm font-medium'>{label}</p>
+                {hint && <p className='text-muted-foreground mt-0.5 text-xs leading-relaxed'>{hint}</p>}
             </div>
             <div
-                className={cn(
-                    'grid gap-2',
-                    columns === 2 && 'grid-cols-2',
-                    columns === 3 && 'grid-cols-3',
-                    columns === 4 && 'grid-cols-2 sm:grid-cols-4',
-                    columns === 5 && 'grid-cols-5',
-                )}
+                role='group'
+                aria-label={label}
+                className='fp-surface-field inline-flex max-w-full shrink-0 flex-wrap gap-0.5 self-start rounded-md border p-0.5 sm:self-auto'
             >
                 {children}
             </div>
@@ -162,11 +192,9 @@ function SegmentButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
-                active
-                    ? 'border-primary/40 bg-primary/10 text-primary'
-                    : 'border-border/60 bg-background/40 text-muted-foreground',
-                !active && !disabled && 'hover:border-border hover:bg-muted/50 hover:text-foreground',
+                'inline-flex h-8 items-center justify-center gap-1.5 rounded-[5px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                active ? 'bg-foreground/[0.08] text-foreground' : 'text-muted-foreground',
+                !active && !disabled && 'hover:text-foreground',
                 disabled && 'cursor-not-allowed opacity-50',
                 className,
             )}
@@ -176,30 +204,76 @@ function SegmentButton({
     );
 }
 
+/**
+ * Browsers cap a page at roughly 16 WebGL contexts and drop the oldest one past that, which is the
+ * live page background. So the picker keeps at most two live previews (the selected effect and the
+ * one under the pointer or keyboard focus) and paints the rest with a cheap static stand-in.
+ */
+const ANIMATED_PLACEHOLDERS: Record<BackgroundAnimatedVariant, string> = {
+    aurora: 'radial-gradient(120% 70% at 50% 0%, hsl(var(--primary) / 0.55), transparent 70%)',
+    beams: 'repeating-linear-gradient(90deg, hsl(var(--primary) / 0.28) 0 6%, transparent 6% 18%)',
+    colorBends:
+        'radial-gradient(60% 90% at 25% 110%, hsl(var(--primary) / 0.6), transparent 70%), radial-gradient(50% 80% at 85% 0%, hsl(var(--primary) / 0.45), transparent 70%)',
+    floatingLines:
+        'repeating-linear-gradient(165deg, transparent 0 10px, hsl(var(--primary) / 0.35) 10px 12px, transparent 12px 22px)',
+    silk: 'repeating-linear-gradient(150deg, hsl(var(--primary) / 0.45) 0 14%, hsl(var(--primary) / 0.12) 14% 28%)',
+    waves: 'radial-gradient(140% 60% at 50% 120%, hsl(var(--primary) / 0.45), transparent 70%)',
+    softAura: 'linear-gradient(180deg, transparent 40%, hsl(var(--primary) / 0.55) 50%, transparent 60%)',
+    plasmaWave: 'radial-gradient(45% 35% at 50% 50%, hsl(var(--primary) / 0.6), transparent 75%)',
+    plasma: 'radial-gradient(70% 90% at 70% 30%, hsl(var(--primary) / 0.5), transparent 70%)',
+    lineWaves:
+        'repeating-linear-gradient(135deg, transparent 0 6px, hsl(var(--primary) / 0.3) 6px 7px, transparent 7px 12px)',
+    ghostFibers:
+        'radial-gradient(30% 80% at 50% 40%, hsl(var(--primary) / 0.6), transparent 75%), repeating-linear-gradient(90deg, transparent 0 8px, hsl(var(--primary) / 0.12) 8px 9px)',
+    crtWarp:
+        'repeating-linear-gradient(0deg, hsl(var(--primary) / 0.12) 0 2px, transparent 2px 4px), radial-gradient(80% 60% at 50% 50%, hsl(var(--primary) / 0.4), transparent 75%)',
+    ferrofluid:
+        'radial-gradient(8% 12% at 20% 35%, hsl(var(--primary) / 0.7), transparent), radial-gradient(6% 9% at 70% 60%, hsl(var(--primary) / 0.6), transparent), radial-gradient(5% 8% at 45% 80%, hsl(var(--primary) / 0.5), transparent)',
+};
+
 function AnimatedBackgroundTile({
     variant,
     accentColor,
     active,
+    live,
     onClick,
+    onPreviewStart,
+    onPreviewEnd,
     label,
 }: {
     variant: BackgroundAnimatedVariant;
     accentColor: string;
     active: boolean;
+    live: boolean;
     onClick: () => void;
+    onPreviewStart: () => void;
+    onPreviewEnd: () => void;
     label: string;
 }) {
     return (
         <button
             type='button'
             onClick={onClick}
+            onPointerEnter={onPreviewStart}
+            onPointerLeave={onPreviewEnd}
+            onFocus={onPreviewStart}
+            onBlur={onPreviewEnd}
+            aria-pressed={active}
             className={cn(
-                'group relative overflow-hidden rounded-xl border text-left transition-all',
+                'group relative overflow-hidden rounded-lg border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/40',
             )}
         >
-            <BackgroundEffectPreview variant={variant} accentColor={accentColor} className='h-32 w-full' preview />
-            <div className='absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/40 to-transparent px-3 pt-10 pb-2.5'>
+            {live ? (
+                <BackgroundEffectPreview variant={variant} accentColor={accentColor} className='h-32 w-full' preview />
+            ) : (
+                <div
+                    className='bg-background h-32 w-full'
+                    style={{ backgroundImage: ANIMATED_PLACEHOLDERS[variant] }}
+                    aria-hidden
+                />
+            )}
+            <div className='fp-fade-t absolute inset-x-0 bottom-0 px-3 pt-10 pb-2.5 [--fp-fade-from:0.85] [--fp-fade:0_0%_0%]'>
                 <p className='truncate text-xs font-semibold text-white'>{label}</p>
             </div>
             {active && (
@@ -229,7 +303,7 @@ function StaticPreviewTile({
             type='button'
             onClick={onClick}
             className={cn(
-                'group relative flex flex-col overflow-hidden rounded-2xl border text-left transition-all',
+                'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-all',
                 active ? 'border-primary' : 'border-border/50 hover:border-primary/35',
             )}
         >
@@ -268,7 +342,7 @@ function MotionOptionCard({
             type='button'
             onClick={onClick}
             className={cn(
-                'flex flex-col gap-2 rounded-2xl border p-5 text-left transition-all',
+                'flex flex-col gap-2 rounded-lg border p-5 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -310,7 +384,7 @@ function LanguageOptionCard({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'group relative flex items-center gap-3 rounded-2xl border p-4 text-left transition-all',
+                'group relative flex items-center gap-3 rounded-lg border p-4 text-left transition-all',
                 active
                     ? 'border-primary bg-primary/10'
                     : 'border-border/60 bg-background/40 hover:border-primary/30 hover:bg-muted/50',
@@ -322,15 +396,13 @@ function LanguageOptionCard({
                 <div className='flex flex-wrap items-center gap-2'>
                     <span className='text-foreground truncate font-semibold'>{nativeName}</span>
                     {rtl && rtlLabel && (
-                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                        <span className='bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-xs font-medium'>
                             {rtlLabel}
                         </span>
                     )}
                 </div>
                 {showEnglishName && <p className='text-muted-foreground mt-0.5 truncate text-xs'>{englishName}</p>}
-                <p className='text-muted-foreground/80 mt-1 font-mono text-[11px] tracking-wide uppercase'>
-                    {localeCode}
-                </p>
+                <p className='text-muted-foreground/80 mt-1 font-mono text-xs tracking-wide uppercase'>{localeCode}</p>
             </div>
             {active && (
                 <span className='bg-primary text-primary-foreground flex h-6 w-6 shrink-0 items-center justify-center rounded-full'>
@@ -374,6 +446,7 @@ export default function AppearanceSettingsPanel() {
     } = useTheme();
     const { navbarHoverReveal, setNavbarHoverReveal } = useNavbarHoverReveal();
     const { navbarSticky, setNavbarSticky } = useNavbarSticky();
+    const { statsLayout, setStatsLayout } = useConsoleStatsLayout();
     const { chromeLayout, setChromeLayout } = useChromeLayout();
     const sidebar = useSidebarPreferences();
     const { showOsInSidebar, setShowOsInSidebar } = useFeatherOsSidebarShortcut();
@@ -386,6 +459,7 @@ export default function AppearanceSettingsPanel() {
     const searchParams = useSearchParams();
 
     const [backgroundTab, setBackgroundTab] = useState<BackgroundTab>('animated');
+    const [previewVariant, setPreviewVariant] = useState<BackgroundAnimatedVariant | null>(null);
     const [fontCategory, setFontCategory] = useState<AppFontCategory>('sans');
     const [imageUrl, setImageUrl] = useState(backgroundImage);
     const [customAccentHex, setCustomAccentHex] = useState('#7c3aed');
@@ -400,7 +474,8 @@ export default function AppearanceSettingsPanel() {
         sectionParam === 'layout' ||
         sectionParam === 'sidebar' ||
         sectionParam === 'motion' ||
-        sectionParam === 'language'
+        sectionParam === 'language' ||
+        sectionParam === 'privacy'
             ? sectionParam
             : 'theme';
 
@@ -465,17 +540,14 @@ export default function AppearanceSettingsPanel() {
     if (!mounted) {
         return (
             <div className='space-y-4'>
-                <div className='bg-muted/30 h-64 animate-pulse rounded-2xl' />
+                <div className='bg-muted/30 h-64 animate-pulse rounded-lg' />
             </div>
         );
     }
 
     return (
         <div className='grid gap-6 lg:grid-cols-[minmax(0,220px)_1fr]'>
-            <nav
-                ref={navRef}
-                className='fp-surface flex gap-1 self-start overflow-x-auto rounded-2xl border p-2 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
-            >
+            <nav ref={navRef} className='flex flex-wrap gap-1 self-start lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap'>
                 {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active = section === item.id;
@@ -486,10 +558,10 @@ export default function AppearanceSettingsPanel() {
                             aria-current={active ? 'page' : undefined}
                             onClick={() => setSection(item.id)}
                             className={cn(
-                                'flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors lg:w-full',
+                                'flex h-9 shrink-0 items-center gap-2.5 rounded-md px-3 text-left transition-colors lg:w-full',
                                 active
-                                    ? 'border-primary/15 bg-primary/10 text-primary'
-                                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground border-transparent',
+                                    ? 'bg-muted text-foreground [&>svg]:text-primary'
+                                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                             )}
                         >
                             <Icon className='h-4 w-4 shrink-0' aria-hidden />
@@ -505,7 +577,7 @@ export default function AppearanceSettingsPanel() {
                 {/* THEME */}
                 {section === 'theme' && (
                     <div className='space-y-6'>
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <SegmentGroup label={t('appearance.theme.modeTitle')} columns={2}>
                                 <SegmentButton
                                     active={theme === 'dark'}
@@ -527,7 +599,7 @@ export default function AppearanceSettingsPanel() {
                         </FormSection>
 
                         {(themePacks.length > 1 || uiPacks.length > 0) && (
-                            <FormSection variant='inset' className='space-y-4'>
+                            <FormSection variant='plain' className='space-y-4'>
                                 {themePacks.length > 1 && (
                                     <div>
                                         <p className='text-foreground mb-1 text-sm font-semibold'>
@@ -536,7 +608,7 @@ export default function AppearanceSettingsPanel() {
                                         <p className='text-muted-foreground mb-3 text-xs'>
                                             {t('appearance.themePack.description')}
                                         </p>
-                                        <div className='grid gap-2 sm:grid-cols-2'>
+                                        <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                                             {themePacks.map((pack) => (
                                                 <button
                                                     key={pack.id}
@@ -544,7 +616,7 @@ export default function AppearanceSettingsPanel() {
                                                     disabled={isThemePackLocked}
                                                     onClick={() => !isThemePackLocked && setThemePackId(pack.id)}
                                                     className={cn(
-                                                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                        'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                         themePackId === pack.id
                                                             ? 'border-primary/40 bg-primary/10'
                                                             : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -579,7 +651,7 @@ export default function AppearanceSettingsPanel() {
                                                 disabled={isUiPackLocked}
                                                 onClick={() => !isUiPackLocked && setUiPackId('none')}
                                                 className={cn(
-                                                    'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                    'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                     uiPackId === 'none' || !uiPackId
                                                         ? 'border-primary/40 bg-primary/10'
                                                         : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -597,7 +669,7 @@ export default function AppearanceSettingsPanel() {
                                                     disabled={isUiPackLocked}
                                                     onClick={() => !isUiPackLocked && setUiPackId(pack.id)}
                                                     className={cn(
-                                                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                                                        'rounded-lg border px-3.5 py-3 text-left transition-colors',
                                                         uiPackId === pack.id
                                                             ? 'border-primary/40 bg-primary/10'
                                                             : 'border-border/60 bg-background/40 hover:bg-muted/50',
@@ -621,7 +693,7 @@ export default function AppearanceSettingsPanel() {
                             </FormSection>
                         )}
 
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <p className='text-foreground mb-4 text-sm font-semibold'>{t('appearance.accentColor')}</p>
                             <div className='grid grid-cols-5 gap-3 sm:grid-cols-8 lg:grid-cols-10'>
                                 {ACCENT_PRESET_IDS.map((presetId) => {
@@ -662,7 +734,7 @@ export default function AppearanceSettingsPanel() {
                             </div>
                         </FormSection>
 
-                        <FormSection variant='inset' className='space-y-4'>
+                        <FormSection variant='plain' className='space-y-4'>
                             <div>
                                 <p className='text-foreground text-sm font-semibold'>
                                     {t('appearance.customAccent.title')}
@@ -677,7 +749,7 @@ export default function AppearanceSettingsPanel() {
                                     value={customAccentHex}
                                     disabled={isAccentColorLocked}
                                     onChange={(e) => applyCustomAccent(e.target.value)}
-                                    className='border-border h-12 w-16 cursor-pointer rounded-xl border disabled:cursor-not-allowed disabled:opacity-50'
+                                    className='border-border h-9 w-16 cursor-pointer rounded-md border disabled:cursor-not-allowed disabled:opacity-50'
                                     aria-label={t('appearance.customAccent.pickerLabel')}
                                 />
                                 <Input
@@ -730,7 +802,7 @@ export default function AppearanceSettingsPanel() {
                 {section === 'background' && (
                     <div className='space-y-6'>
                         {isBackgroundDisabled ? (
-                            <FormSection variant='inset' className='border-amber-500/20 bg-amber-500/5'>
+                            <FormSection variant='plain'>
                                 <p className='text-foreground text-sm font-medium'>
                                     {theme === 'light'
                                         ? t('appearance.background.notAvailableInLight')
@@ -762,6 +834,11 @@ export default function AppearanceSettingsPanel() {
                                                     variant={variant}
                                                     accentColor={accentColor}
                                                     active={isActive}
+                                                    live={isActive || previewVariant === variant}
+                                                    onPreviewStart={() => setPreviewVariant(variant)}
+                                                    onPreviewEnd={() =>
+                                                        setPreviewVariant((cur) => (cur === variant ? null : cur))
+                                                    }
                                                     label={t(`appearance.background.variants.${variant}`)}
                                                     onClick={() => {
                                                         setBackgroundType('aurora');
@@ -796,7 +873,7 @@ export default function AppearanceSettingsPanel() {
                                 )}
 
                                 {backgroundTab === 'custom' && (
-                                    <FormSection variant='inset' className='space-y-5'>
+                                    <FormSection variant='plain' className='space-y-5'>
                                         <StaticPreviewTile
                                             active={backgroundType === 'image'}
                                             onClick={() => setBackgroundType('image')}
@@ -835,7 +912,7 @@ export default function AppearanceSettingsPanel() {
                                                         setBackgroundImage(e.target.value);
                                                         setBackgroundType('solid');
                                                     }}
-                                                    className='border-border h-12 w-16 cursor-pointer rounded-xl border'
+                                                    className='border-border h-9 w-16 cursor-pointer rounded-md border'
                                                 />
                                                 <Input
                                                     label={t('appearance.background.customColor')}
@@ -876,7 +953,7 @@ export default function AppearanceSettingsPanel() {
                                     </FormSection>
                                 )}
 
-                                <FormSection variant='inset' className='space-y-6'>
+                                <FormSection variant='plain' className='space-y-6'>
                                     <SegmentGroup label={t('appearance.background.backdropBlur')} columns={3}>
                                         {BLUR_STEPS.map((px) => (
                                             <SegmentButton
@@ -954,13 +1031,13 @@ export default function AppearanceSettingsPanel() {
                                     type='button'
                                     onClick={() => setFontFamily(font.value)}
                                     className={cn(
-                                        'border-border/60 bg-background/40 hover:border-primary/40 flex flex-col rounded-xl border p-4 text-left transition-colors',
+                                        'fp-surface-inset hover:border-primary/40 flex flex-col rounded-lg border p-4 text-left transition-colors',
                                         fontFamily === font.value && 'border-primary bg-primary/10',
                                     )}
                                 >
                                     <div className='mb-3 flex items-start justify-between gap-2'>
                                         <div>
-                                            <p className='text-foreground text-sm font-bold'>{font.name}</p>
+                                            <p className='text-foreground text-sm font-semibold'>{font.name}</p>
                                             {font.sampleKey && (
                                                 <p className='text-muted-foreground text-xs'>
                                                     {t(`appearance.fonts.samples.${font.sampleKey}`)}
@@ -991,49 +1068,64 @@ export default function AppearanceSettingsPanel() {
 
                 {/* LAYOUT */}
                 {section === 'layout' && (
-                    <div>
-                        <FormSection variant='inset' className='space-y-6'>
-                            <SegmentGroup
+                    <div className='space-y-6'>
+                        <FormSection variant='plain' className='space-y-6'>
+                            <VisualChoiceGroup label={t('appearance.chromeLayout.title')}>
+                                {(['modern', 'classic'] as const).map((value) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={chromeLayout === value}
+                                        onClick={() => setChromeLayout(value)}
+                                        label={t(
+                                            value === 'modern'
+                                                ? 'appearance.chromeLayout.compactModern'
+                                                : 'appearance.chromeLayout.compactClassic',
+                                        )}
+                                        hint={t(`appearance.chromeLayout.${value}Hint`)}
+                                        preview={<ShellWireframe variant={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
+                            <VisualChoiceGroup
                                 label={t('appearance.density.title')}
                                 hint={t('appearance.density.hint')}
                                 columns={3}
                             >
                                 {UI_DENSITIES.map((value) => (
-                                    <SegmentButton
+                                    <VisualOption
                                         key={value}
                                         active={density === value}
                                         onClick={() => setDensity(value)}
-                                    >
-                                        {t(`appearance.density.${value}`)}
-                                    </SegmentButton>
+                                        label={t(`appearance.density.${value}`)}
+                                        preview={<DensityWireframe density={value} />}
+                                    />
                                 ))}
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.chromeLayout.title')} columns={2}>
-                                <SegmentButton
-                                    active={chromeLayout === 'modern'}
-                                    onClick={() => setChromeLayout('modern')}
-                                >
-                                    <LayoutTemplate className='h-4 w-4' aria-hidden />
-                                    {t('appearance.chromeLayout.compactModern')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={chromeLayout === 'classic'}
-                                    onClick={() => setChromeLayout('classic')}
-                                >
-                                    <PanelTop className='h-4 w-4' aria-hidden />
-                                    {t('appearance.chromeLayout.compactClassic')}
-                                </SegmentButton>
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.navbarSticky.title')} columns={2}>
-                                <SegmentButton active={navbarSticky} onClick={() => setNavbarSticky(true)}>
-                                    {t('appearance.navbarSticky.on')}
-                                </SegmentButton>
-                                <SegmentButton active={!navbarSticky} onClick={() => setNavbarSticky(false)}>
-                                    {t('appearance.navbarSticky.off')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                            </VisualChoiceGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
+                            <VisualChoiceGroup label={t('appearance.navbarSticky.title')}>
+                                {([true, false] as const).map((value) => (
+                                    <VisualOption
+                                        key={String(value)}
+                                        active={navbarSticky === value}
+                                        onClick={() => setNavbarSticky(value)}
+                                        label={t(value ? 'appearance.navbarSticky.on' : 'appearance.navbarSticky.off')}
+                                        hint={t(
+                                            value
+                                                ? 'appearance.navbarSticky.onHint'
+                                                : 'appearance.navbarSticky.offHint',
+                                        )}
+                                        preview={<TopBarWireframe sticky={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
                             {chromeLayout === 'modern' && (
-                                <SegmentGroup label={t('appearance.navbarHoverReveal.title')} columns={2}>
+                                <SegmentGroup
+                                    label={t('appearance.navbarHoverReveal.title')}
+                                    hint={navbarHoverReveal ? t('appearance.navbarHoverReveal.onHint') : undefined}
+                                    columns={2}
+                                >
                                     <SegmentButton
                                         active={!navbarHoverReveal}
                                         onClick={() => setNavbarHoverReveal(false)}
@@ -1049,39 +1141,59 @@ export default function AppearanceSettingsPanel() {
                                 </SegmentGroup>
                             )}
                         </FormSection>
+
+                        <FormSection variant='plain'>
+                            <VisualChoiceGroup
+                                label={t('appearance.consoleStatsLayout.title')}
+                                hint={t('appearance.consoleStatsLayout.hint')}
+                            >
+                                {CONSOLE_STATS_LAYOUTS.map((value) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={statsLayout === value}
+                                        onClick={() => setStatsLayout(value)}
+                                        label={t(`appearance.consoleStatsLayout.${value}`)}
+                                        preview={<ConsoleStatsWireframe layout={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
+                        </FormSection>
                     </div>
                 )}
 
                 {/* SIDEBAR */}
                 {section === 'sidebar' && (
-                    <div>
-                        <FormSection variant='inset' className='space-y-6'>
-                            <SegmentGroup label={t('appearance.sidebar.positionTitle')} columns={3}>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'left'}
-                                    onClick={() => sidebar.setSidebarPosition('left')}
-                                >
-                                    <PanelLeft className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionLeft')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'right'}
-                                    onClick={() => sidebar.setSidebarPosition('right')}
-                                >
-                                    <PanelRight className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionRight')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarPosition === 'bottom'}
-                                    onClick={() => sidebar.setSidebarPosition('bottom')}
-                                >
-                                    <PanelBottom className='h-4 w-4' aria-hidden />
-                                    {t('appearance.sidebar.positionBottom')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                    <div className='space-y-6'>
+                        <FormSection variant='plain' className='space-y-6'>
+                            <VisualChoiceGroup label={t('appearance.sidebar.positionTitle')} columns={3}>
+                                {(
+                                    [
+                                        ['left', 'positionLeft'],
+                                        ['right', 'positionRight'],
+                                        ['bottom', 'positionBottom'],
+                                    ] as const
+                                ).map(([value, key]) => (
+                                    <VisualOption
+                                        key={value}
+                                        active={sidebar.sidebarPosition === value}
+                                        onClick={() => sidebar.setSidebarPosition(value)}
+                                        label={t(`appearance.sidebar.${key}`)}
+                                        hint={t(`appearance.sidebar.${key}Hint`)}
+                                        preview={<SidebarPositionWireframe position={value} />}
+                                    />
+                                ))}
+                            </VisualChoiceGroup>
                             {sidebar.sidebarPosition === 'bottom' && (
                                 <>
-                                    <SegmentGroup label={t('appearance.sidebar.dockDisplayTitle')} columns={2}>
+                                    <SegmentGroup
+                                        label={t('appearance.sidebar.dockDisplayTitle')}
+                                        hint={t(
+                                            sidebar.dockDisplay === 'icons'
+                                                ? 'appearance.sidebar.dockIconsHint'
+                                                : 'appearance.sidebar.dockLabelsHint',
+                                        )}
+                                        columns={2}
+                                    >
                                         <SegmentButton
                                             active={sidebar.dockDisplay === 'icons'}
                                             onClick={() => sidebar.setDockDisplay('icons')}
@@ -1095,64 +1207,32 @@ export default function AppearanceSettingsPanel() {
                                             {t('appearance.sidebar.dockLabels')}
                                         </SegmentButton>
                                     </SegmentGroup>
-                                    <SegmentGroup label={t('appearance.sidebar.dockSizeTitle')} columns={3}>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'sm'}
-                                            onClick={() => sidebar.setDockSize('sm')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeSmall')}
-                                        </SegmentButton>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'md'}
-                                            onClick={() => sidebar.setDockSize('md')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeMedium')}
-                                        </SegmentButton>
-                                        <SegmentButton
-                                            active={sidebar.dockSize === 'lg'}
-                                            onClick={() => sidebar.setDockSize('lg')}
-                                        >
-                                            {t('appearance.sidebar.dockSizeLarge')}
-                                        </SegmentButton>
+                                    <SegmentGroup
+                                        label={t('appearance.sidebar.dockSizeTitle')}
+                                        hint={t(DOCK_SIZE_KEYS[sidebar.dockSize] + 'Hint')}
+                                        columns={3}
+                                    >
+                                        {(['sm', 'md', 'lg'] as const).map((value) => (
+                                            <SegmentButton
+                                                key={value}
+                                                active={sidebar.dockSize === value}
+                                                onClick={() => sidebar.setDockSize(value)}
+                                            >
+                                                {t(DOCK_SIZE_KEYS[value])}
+                                            </SegmentButton>
+                                        ))}
                                     </SegmentGroup>
                                 </>
                             )}
-                            <SegmentGroup label={t('appearance.sidebar.togglePlacementTitle')} columns={3}>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'sidebar'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('sidebar')}
-                                >
-                                    {t('appearance.sidebar.toggleOnSidebar')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'navbar'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('navbar')}
-                                >
-                                    {t('appearance.sidebar.toggleOnNavbar')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarTogglePlacement === 'both'}
-                                    onClick={() => sidebar.setSidebarTogglePlacement('both')}
-                                >
-                                    {t('appearance.sidebar.toggleBoth')}
-                                </SegmentButton>
-                            </SegmentGroup>
-                            <SegmentGroup label={t('appearance.sidebar.densityTitle')} columns={2}>
-                                <SegmentButton
-                                    active={sidebar.sidebarDensity === 'comfortable'}
-                                    onClick={() => sidebar.setSidebarDensity('comfortable')}
-                                >
-                                    {t('appearance.sidebar.comfortable')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarDensity === 'compact'}
-                                    onClick={() => sidebar.setSidebarDensity('compact')}
-                                >
-                                    {t('appearance.sidebar.compact')}
-                                </SegmentButton>
-                            </SegmentGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
                             {chromeLayout === 'modern' && (
-                                <SegmentGroup label={t('appearance.sidebar.styleTitle')} columns={2}>
+                                <SegmentGroup
+                                    label={t('appearance.sidebar.styleTitle')}
+                                    hint={t(`appearance.sidebar.${sidebar.sidebarStyle}Hint`)}
+                                    columns={2}
+                                >
                                     <SegmentButton
                                         active={sidebar.sidebarStyle === 'glass'}
                                         onClick={() => sidebar.setSidebarStyle('glass')}
@@ -1167,53 +1247,72 @@ export default function AppearanceSettingsPanel() {
                                     </SegmentButton>
                                 </SegmentGroup>
                             )}
-                            <SegmentGroup label={t('appearance.sidebar.glowTitle')} columns={3}>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.glowTitle')}
+                                hint={t(GLOW_KEYS[sidebar.sidebarGlow] + 'Hint')}
+                                columns={3}
+                            >
+                                {(['none', 'subtle', 'accent'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.sidebarGlow === value}
+                                        onClick={() => sidebar.setSidebarGlow(value)}
+                                    >
+                                        {value !== 'none' && <Sparkles className='h-3 w-3' aria-hidden />}
+                                        {t(GLOW_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
+                            </SegmentGroup>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.densityTitle')}
+                                hint={t(`appearance.sidebar.${sidebar.sidebarDensity}Hint`)}
+                                columns={2}
+                            >
                                 <SegmentButton
-                                    active={sidebar.sidebarGlow === 'none'}
-                                    onClick={() => sidebar.setSidebarGlow('none')}
+                                    active={sidebar.sidebarDensity === 'comfortable'}
+                                    onClick={() => sidebar.setSidebarDensity('comfortable')}
                                 >
-                                    {t('appearance.sidebar.glowNone')}
+                                    {t('appearance.sidebar.comfortable')}
                                 </SegmentButton>
                                 <SegmentButton
-                                    active={sidebar.sidebarGlow === 'subtle'}
-                                    onClick={() => sidebar.setSidebarGlow('subtle')}
+                                    active={sidebar.sidebarDensity === 'compact'}
+                                    onClick={() => sidebar.setSidebarDensity('compact')}
                                 >
-                                    <Sparkles className='h-3 w-3' aria-hidden />
-                                    {t('appearance.sidebar.glowSubtle')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.sidebarGlow === 'accent'}
-                                    onClick={() => sidebar.setSidebarGlow('accent')}
-                                >
-                                    <Sparkles className='h-3 w-3' aria-hidden />
-                                    {t('appearance.sidebar.glowAccent')}
+                                    {t('appearance.sidebar.compact')}
                                 </SegmentButton>
                             </SegmentGroup>
-                            <SegmentGroup label={t('appearance.sidebar.iconLibraryTitle')} columns={2}>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'lucide'}
-                                    onClick={() => sidebar.setIconLibrary('lucide')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryLucide')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'tabler'}
-                                    onClick={() => sidebar.setIconLibrary('tabler')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryTabler')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'mdi'}
-                                    onClick={() => sidebar.setIconLibrary('mdi')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryMdi')}
-                                </SegmentButton>
-                                <SegmentButton
-                                    active={sidebar.iconLibrary === 'phosphor'}
-                                    onClick={() => sidebar.setIconLibrary('phosphor')}
-                                >
-                                    {t('appearance.sidebar.iconLibraryPhosphor')}
-                                </SegmentButton>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.iconLibraryTitle')}
+                                hint={t(ICON_LIBRARY_KEYS[sidebar.iconLibrary] + 'Hint')}
+                                columns={2}
+                            >
+                                {(['lucide', 'tabler', 'mdi', 'phosphor'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.iconLibrary === value}
+                                        onClick={() => sidebar.setIconLibrary(value)}
+                                    >
+                                        {t(ICON_LIBRARY_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
+                            </SegmentGroup>
+                        </FormSection>
+
+                        <FormSection variant='plain' className='space-y-6'>
+                            <SegmentGroup
+                                label={t('appearance.sidebar.togglePlacementTitle')}
+                                hint={t(TOGGLE_PLACEMENT_KEYS[sidebar.sidebarTogglePlacement] + 'Hint')}
+                                columns={3}
+                            >
+                                {(['sidebar', 'navbar', 'both'] as const).map((value) => (
+                                    <SegmentButton
+                                        key={value}
+                                        active={sidebar.sidebarTogglePlacement === value}
+                                        onClick={() => sidebar.setSidebarTogglePlacement(value)}
+                                    >
+                                        {t(TOGGLE_PLACEMENT_KEYS[value])}
+                                    </SegmentButton>
+                                ))}
                             </SegmentGroup>
                             {gameModuleEnabled && (
                                 <SegmentGroup
@@ -1266,16 +1365,16 @@ export default function AppearanceSettingsPanel() {
                 {section === 'language' && (
                     <div className='space-y-4'>
                         {isLocaleLocked && (
-                            <FormSection variant='inset' className='border-amber-500/20 bg-amber-500/5'>
+                            <FormSection variant='plain'>
                                 <p className='text-foreground text-sm font-medium'>
                                     {t('appearance.languageLockedByAdmin')}
                                 </p>
                             </FormSection>
                         )}
-                        <FormSection variant='inset'>
+                        <FormSection variant='plain'>
                             <div className='mb-4 flex items-start gap-3'>
-                                <div className='bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
-                                    <Globe className='h-5 w-5' aria-hidden />
+                                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
+                                    <Globe className='h-4 w-4' aria-hidden />
                                 </div>
                                 <div>
                                     <p className='text-foreground text-sm font-semibold'>{t('appearance.language')}</p>
@@ -1302,6 +1401,9 @@ export default function AppearanceSettingsPanel() {
                         </FormSection>
                     </div>
                 )}
+
+                {/* PRIVACY */}
+                {section === 'privacy' && <PrivacySettingsPanel />}
             </PageCard>
         </div>
     );

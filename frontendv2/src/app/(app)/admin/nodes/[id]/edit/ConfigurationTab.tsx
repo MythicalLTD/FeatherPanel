@@ -43,15 +43,15 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
             <div className='grid grid-cols-1 gap-8 md:grid-cols-2'>
                 <div className='space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_type')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.daemon_type')}</Label>
                         <Input value={daemonLabel} disabled readOnly />
-                        <p className='text-muted-foreground/70 text-xs italic'>
+                        <p className='text-muted-foreground text-xs'>
                             {t('admin.node.form.daemon_type_immutable_help')}
                         </p>
                     </div>
                     <div className='grid grid-cols-2 gap-4'>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.memory')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.memory')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -60,13 +60,13 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                                         setForm({ ...form, memory: parseInt(e.target.value) || 0 })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.memory_overallocate')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.memory_overallocate')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -78,7 +78,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                                         })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     %
                                 </span>
                             </div>
@@ -86,7 +86,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                     </div>
                     <div className='grid grid-cols-2 gap-4'>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.disk')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.disk')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -95,13 +95,13 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                                         setForm({ ...form, disk: parseInt(e.target.value) || 0 })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     {t('admin.node.form.memory_mib')}
                                 </span>
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-sm font-semibold'>{t('admin.node.form.disk_overallocate')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.node.form.disk_overallocate')}</Label>
                             <div className='relative'>
                                 <Input
                                     type='number'
@@ -113,7 +113,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                                         })
                                     }
                                 />
-                                <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                                <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                                     %
                                 </span>
                             </div>
@@ -122,7 +122,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                 </div>
                 <div className='space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.daemon_base')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.daemon_base')}</Label>
                         <Input
                             placeholder={defaultDaemonBase(form.daemon_type)}
                             value={form.daemonBase}
@@ -131,9 +131,7 @@ export function ConfigurationTab({ form, setForm, errors, originalDaemonType }: 
                             }
                             error={!!errors.daemonBase}
                         />
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.node.form.daemon_base_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.node.form.daemon_base_help')}</p>
                     </div>
                 </div>
             </div>

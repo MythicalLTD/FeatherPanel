@@ -29,7 +29,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { Loader2, Plus, Trash2, RefreshCw, Upload, MailX, ShieldCheck, Search, X, AlertCircle } from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { Loader2, Plus, Trash2, RefreshCw, Upload, MailX, ShieldCheck, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -79,6 +80,7 @@ function formatAddedAt(iso: string | null): string {
 export default function BlockedEmailDomainsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [rows, setRows] = useState<BlockedRow[]>([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -126,6 +128,7 @@ export default function BlockedEmailDomainsPage() {
             const effectivePage = opts?.page ?? page;
             const effectiveSearch = opts?.search ?? debouncedSearch;
             setLoading(true);
+            setLoadError(null);
             try {
                 const res = await axios.get<{ success: boolean; data?: ListResponse; message?: string }>(
                     '/api/admin/blocked-email-domains',
@@ -139,12 +142,12 @@ export default function BlockedEmailDomainsPage() {
                     setBlockingEnabled(res.data.data.blocking_enabled === 'true');
                     setPresetFile(res.data.data.preset_source_path || '');
                 } else {
-                    toast.error(
+                    setLoadError(
                         getApiErrorMessageFromPayload(res.data, t, 'admin.blocked_email_domains.messages.load_failed'),
                     );
                 }
             } catch (error) {
-                toast.error(getApiErrorMessage(error, t, 'admin.blocked_email_domains.messages.load_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.blocked_email_domains.messages.load_failed'));
             } finally {
                 setLoading(false);
             }
@@ -171,13 +174,13 @@ export default function BlockedEmailDomainsPage() {
 
     const sourceBadgeClass = (source: string) => {
         if (source === 'manual') {
-            return 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300';
+            return 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400';
         }
         if (source === 'preset') {
             return 'border-primary/25 bg-primary/10 text-primary dark:text-primary';
         }
         if (source === 'import') {
-            return 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-200';
+            return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
         }
         return 'border-border bg-muted text-muted-foreground';
     };
@@ -422,7 +425,7 @@ export default function BlockedEmailDomainsPage() {
                         {t('admin.blocked_email_domains.import_dialog_intro')}
                     </p>
                     <Tabs value={importTab} onValueChange={setImportTab} className='mt-4'>
-                        <TabsList className='grid h-auto w-full grid-cols-3 gap-1'>
+                        <TabsList className='grid w-full grid-cols-3 gap-1'>
                             <TabsTrigger value='preset'>
                                 {t('admin.blocked_email_domains.import_tab_preset')}
                             </TabsTrigger>
@@ -433,7 +436,7 @@ export default function BlockedEmailDomainsPage() {
                             <p className='text-muted-foreground text-sm'>
                                 {t('admin.blocked_email_domains.import_preset_body')}
                             </p>
-                            <p className='text-muted-foreground border-border/60 bg-muted/20 rounded-lg border px-3 py-2 font-mono text-xs'>
+                            <p className='fp-surface-inset text-muted-foreground rounded-lg border px-3 py-2 font-mono text-xs'>
                                 {presetFile || '-'}
                             </p>
                         </TabsContent>
@@ -469,7 +472,7 @@ export default function BlockedEmailDomainsPage() {
                         </TabsContent>
                     </Tabs>
                 </DialogContent>
-                <DialogFooter className='mt-6 flex-wrap gap-2 sm:justify-end'>
+                <DialogFooter className='flex-wrap gap-2 sm:justify-end'>
                     <Button variant='outline' type='button' disabled={importBusy} onClick={() => setImportOpen(false)}>
                         {t('admin.blocked_email_domains.import_cancel')}
                     </Button>
@@ -534,13 +537,13 @@ export default function BlockedEmailDomainsPage() {
                             id='new-domain-input'
                             placeholder={t('admin.blocked_email_domains.add_placeholder')}
                             value={newDomain}
-                            className='h-11'
+
                             onChange={(e) => setNewDomain(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
                         />
                     </div>
                     <Button
-                        className='h-11 shrink-0 sm:min-w-[120px]'
+                        className='shrink-0 sm:min-w-[120px]'
                         disabled={adding || !newDomain.trim()}
                         onClick={handleAdd}
                     >
@@ -556,12 +559,13 @@ export default function BlockedEmailDomainsPage() {
                 </div>
             </PageCard>
 
-            <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                 <div className='group relative w-full min-w-0 flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.blocked_email_domains.search_placeholder')}
-                        className='h-11 w-full pl-10'
+                        aria-label={t('admin.blocked_email_domains.search_placeholder')}
+                        className='w-full pl-9'
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -601,6 +605,8 @@ export default function BlockedEmailDomainsPage() {
 
             {loading ? (
                 <TableSkeleton count={6} />
+            ) : loadError && rows.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : isFilteredEmpty ? (
                 <EmptyState
                     icon={Search}
@@ -620,7 +626,7 @@ export default function BlockedEmailDomainsPage() {
                 />
             ) : isTrulyEmpty ? (
                 <EmptyState
-                    icon={AlertCircle}
+                    icon={MailX}
                     title={t('admin.blocked_email_domains.empty')}
                     description={t('admin.blocked_email_domains.empty_hint')}
                     action={
@@ -662,7 +668,7 @@ export default function BlockedEmailDomainsPage() {
                         <Button
                             variant='ghost'
                             size='sm'
-                            className='text-destructive hover:bg-destructive/10 hover:text-destructive h-11 w-11 p-0 lg:h-8 lg:w-8'
+                            className='hover:bg-destructive/10 hover:text-destructive h-9 w-9 p-0 lg:h-8 lg:w-8'
                             type='button'
                             title={t('common.delete')}
                             aria-label={t('common.delete')}

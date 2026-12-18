@@ -15,14 +15,16 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, useRouter, usePathname } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
-import { Globe, Plus, Trash2, RefreshCw, AlertTriangle, Lock, Loader2 } from 'lucide-react';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
+import { Globe, Plus, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -36,6 +38,8 @@ import type { SubdomainOverview, SubdomainEntry } from '@/types/server';
 import { safeBack } from '@/lib/safe-back';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { SubdomainCreateDialog } from './SubdomainCreateDialog';
 
 export default function ServerSubdomainsPage() {
     const { uuidShort } = useParams() as { uuidShort: string };
@@ -58,6 +62,9 @@ export default function ServerSubdomainsPage() {
     const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
     const [selectedSubdomain, setSelectedSubdomain] = React.useState<SubdomainEntry | null>(null);
     const [deleting, setDeleting] = React.useState(false);
+    const createDialog = useQueryDialog('create');
+
+    const [loadError, setLoadError] = React.useState<string | null>(null);
 
     const fetchData = React.useCallback(async () => {
         if (!uuidShort) return;
@@ -66,6 +73,7 @@ export default function ServerSubdomainsPage() {
             const { data } = await axios.get<{ data: { overview: SubdomainOverview; subdomains: SubdomainEntry[] } }>(
                 `/api/user/servers/${uuidShort}/subdomains`,
             );
+            setLoadError(null);
             if (data?.data?.overview) {
                 setOverview(data.data.overview);
                 if (data.data.overview.subdomains) {
@@ -74,7 +82,7 @@ export default function ServerSubdomainsPage() {
             }
         } catch (error) {
             console.error('Failed to fetch subdomains:', error);
-            toast.error(getApiErrorMessage(error, t, 'serverSubdomains.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'serverSubdomains.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -129,26 +137,17 @@ export default function ServerSubdomainsPage() {
     }
 
     if (loading && subdomains.length === 0) {
-        return (
-            <div key={pathname} className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canManage) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -168,11 +167,11 @@ export default function ServerSubdomainsPage() {
                             <Button
                                 size='default'
                                 variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/subdomains/new`)}
+                                onClick={() => createDialog.open()}
                                 disabled={loading}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverSubdomains.createButton')}
                             </Button>
                         )}
@@ -184,7 +183,7 @@ export default function ServerSubdomainsPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     </div>
@@ -193,28 +192,24 @@ export default function ServerSubdomainsPage() {
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'after-header')} />
 
             {limitReached && (
-                <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-6 backdrop-blur-xl duration-500'>
-                    <div className='relative z-10 flex items-start gap-5'>
-                        <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-500/30 bg-yellow-500/20'>
-                            <AlertTriangle className='h-6 w-6 text-yellow-600 dark:text-yellow-400' />
-                        </div>
-                        <div className='space-y-1'>
-                            <h3 className='text-lg leading-none font-bold tracking-tight text-yellow-600 uppercase dark:text-yellow-400'>
-                                {t('serverSubdomains.limitReached')}
-                            </h3>
-                            <p className='text-sm leading-relaxed font-medium text-yellow-500/80'>
-                                {t('serverSubdomains.limitReachedDescription', {
-                                    limit: String(overview?.max_allowed),
-                                })}
-                            </p>
-                        </div>
+                <div className='fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3'>
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
+                    <div className='space-y-0.5 text-sm'>
+                        <p className='text-foreground font-medium'>{t('serverSubdomains.limitReached')}</p>
+                        <p className='text-muted-foreground'>
+                            {t('serverSubdomains.limitReachedDescription', {
+                                limit: String(overview?.max_allowed),
+                            })}
+                        </p>
                     </div>
                 </div>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'before-subdomains-list')} />
 
-            {subdomains.length === 0 ? (
+            {loadError && subdomains.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchData()} />
+            ) : subdomains.length === 0 ? (
                 <EmptyState
                     title={t('serverSubdomains.noSubdomains')}
                     description={t('serverSubdomains.noSubdomainsDescription')}
@@ -223,7 +218,7 @@ export default function ServerSubdomainsPage() {
                         <Button
                             size='default'
                             variant='default'
-                            onClick={() => router.push(`/server/${uuidShort}/subdomains/new`)}
+                            onClick={() => createDialog.open()}
                             disabled={limitReached}
                         >
                             <Plus className='mr-2 h-6 w-6' />
@@ -232,12 +227,12 @@ export default function ServerSubdomainsPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {subdomains.map((sub) => (
                         <ResourceCard
                             key={sub.uuid}
                             icon={Globe}
-                            iconWrapperClassName='bg-blue-500/10 border-blue-500/20 text-blue-500'
+                            iconWrapperClassName='bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
                             title={sub.subdomain + '.' + sub.domain}
                             description={
                                 <div className='flex flex-col gap-1'>
@@ -263,9 +258,10 @@ export default function ServerSubdomainsPage() {
                                 canDelete && (
                                     <div className='flex items-center gap-3'>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
-                                            variant='destructive'
-                                            className='h-8 w-8 p-0'
+                                            variant='ghost'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                             onClick={() => {
                                                 setSelectedSubdomain(sub);
                                                 setIsDeleteOpen(true);
@@ -278,9 +274,17 @@ export default function ServerSubdomainsPage() {
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
             <WidgetRenderer widgets={getWidgets('server-subdomains', 'after-subdomains-list')} />
+
+            <SubdomainCreateDialog
+                uuidShort={uuidShort}
+                open={createDialog.isOpen}
+                onOpenChange={createDialog.onOpenChange}
+                overview={overview}
+                onCreated={fetchData}
+            />
 
             <Dialog
                 open={isDeleteOpen}

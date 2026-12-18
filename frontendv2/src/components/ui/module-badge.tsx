@@ -16,10 +16,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { cn } from '@/lib/utils';
 import { MODULE_BADGES, type PanelModule } from '@/lib/modules';
 
+// One quiet tone for every module: the label tells them apart, colour would only add noise.
 const MODULE_TONES: Record<PanelModule, string> = {
-    game: 'bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-300',
-    web: 'bg-sky-500/12 text-sky-600 ring-sky-500/25 dark:text-sky-300',
-    vds: 'bg-violet-500/12 text-violet-600 ring-violet-500/25 dark:text-violet-300',
+    game: 'text-muted-foreground ring-border',
+    web: 'text-muted-foreground ring-border',
+    vds: 'text-muted-foreground ring-border',
 };
 
 /** Small GAME / WEB / VDS tag. Same look in sidebars, command palette and dashboard. */
@@ -27,7 +28,7 @@ export function ModuleBadge({ module, className }: { module: PanelModule; classN
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-wide ring-1',
+                'inline-flex shrink-0 items-center rounded px-1 py-0.5 text-[11px] leading-none font-medium tracking-wide ring-1 ring-inset',
                 MODULE_TONES[module],
                 className,
             )}

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 /*
 This file is part of FeatherPanel.
 
@@ -39,11 +38,13 @@ import {
     Pencil,
     Layout,
     Info,
-    Shield,
+    Pin,
     ArrowUp,
     ArrowDown,
 } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -60,9 +61,8 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { copyToClipboard, formatFileSize } from '@/lib/utils';
+import { copyToClipboard, formatFileSize, isEnabled } from '@/lib/utils';
+import { ArticleMarkdown } from '@/components/knowledgebase/ArticleMarkdown';
 import { safeBack } from '@/lib/safe-back';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
@@ -105,6 +105,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
     const router = useRouter();
 
     const [article, setArticle] = useState<Article | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [categories, setCategories] = useState<Category[]>([]);
     const [attachments, setAttachments] = useState<Attachment[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
@@ -136,6 +137,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
     const [categoryArticles, setCategoryArticles] = useState<Article[]>([]);
     const [reorderLoading, setReorderLoading] = useState(false);
     const [hasOrderChanges, setHasOrderChanges] = useState(false);
+    const [tab, setTab] = useState('content');
 
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-knowledgebase-article-edit');
 
@@ -154,12 +156,15 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 setForm(art);
                 markClean();
                 setIconPreview(art.icon);
+                setLoadError(null);
+            } else {
+                setLoadError(t('admin.knowledgebase.articles.messages.fetch_failed'));
             }
             if (catRes.data?.success) setCategories(catRes.data.data.categories);
             if (attRes.data?.success) setAttachments(attRes.data.data.attachments);
             if (tagRes.data?.success) setTags(tagRes.data.data.tags);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.knowledgebase.articles.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.knowledgebase.articles.messages.fetch_failed'));
         }
     }, [id, t, markClean]);
 
@@ -403,12 +408,29 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
         }
     };
 
+    // Never show the form before the article has loaded: saving the empty form would overwrite it.
+    if (!article) {
+        if (!loadError) return <PageLoading />;
+        return (
+            <div className='space-y-6'>
+                <PageHeader title={t('admin.knowledgebase.edit.title')} icon={FileText} />
+                <ErrorState
+                    message={loadError}
+                    onRetry={() => {
+                        setLoadError(null);
+                        void fetchData();
+                    }}
+                />
+            </div>
+        );
+    }
+
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-knowledgebase-article-edit', 'top-of-page')} />
             <PageHeader
                 title={t('admin.knowledgebase.edit.title')}
-                description={t('admin.knowledgebase.edit.subtitle', { title: article?.title || '...' })}
+                description={t('admin.knowledgebase.edit.subtitle', { title: article.title })}
                 icon={FileText}
                 actions={
                     <div className='flex items-center gap-2'>
@@ -429,39 +451,25 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
             <div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
                 <div className='space-y-6 lg:col-span-2'>
                     <WidgetRenderer widgets={getWidgets('admin-knowledgebase-article-edit', 'before-content')} />
-                    <Tabs defaultValue='content' className='w-full'>
-                        <div className='fp-surface mb-6 flex items-center justify-between rounded-2xl border p-2'>
-                            <TabsList className='h-10 bg-transparent'>
-                                <TabsTrigger
-                                    value='content'
-                                    className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary rounded-xl'
-                                >
+                    <Tabs value={tab} onValueChange={setTab} className='w-full'>
+                        <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
+                            <TabsList>
+                                <TabsTrigger value='content'>
                                     <FileText className='mr-2 h-4 w-4' />
                                     {t('admin.knowledgebase.edit.tabs.content')}
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value='attachments'
-                                    className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary rounded-xl'
-                                >
+                                <TabsTrigger value='attachments'>
                                     <Paperclip className='mr-2 h-4 w-4' />
                                     {t('admin.knowledgebase.edit.tabs.attachments')}
                                 </TabsTrigger>
-                                <TabsTrigger
-                                    value='tags'
-                                    className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary rounded-xl'
-                                >
+                                <TabsTrigger value='tags'>
                                     <Tags className='mr-2 h-4 w-4' />
                                     {t('admin.knowledgebase.edit.tabs.tags')}
                                 </TabsTrigger>
                             </TabsList>
 
-                            <div className='h-10 px-2'>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    className='h-full rounded-xl'
-                                    onClick={() => setPreviewMode(!previewMode)}
-                                >
+                            <div className={tab === 'content' ? undefined : 'invisible'}>
+                                <Button variant='ghost' size='sm' onClick={() => setPreviewMode(!previewMode)}>
                                     {previewMode ? (
                                         <>
                                             <Pencil className='mr-2 h-4 w-4' />{' '}
@@ -478,116 +486,27 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </div>
 
                         <TabsContent value='content' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-4 rounded-2xl border p-6'>
+                            <div className='fp-surface space-y-4 rounded-lg border p-6'>
                                 <div className='space-y-2'>
                                     <Label htmlFor='title'>{t('admin.knowledgebase.articles.form.title')}</Label>
                                     <Input
                                         id='title'
                                         value={form.title}
                                         onChange={(e) => setForm({ ...form, title: e.target.value })}
-                                        className='h-12 text-lg font-medium'
+                                        className='text-lg font-medium'
                                         placeholder={t('admin.knowledgebase.articles.form.title')}
                                     />
                                 </div>
 
                                 {previewMode ? (
-                                    <div className='prose dark:prose-invert bg-muted/30 border-border/50 min-h-[400px] max-w-none rounded-2xl border p-6'>
-                                        <ReactMarkdown
-                                            remarkPlugins={[remarkGfm]}
-                                            components={{
-                                                p: ({ children }) => (
-                                                    <p className='text-muted-foreground/90 mb-4 leading-relaxed'>
-                                                        {children}
-                                                    </p>
-                                                ),
-                                                code: ({ children }) => (
-                                                    <code className='bg-muted text-primary rounded px-1.5 py-0.5 font-mono text-sm'>
-                                                        {children}
-                                                    </code>
-                                                ),
-                                                pre: ({ children }) => (
-                                                    <pre className='bg-muted/50 border-border/50 my-6 overflow-x-auto rounded-xl border p-4'>
-                                                        {children}
-                                                    </pre>
-                                                ),
-                                                blockquote: ({ children }) => (
-                                                    <blockquote className='border-primary/30 text-muted-foreground my-6 border-l-4 pl-4 italic'>
-                                                        {children}
-                                                    </blockquote>
-                                                ),
-                                                img: ({ ...props }) => (
-                                                    <img
-                                                        {...props}
-                                                        alt={props.alt || ''}
-                                                        className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
-                                                    />
-                                                ),
-                                                a: ({ href, children, ...props }) => {
-                                                    if (
-                                                        href &&
-                                                        /\.(png|jpe?g|gif|webp|svg|bmp|ico)(\?.*)?$/i.test(href)
-                                                    ) {
-                                                        return (
-                                                            <img
-                                                                src={href}
-                                                                alt={typeof children === 'string' ? children : ''}
-                                                                className='border-border/50 mx-auto my-8 block max-w-full rounded-xl border shadow-md'
-                                                            />
-                                                        );
-                                                    }
-                                                    return (
-                                                        <a
-                                                            {...props}
-                                                            href={href}
-                                                            className='text-primary font-medium hover:underline'
-                                                        >
-                                                            {children}
-                                                        </a>
-                                                    );
-                                                },
-                                                table: ({ children }) => (
-                                                    <div className='my-6 overflow-x-auto'>
-                                                        <table className='w-full border-collapse text-sm'>
-                                                            {children}
-                                                        </table>
-                                                    </div>
-                                                ),
-                                                thead: ({ children }) => (
-                                                    <thead className='bg-muted/50'>{children}</thead>
-                                                ),
-                                                tbody: ({ children }) => (
-                                                    <tbody className='divide-border/50 divide-y'>{children}</tbody>
-                                                ),
-                                                tr: ({ children }) => (
-                                                    <tr className='border-border/50 hover:bg-muted/30 border-b transition-colors'>
-                                                        {children}
-                                                    </tr>
-                                                ),
-                                                th: ({ children }) => (
-                                                    <th className='text-foreground border-border/50 border px-4 py-3 text-left font-semibold'>
-                                                        {children}
-                                                    </th>
-                                                ),
-                                                td: ({ children }) => (
-                                                    <td className='text-muted-foreground border-border/50 border px-4 py-3'>
-                                                        {children}
-                                                    </td>
-                                                ),
-                                                strong: ({ children }) => (
-                                                    <strong className='text-foreground font-semibold'>
-                                                        {children}
-                                                    </strong>
-                                                ),
-                                            }}
-                                        >
-                                            {form.content}
-                                        </ReactMarkdown>
+                                    <div className='fp-surface-inset min-h-[400px] rounded-lg border p-6'>
+                                        <ArticleMarkdown content={form.content} />
                                     </div>
                                 ) : (
                                     <textarea
                                         value={form.content}
                                         onChange={(e) => setForm({ ...form, content: e.target.value })}
-                                        className='bg-muted/30 border-border/50 focus:ring-primary/20 min-h-[400px] w-full resize-y rounded-2xl border p-6 font-mono text-sm leading-relaxed transition-all focus:ring-2 focus:outline-none'
+                                        className='fp-surface-inset focus-visible:ring-ring/40 min-h-[400px] w-full resize-y rounded-lg border p-5 font-mono text-sm leading-relaxed focus-visible:ring-2 focus-visible:outline-none'
                                         placeholder={t('admin.knowledgebase.articles.form.content')}
                                     />
                                 )}
@@ -595,18 +514,18 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='attachments' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-2xl border p-6'>
-                                <div className='flex items-center justify-between'>
-                                    <div>
-                                        <h3 className='text-lg font-bold'>
+                            <div className='fp-surface space-y-6 rounded-lg border p-6'>
+                                <div className='flex flex-wrap items-start justify-between gap-3'>
+                                    <div className='min-w-0'>
+                                        <h3 className='text-base font-semibold'>
                                             {t('admin.knowledgebase.edit.attachments.title')}
                                         </h3>
                                         <p className='text-muted-foreground text-sm'>
                                             {t('admin.knowledgebase.edit.attachments.description')}
                                         </p>
                                     </div>
-                                    <div className='flex items-center gap-4'>
-                                        <div className='bg-muted/30 border-border/50 flex items-center gap-2 rounded-xl border px-3 py-2'>
+                                    <div className='flex flex-wrap items-center gap-3'>
+                                        <div className='flex items-center gap-2'>
                                             <Checkbox
                                                 id='user_downloadable'
                                                 checked={userDownloadable}
@@ -637,55 +556,56 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </div>
 
                                 {attachments.length === 0 ? (
-                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12'>
-                                        <Paperclip className='mb-4 h-12 w-12 opacity-20' />
+                                    <div className='border-border/60 text-muted-foreground flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-sm'>
+                                        <Paperclip className='mb-2 h-5 w-5' />
                                         <p>{t('admin.knowledgebase.edit.attachments.no_attachments')}</p>
                                     </div>
                                 ) : (
-                                    <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+                                    <div className='divide-border/60 border-border/60 divide-y rounded-lg border'>
                                         {attachments.map((att) => (
-                                            <div
-                                                key={att.id}
-                                                className='bg-muted/30 border-border/30 hover:border-primary/30 group rounded-2xl border p-4 transition-all'
-                                            >
-                                                <div className='flex items-start justify-between gap-4'>
-                                                    <div className='flex items-center gap-3 overflow-hidden'>
-                                                        <div className='bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
-                                                            <Paperclip className='text-primary h-5 w-5' />
-                                                        </div>
-                                                        <div className='overflow-hidden'>
-                                                            <p className='truncate text-sm font-semibold'>
-                                                                {att.file_name}
-                                                            </p>
-                                                            <p className='text-muted-foreground text-xs'>
-                                                                {formatFileSize(att.file_size)}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className='flex shrink-0 items-center gap-1'>
-                                                        <Button
-                                                            variant='outline'
-                                                            size='icon'
-                                                            className='h-8 w-8 rounded-lg opacity-0 transition-opacity group-hover:opacity-100'
-                                                            onClick={() => {
-                                                                const isImage = att.file_type.startsWith('image/');
-                                                                const md = isImage
-                                                                    ? `![${att.file_name}](${att.file_path})`
-                                                                    : `[${att.file_name}](${att.file_path})`;
-                                                                copyToClipboard(md, t);
-                                                            }}
-                                                        >
-                                                            <Copy className='h-4 w-4 transition-all active:scale-90' />
-                                                        </Button>
-                                                        <Button
-                                                            variant='destructive'
-                                                            size='icon'
-                                                            className='h-8 w-8 rounded-lg opacity-0 transition-opacity group-hover:opacity-100'
-                                                            onClick={() => handleDeleteAttachment(att.id)}
-                                                        >
-                                                            <Trash2 className='h-4 w-4' />
-                                                        </Button>
-                                                    </div>
+                                            <div key={att.id} className='group flex items-center gap-3 px-4 py-3'>
+                                                <Paperclip className='text-muted-foreground h-4 w-4 shrink-0' />
+                                                <div className='min-w-0 flex-1'>
+                                                    <p className='truncate text-sm font-medium'>{att.file_name}</p>
+                                                    <p className='text-muted-foreground text-xs'>
+                                                        {formatFileSize(att.file_size)}
+                                                        {isEnabled(att.user_downloadable) && (
+                                                            <>
+                                                                {' · '}
+                                                                {t('admin.knowledgebase.edit.attachments.downloadable')}
+                                                            </>
+                                                        )}
+                                                    </p>
+                                                </div>
+                                                <div className='flex shrink-0 items-center gap-0.5'>
+                                                    <Button
+                                                        aria-label={t(
+                                                            'admin.knowledgebase.edit.attachments.copy_markdown',
+                                                        )}
+                                                        title={t('admin.knowledgebase.edit.attachments.copy_markdown')}
+                                                        variant='ghost'
+                                                        size='icon'
+                                                        className='h-8 w-8'
+                                                        onClick={() => {
+                                                            const isImage = att.file_type.startsWith('image/');
+                                                            const md = isImage
+                                                                ? `![${att.file_name}](${att.file_path})`
+                                                                : `[${att.file_name}](${att.file_path})`;
+                                                            copyToClipboard(md, t);
+                                                        }}
+                                                    >
+                                                        <Copy className='h-4 w-4' />
+                                                    </Button>
+                                                    <Button
+                                                        aria-label={t('common.delete')}
+                                                        title={t('common.delete')}
+                                                        variant='ghost'
+                                                        size='icon'
+                                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8'
+                                                        onClick={() => handleDeleteAttachment(att.id)}
+                                                    >
+                                                        <Trash2 className='h-4 w-4' />
+                                                    </Button>
                                                 </div>
                                             </div>
                                         ))}
@@ -695,14 +615,14 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </TabsContent>
 
                         <TabsContent value='tags' className='m-0 border-none p-0 outline-none'>
-                            <div className='fp-surface space-y-6 rounded-2xl border p-6'>
-                                <div className='flex items-center justify-between'>
-                                    <div>
-                                        <h3 className='text-lg font-bold'>
+                            <div className='fp-surface space-y-6 rounded-lg border p-6'>
+                                <div className='flex flex-wrap items-start justify-between gap-3'>
+                                    <div className='min-w-0'>
+                                        <h3 className='text-base font-semibold'>
                                             {t('admin.knowledgebase.edit.tags.title')}
                                         </h3>
                                         <p className='text-muted-foreground text-sm'>
-                                            {t('admin.knowledgebase.help.attachments.description')}
+                                            {t('admin.knowledgebase.edit.tags.description')}
                                         </p>
                                     </div>
                                     <Button variant='outline' onClick={() => setTagsDialogOpen(true)}>
@@ -712,21 +632,26 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </div>
 
                                 {tags.length === 0 ? (
-                                    <div className='border-border/50 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12'>
-                                        <Tags className='mb-4 h-12 w-12 opacity-20' />
+                                    <div className='border-border/60 text-muted-foreground flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-sm'>
+                                        <Tags className='mb-2 h-5 w-5' />
                                         <p>{t('admin.knowledgebase.edit.tags.no_tags')}</p>
                                     </div>
                                 ) : (
-                                    <div className='flex flex-wrap gap-3'>
+                                    <div className='flex flex-wrap gap-2'>
                                         {tags.map((tag) => (
                                             <div
                                                 key={tag.id}
-                                                className='bg-primary/10 border-primary/20 text-primary group flex items-center gap-2 rounded-xl border px-3 py-1.5 transition-all hover:pr-1'
+                                                className='border-border/70 bg-muted/40 flex items-center gap-1 rounded-md border py-1 pr-1 pl-2.5 text-sm'
                                             >
-                                                <span className='text-sm font-medium'>{tag.tag_name}</span>
+                                                <span className='text-muted-foreground'>#</span>
+                                                <span className='font-medium'>{tag.tag_name}</span>
                                                 <button
+                                                    type='button'
+                                                    aria-label={t('admin.knowledgebase.edit.tags.remove', {
+                                                        tag: tag.tag_name,
+                                                    })}
                                                     onClick={() => handleDeleteTag(tag.id)}
-                                                    className='hover:bg-primary/20 flex h-5 w-5 items-center justify-center rounded-lg opacity-0 transition-colors group-hover:opacity-100'
+                                                    className='text-muted-foreground hover:bg-destructive/10 hover:text-destructive ml-0.5 flex h-5 w-5 items-center justify-center rounded transition-colors'
                                                 >
                                                     <X className='h-3 w-3' />
                                                 </button>
@@ -753,8 +678,8 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div className='space-y-6'>
-                    <div className='fp-surface space-y-6 overflow-hidden rounded-2xl border p-6'>
-                        <h3 className='mb-2 text-lg font-bold'>{t('common.details')}</h3>
+                    <div className='fp-surface space-y-5 overflow-hidden rounded-lg border p-5'>
+                        <h3 className='text-base font-semibold'>{t('common.details')}</h3>
 
                         <div className='space-y-2'>
                             <Label>{t('admin.knowledgebase.edit.form.category')}</Label>
@@ -787,7 +712,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                             </Select>
                         </div>
 
-                        <div className='bg-muted/30 flex items-center gap-3 rounded-xl p-4'>
+                        <div className='flex items-center gap-3'>
                             <Checkbox
                                 id='pinned'
                                 checked={form.pinned === 'true'}
@@ -801,7 +726,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         <div className='border-border/30 space-y-3 border-t pt-2'>
                             <Label>{t('admin.knowledgebase.articles.form.icon')}</Label>
                             <div className='flex items-center gap-4'>
-                                <div className='bg-primary/5 border-border/50 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border'>
+                                <div className='bg-muted/40 border-border/60 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border'>
                                     {iconPreview ? (
                                         <Image
                                             src={iconPreview}
@@ -812,7 +737,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                             unoptimized
                                         />
                                     ) : (
-                                        <ImageIcon className='text-muted-foreground/30 h-8 w-8' />
+                                        <ImageIcon className='text-muted-foreground h-5 w-5' />
                                     )}
                                 </div>
                                 <div className='flex-1 space-y-2'>
@@ -837,12 +762,6 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                         </div>
                     </div>
 
-                    <TipCard title={t('admin.knowledgebase.help.attachments.title')} icon={Shield} variant='danger'>
-                        <p className='text-muted-foreground text-sm leading-relaxed'>
-                            {t('admin.knowledgebase.help.attachments.description')}
-                        </p>
-                    </TipCard>
-
                     {/* Article Reordering Section */}
                     {categoryArticles.length > 1 && (
                         <PageCard title={t('admin.knowledgebase.order.title')} icon={ArrowUp}>
@@ -852,7 +771,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                 </p>
                                 {hasOrderChanges && (
                                     <div className='flex items-center justify-between'>
-                                        <div className='text-xs text-amber-500'>
+                                        <div className='text-muted-foreground text-xs'>
                                             {t('admin.knowledgebase.order.unsaved_changes')}
                                         </div>
                                         <Button size='sm' onClick={saveArticleOrder} loading={reorderLoading}>
@@ -866,9 +785,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                         <div
                                             key={catArticle.id}
                                             className={`flex items-center gap-3 py-3 ${
-                                                catArticle.id === article?.id
-                                                    ? 'bg-primary/5 -mx-4 rounded-lg px-4'
-                                                    : ''
+                                                catArticle.id === article?.id ? 'bg-muted/50 -mx-3 rounded-lg px-3' : ''
                                             }`}
                                         >
                                             {/* Position */}
@@ -879,6 +796,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                             {/* Move Buttons */}
                                             <div className='flex flex-col gap-0.5'>
                                                 <Button
+                                                    aria-label={t('common.moveUp')}
                                                     variant='ghost'
                                                     size='icon'
                                                     className='h-5 w-5'
@@ -888,6 +806,7 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                                     <ArrowUp className='h-3 w-3' />
                                                 </Button>
                                                 <Button
+                                                    aria-label={t('common.moveDown')}
                                                     variant='ghost'
                                                     size='icon'
                                                     className='h-5 w-5'
@@ -903,26 +822,29 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                                                 <div className='truncate text-sm font-medium'>
                                                     {catArticle.title}
                                                     {catArticle.id === article?.id && (
-                                                        <span className='text-primary ml-1 text-xs'>
+                                                        <span className='text-muted-foreground ml-1 text-xs font-normal'>
                                                             ({t('common.current')})
                                                         </span>
                                                     )}
                                                 </div>
                                                 <div className='text-muted-foreground mt-0.5 flex items-center gap-2 text-xs'>
                                                     {catArticle.pinned === 'true' && (
-                                                        <span className='text-primary'>
+                                                        <span className='inline-flex items-center gap-1'>
+                                                            <Pin className='h-3 w-3' aria-hidden />
                                                             {t('admin.knowledgebase.articles.form.pinned')}
                                                         </span>
                                                     )}
-                                                    <span
-                                                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs ${
-                                                            catArticle.status === 'published'
-                                                                ? 'bg-green-500/10 text-green-600'
-                                                                : catArticle.status === 'draft'
-                                                                  ? 'bg-yellow-500/10 text-yellow-600'
-                                                                  : 'bg-gray-500/10 text-gray-600'
-                                                        }`}
-                                                    >
+                                                    <span className='inline-flex items-center gap-1.5'>
+                                                        <span
+                                                            aria-hidden
+                                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                                catArticle.status === 'published'
+                                                                    ? 'bg-emerald-500'
+                                                                    : catArticle.status === 'draft'
+                                                                      ? 'bg-amber-500'
+                                                                      : 'bg-muted-foreground/50'
+                                                            }`}
+                                                        />
                                                         {t(`admin.knowledgebase.articles.status.${catArticle.status}`)}
                                                     </span>
                                                 </div>
@@ -949,19 +871,17 @@ export default function ArticleEditPage({ params }: { params: Promise<{ id: stri
                             placeholder={t('admin.knowledgebase.edit.tags.placeholder')}
                             value={newTags}
                             onChange={(e) => setNewTags(e.target.value)}
-                            className='focus-visible:ring-primary/20 h-12 rounded-xl'
+                            className='h-9'
                         />
-                        <p className='text-muted-foreground mt-2 text-center text-[10px] font-medium tracking-wider uppercase'>
+                        <p className='text-muted-foreground mt-2 text-xs'>
                             {t('admin.knowledgebase.edit.tags.messages.added_help')}
                         </p>
                     </div>
                     <DialogFooter>
-                        <Button variant='outline' onClick={() => setTagsDialogOpen(false)} className='rounded-xl'>
+                        <Button variant='outline' onClick={() => setTagsDialogOpen(false)}>
                             {t('common.cancel')}
                         </Button>
-                        <Button onClick={handleAddTags} className='rounded-xl'>
-                            {t('admin.knowledgebase.edit.tags.add')}
-                        </Button>
+                        <Button onClick={handleAddTags}>{t('admin.knowledgebase.edit.tags.add')}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

@@ -51,7 +51,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
     // Grace period: 2FA is required soon, keep working but show how long is left.
     const graceUntil = parseApiDate(user?.two_fa_grace_until ?? null);
     const graceBanner = graceUntil ? (
-        <div className='mb-5 flex shrink-0 flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm sm:flex-row sm:items-center'>
+        <div className='fp-surface-inset mb-5 flex shrink-0 flex-col gap-3 rounded-lg border px-4 py-3 text-sm sm:flex-row sm:items-center'>
             <div className='flex min-w-0 flex-1 items-start gap-3'>
                 <KeyRound className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                 <div className='min-w-0'>
@@ -83,7 +83,7 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
         return (
             <>
                 {graceBanner}
-                <div className='mb-5 flex shrink-0 items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm'>
+                <div className='fp-surface-inset mb-5 flex shrink-0 items-start gap-3 rounded-lg border px-4 py-3 text-sm'>
                     <Wrench className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     <div className='min-w-0'>
                         <p className='font-semibold'>{t('maintenance.adminBanner')}</p>
@@ -99,11 +99,9 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
 
     return (
         <div className='flex min-h-[60vh] items-center justify-center px-4'>
-            <div className='fp-surface w-full max-w-lg rounded-2xl border p-8 text-center'>
-                <div className='mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15'>
-                    <Wrench className='h-6 w-6 text-amber-500' />
-                </div>
-                <h1 className='text-xl font-bold'>{t('maintenance.title')}</h1>
+            <div className='fp-surface w-full max-w-lg rounded-lg border p-8 text-center'>
+                <Wrench className='mx-auto mb-3 h-6 w-6 text-amber-500' />
+                <h1 className='text-xl font-semibold'>{t('maintenance.title')}</h1>
                 <p className='text-muted-foreground mt-2 text-sm whitespace-pre-line'>{message}</p>
                 <div className='mt-6 flex flex-col justify-center gap-2 sm:flex-row'>
                     {statusEnabled && (

@@ -25,7 +25,6 @@ import {
     Info,
     RefreshCw,
     Server,
-    CheckCircle2,
     XCircle,
     Cpu,
     HardDrive,
@@ -38,6 +37,7 @@ import {
     Activity,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface ProxmoxVersion {
     release: string;
@@ -141,10 +141,10 @@ function CircleGauge({
                     />
                 </svg>
                 <div className='absolute inset-0 flex items-center justify-center'>
-                    <span className='text-xs font-bold tabular-nums'>{Math.round(percent)}%</span>
+                    <span className='text-xs font-semibold tabular-nums'>{Math.round(percent)}%</span>
                 </div>
             </div>
-            <span className='text-muted-foreground text-[11px] font-semibold tracking-wide uppercase'>{label}</span>
+            <span className='text-muted-foreground text-xs font-medium'>{label}</span>
             {sub && <span className='text-muted-foreground text-xs'>{sub}</span>}
         </div>
     );
@@ -199,15 +199,15 @@ function NodeCard({ node }: { node: ProxmoxNode }) {
     const diskMax = node.maxdisk ?? 0;
     const diskPct = diskMax > 0 ? (diskUsed / diskMax) * 100 : 0;
 
-    const cpuColor = cpuPct > 80 ? 'text-red-500' : cpuPct > 60 ? 'text-amber-500' : 'text-green-500';
+    const cpuColor = cpuPct > 80 ? 'text-red-500' : cpuPct > 60 ? 'text-amber-500' : 'text-emerald-500';
     const memColor = memPct > 80 ? 'text-red-500' : memPct > 60 ? 'text-amber-500' : 'text-blue-500';
     const diskColor = diskPct > 80 ? 'text-red-500' : diskPct > 60 ? 'text-amber-500' : 'text-primary';
 
     return (
         <div
             className={cn(
-                'space-y-5 rounded-xl border p-5 transition-all',
-                isOnline ? 'border-green-500/20 bg-green-500/5' : 'border-red-500/20 bg-red-500/5 opacity-70',
+                'space-y-5 rounded-lg border p-5 transition-all',
+                isOnline ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-red-500/20 bg-red-500/5 opacity-70',
             )}
         >
             {/* Header */}
@@ -215,34 +215,33 @@ function NodeCard({ node }: { node: ProxmoxNode }) {
                 <div className='flex items-center gap-3'>
                     <div
                         className={cn(
-                            'flex h-9 w-9 items-center justify-center rounded-xl',
-                            isOnline ? 'bg-green-500/10' : 'bg-red-500/10',
+                            'flex h-9 w-9 items-center justify-center rounded-lg',
+                            isOnline ? 'bg-emerald-500/10' : 'bg-red-500/10',
                         )}
                     >
-                        <Server className={cn('h-4.5 w-4.5', isOnline ? 'text-green-500' : 'text-red-500')} />
+                        <Server className={cn('h-4.5 w-4.5', isOnline ? 'text-emerald-500' : 'text-red-500')} />
                     </div>
                     <div>
-                        <p className='font-mono font-bold'>{node.node}</p>
+                        <p className='font-mono font-semibold'>{node.node}</p>
                         <p className='text-muted-foreground text-xs font-semibold'>{node.type}</p>
                     </div>
                 </div>
                 <div className='flex items-center gap-2'>
                     {node.level && (
-                        <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-2 py-0.5 text-xs font-bold uppercase'>
+                        <span className='bg-primary/10 text-primary border-primary/20 rounded-full border px-2 py-0.5 text-xs font-semibold'>
                             {node.level}
                         </span>
                     )}
-                    <span
+                    <Badge
                         className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                            'inline-flex items-center gap-1.5',
                             isOnline
-                                ? 'border border-green-500/20 bg-green-500/10 text-green-600'
-                                : 'border border-red-500/20 bg-red-500/10 text-red-500',
+                                ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                : 'border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
                         )}
                     >
-                        {isOnline ? <CheckCircle2 className='h-3.5 w-3.5' /> : <XCircle className='h-3.5 w-3.5' />}
-                        {node.status.toUpperCase()}
-                    </span>
+                        {node.status.charAt(0).toUpperCase() + node.status.slice(1)}
+                    </Badge>
                 </div>
             </div>
 
@@ -280,7 +279,7 @@ function NodeCard({ node }: { node: ProxmoxNode }) {
                             used={`${cpuPct.toFixed(1)}%`}
                             max={`${node.maxcpu ?? '?'} cores`}
                             pct={cpuPct}
-                            colorClass={cpuPct > 80 ? 'bg-red-500' : cpuPct > 60 ? 'bg-amber-500' : 'bg-green-500'}
+                            colorClass={cpuPct > 80 ? 'bg-red-500' : cpuPct > 60 ? 'bg-amber-500' : 'bg-emerald-500'}
                         />
                         {memMax > 0 && (
                             <StatBar
@@ -364,12 +363,12 @@ export function InfoTab({ nodeId, nodeName }: InfoTabProps) {
                         <Loader2 className='text-primary h-6 w-6 animate-spin' />
                     </div>
                 ) : error ? (
-                    <div className='flex items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-4'>
+                    <div className='flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-4'>
                         <XCircle className='h-5 w-5 shrink-0 text-red-500' />
                         <p className='text-sm font-medium text-red-600'>{error}</p>
                     </div>
                 ) : info && !info.version_ok ? (
-                    <div className='flex items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-4'>
+                    <div className='flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-4'>
                         <XCircle className='h-5 w-5 shrink-0 text-red-500' />
                         <p className='text-sm font-medium text-red-600'>
                             {info.version_error ?? t('admin.vdsNodes.info.version_fetch_failed')}
@@ -391,10 +390,7 @@ export function InfoTab({ nodeId, nodeName }: InfoTabProps) {
                                 value: info.version.console ?? t('admin.vdsNodes.info.pve_console_default'),
                             },
                         ].map(({ icon: Icon, label, value }) => (
-                            <div
-                                key={label}
-                                className='border-border/50 bg-muted/20 flex items-start gap-3 rounded-xl border p-4'
-                            >
+                            <div key={label} className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                                 <Icon className='text-primary mt-0.5 h-5 w-5 shrink-0' />
                                 <div>
                                     <p className='text-muted-foreground text-xs font-medium'>{label}</p>
@@ -425,7 +421,7 @@ export function InfoTab({ nodeId, nodeName }: InfoTabProps) {
                         <Loader2 className='text-primary h-6 w-6 animate-spin' />
                     </div>
                 ) : info && !info.nodes_ok ? (
-                    <div className='flex items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-4'>
+                    <div className='flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-4'>
                         <XCircle className='h-5 w-5 shrink-0 text-red-500' />
                         <p className='text-sm font-medium text-red-600'>
                             {info.nodes_error ?? t('admin.vdsNodes.info.nodes_fetch_failed')}

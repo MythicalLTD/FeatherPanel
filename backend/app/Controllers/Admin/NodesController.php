@@ -29,16 +29,19 @@ use App\Chat\Allocation;
 use App\Helpers\DemoGuard;
 use App\Chat\ServerTransfer;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Helpers\WingsUrlHelper;
 use App\Chat\NodeMetricsSetting;
 use App\Helpers\DaemonCapabilities;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\NodesEvent;
 use App\Helpers\FeatherWingsConfigBuilder;
 use Symfony\Component\HttpFoundation\Request;
 use App\Observability\NodeDaemonObservability;
+use App\Services\Wings\AllocationFirewallSync;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\Servers\ServerTransferInitiator;
 use App\Services\Wings\Exceptions\WingsConnectionException;
@@ -260,8 +263,9 @@ class NodesController
         }
 
         $offset = ($page - 1) * $limit;
-        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
-        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        $nodes = Node::searchNodes(page: $page, limit: $limit, search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
+        $total = Node::getNodesCount(search: $search, locationId: $locationId, excludeNodeId: $excludeNodeId, allowedNodeIds: $allowedNodeIds);
 
         // See enrichNode() for why the daemon token must not appear in list
         // responses (it grants full API access to the node).
@@ -612,11 +616,23 @@ class NodesController
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
         }
 
+        $previousNode = $node;
         $success = Node::updateNodeById($id, $data);
         if (!$success) {
             return ApiResponse::error('Failed to update node', 'NODE_UPDATE_FAILED', 400);
         }
         $node = Node::getNodeById($id);
+
+        // Wings reads the allocation firewall toggle from its config; push it
+        // right away so turning it on or off does not wait for a restart.
+        $allocationFirewallSync = null;
+        if (
+            AllocationFirewallSync::settingsChanged($previousNode, $node)
+            && DaemonCapabilities::fromNode($node)->supports(DaemonCapabilities::FEATURE_ALLOC_FIREWALL)
+        ) {
+            $allocationFirewallSync = AllocationFirewallSync::pushSettings($node);
+        }
+
         Activity::createActivity([
             'user_uuid' => $admin['uuid'] ?? null,
             'name' => 'update_node',
@@ -637,7 +653,12 @@ class NodesController
             );
         }
 
-        return ApiResponse::success(['node' => $this->enrichNode($node)], 'Node updated successfully', 200);
+        $payload = ['node' => $this->enrichNode($node)];
+        if ($allocationFirewallSync !== null) {
+            $payload['allocation_firewall_sync'] = $allocationFirewallSync;
+        }
+
+        return ApiResponse::success($payload, 'Node updated successfully', 200);
     }
 
     #[OA\Delete(
@@ -691,6 +712,7 @@ class NodesController
         if (!$success) {
             return ApiResponse::error('Failed to delete node', 'NODE_DELETE_FAILED', 400);
         }
+        NodeVisibilityService::removeNodeFromPolicies('wings', $id);
         NodeMetricsSetting::deleteForNode(NodeMetricsSetting::KIND_WINGS, $id);
         NodeDaemonObservability::forget(NodeDaemonObservability::KIND_WINGS, $id);
         Activity::createActivity([
@@ -794,6 +816,11 @@ class NodesController
     )]
     public function diagnostics(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_DIAGNOSTICS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -894,6 +921,11 @@ class NodesController
     )]
     public function listSystemLogs(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_SYSTEM_LOGS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -949,6 +981,11 @@ class NodesController
     )]
     public function getSystemLogFile(Request $request, int $id, string $file): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_SYSTEM_LOGS);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $node = Node::getNodeById($id);
         if (!$node) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
@@ -1859,6 +1896,7 @@ class NodesController
 
             // Get current Wings version
             $systemInfo = $wings->getSystem()->getSystemInfo();
+            \App\Helpers\DaemonFeatureProbe::remember((int) $node['id'], $systemInfo['features'] ?? null);
             $currentVersion = $systemInfo['version'] ?? '';
 
             if (empty($currentVersion)) {
@@ -1969,6 +2007,9 @@ class NodesController
         if ($destinationNodeId <= 0) {
             return ApiResponse::error('Invalid or missing destination_node_id', 'INVALID_DESTINATION_NODE', 400);
         }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
 
         if ($id === $destinationNodeId) {
             return ApiResponse::error('Cannot transfer to the same node', 'SAME_SOURCE_DESTINATION', 400);
@@ -2072,6 +2113,9 @@ class NodesController
         }
 
         $destinationNodeId = (int) $data['destination_node_id'];
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $destinationNodeId)) {
+            return ApiResponse::error('Destination node not found', 'DESTINATION_NODE_NOT_FOUND', 404);
+        }
         $moveAll = !empty($data['move_all']);
         $serverIds = isset($data['server_ids']) && is_array($data['server_ids'])
             ? array_map('intval', $data['server_ids'])

@@ -28,6 +28,7 @@ use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Chat\Proxy as ProxyModel;
 use App\Helpers\DaemonCapabilities;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\ServerProxyEvent;
@@ -196,9 +197,20 @@ class ServerProxyController
             );
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return ApiResponse::error('Invalid JSON body', 'INVALID_REQUEST_BODY', 400);
+        $payload = RequestValidator::json($request, [
+            'domain' => 'required|string|max:253|single_line',
+            'port' => 'required|port',
+            'ssl' => 'required|boolean',
+            'use_lets_encrypt' => 'sometimes|nullable|boolean',
+            'client_email' => 'sometimes|nullable|string|max:255|single_line',
+            'ssl_cert' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'ssl_key' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($payload instanceof Response) {
+            return $payload;
+        }
+        if (array_key_exists('use_lets_encrypt', $payload)) {
+            $payload['use_lets_encrypt'] = filter_var($payload['use_lets_encrypt'], FILTER_VALIDATE_BOOLEAN);
         }
 
         $validationError = $this->validateCreatePayload($payload, $server);
@@ -371,14 +383,18 @@ class ServerProxyController
             return $permissionCheck;
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return ApiResponse::error('Invalid JSON body', 'INVALID_REQUEST_BODY', 400);
+        $payload = RequestValidator::json($request, [
+            'id' => 'sometimes|nullable|integer|min:1',
+            'domain' => 'sometimes|nullable|string|max:253|single_line',
+            'port' => 'sometimes|nullable|port',
+        ]);
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
         // Support deletion by ID or by domain+port
         $proxy = null;
-        if (isset($payload['id']) && is_numeric($payload['id'])) {
+        if (isset($payload['id'])) {
             $proxy = ProxyModel::getById((int) $payload['id']);
             if (!$proxy || (int) $proxy['server_id'] !== $serverId) {
                 return ApiResponse::error('Proxy not found', 'PROXY_NOT_FOUND', 404);
@@ -516,16 +532,15 @@ class ServerProxyController
             return $permissionCheck;
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return ApiResponse::error('Invalid JSON body', 'INVALID_REQUEST_BODY', 400);
+        $payload = RequestValidator::json($request, [
+            'domain' => 'required|string|max:253|single_line',
+            'port' => 'required|port',
+        ]);
+        if ($payload instanceof Response) {
+            return $payload;
         }
 
-        if (empty($payload['domain']) || empty($payload['port']) || !is_string($payload['domain'])) {
-            return ApiResponse::error('Domain and port are required', 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        $domain = trim($payload['domain']);
+        $domain = $payload['domain'];
         $port = (int) $payload['port'];
 
         // Validate domain format
@@ -612,27 +627,8 @@ class ServerProxyController
      */
     private function validateCreatePayload(array $payload, array $server): ?Response
     {
-        // Check required fields exist (no longer require IP - it's determined from port)
-        $requiredFields = ['domain', 'port', 'ssl'];
-        foreach ($requiredFields as $field) {
-            if (!isset($payload[$field])) {
-                return ApiResponse::error(
-                    'Missing required field: ' . $field,
-                    'MISSING_REQUIRED_FIELDS',
-                    400
-                );
-            }
-        }
-
-        // Validate domain - must be string and not empty
-        if (!is_string($payload['domain'])) {
-            return ApiResponse::error('Domain must be a string', 'INVALID_DOMAIN', 400);
-        }
-
-        $domain = trim($payload['domain']);
-        if ($domain === '') {
-            return ApiResponse::error('Domain is required', 'INVALID_DOMAIN', 400);
-        }
+        // Types, presence and lengths are checked by RequestValidator in createProxy().
+        $domain = $payload['domain'];
 
         // Validate domain format using PHP's built-in filter
         if (filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
@@ -661,20 +657,7 @@ class ServerProxyController
             }
         }
 
-        // Validate port - must be string or numeric
-        if (!is_string($payload['port']) && !is_numeric($payload['port'])) {
-            return ApiResponse::error('Port must be a string or number', 'INVALID_PORT', 400);
-        }
-
-        $portStr = trim((string) $payload['port']);
-        if ($portStr === '') {
-            return ApiResponse::error('Port is required', 'INVALID_PORT', 400);
-        }
-
-        $port = (int) $portStr;
-        if ($port < 1 || $port > 65535) {
-            return ApiResponse::error('Invalid port: must be between 1 and 65535', 'INVALID_PORT', 400);
-        }
+        $port = (int) $payload['port'];
 
         // Verify port belongs to this server's allocations
         $allocation = \App\Chat\Allocation::getByServerIdAndPort((int) $server['id'], $port);
@@ -693,11 +676,7 @@ class ServerProxyController
 
             if ($useLetsEncrypt) {
                 // Require client_email for Let's Encrypt
-                if (!isset($payload['client_email']) || !is_string($payload['client_email'])) {
-                    return ApiResponse::error('client_email is required when using Let\'s Encrypt', 'MISSING_REQUIRED_FIELDS', 400);
-                }
-
-                $email = trim($payload['client_email']);
+                $email = (string) ($payload['client_email'] ?? '');
                 if ($email === '') {
                     return ApiResponse::error('client_email is required when using Let\'s Encrypt', 'MISSING_REQUIRED_FIELDS', 400);
                 }
@@ -708,16 +687,8 @@ class ServerProxyController
                 }
             } else {
                 // Require ssl_cert and ssl_key for custom certificates
-                if (!isset($payload['ssl_cert']) || !is_string($payload['ssl_cert'])) {
-                    return ApiResponse::error('ssl_cert is required when not using Let\'s Encrypt', 'MISSING_REQUIRED_FIELDS', 400);
-                }
-
-                if (!isset($payload['ssl_key']) || !is_string($payload['ssl_key'])) {
-                    return ApiResponse::error('ssl_key is required when not using Let\'s Encrypt', 'MISSING_REQUIRED_FIELDS', 400);
-                }
-
-                $sslCert = trim($payload['ssl_cert']);
-                $sslKey = trim($payload['ssl_key']);
+                $sslCert = (string) ($payload['ssl_cert'] ?? '');
+                $sslKey = (string) ($payload['ssl_key'] ?? '');
 
                 if ($sslCert === '') {
                     return ApiResponse::error('ssl_cert cannot be empty when not using Let\'s Encrypt', 'MISSING_REQUIRED_FIELDS', 400);

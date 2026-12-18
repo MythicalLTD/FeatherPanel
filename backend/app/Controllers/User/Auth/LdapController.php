@@ -365,7 +365,7 @@ class LdapController
                 'uuid' => $uuid,
                 'username' => $username,
                 'email' => $ldapUser['email'],
-                'password' => password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT), // Random password (won't be used)
+                'password' => \App\Helpers\PasswordHasher::hash(bin2hex(random_bytes(32))), // Random password (won't be used)
                 'remember_token' => bin2hex(random_bytes(32)),
                 'first_name' => $ldapUser['first_name'] ?? $username, // Default to username if not provided
                 'last_name' => $ldapUser['last_name'] ?? 'User', // Default to 'User' if not provided

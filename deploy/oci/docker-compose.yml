@@ -25,7 +25,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/oci/Dockerfile
-    image: featherpanel-oci:latest
+    image: ${FEATHERPANEL_OCI_IMAGE:-featherpanel-oci:latest}
     container_name: featherpanel
     restart: unless-stopped
     ports:
@@ -45,6 +45,9 @@ services:
       - ENABLE_REDIS=${ENABLE_REDIS:-true}
       - ENABLE_BACKEND=${ENABLE_BACKEND:-true}
       - ENABLE_FRONTEND=${ENABLE_FRONTEND:-true}
+      - ENABLE_MCP=${ENABLE_MCP:-true}
+      - MCP_OAUTH_STORE_PATH=/data/mcp/oauth-store.json
+      - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-}
       - ENABLE_ASYNC_RUNNER=${ENABLE_ASYNC_RUNNER:-true}
       - ENABLE_CRON=${ENABLE_CRON:-true}
       # Port exports (set to empty to not expose, or specify different port)

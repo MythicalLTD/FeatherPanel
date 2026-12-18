@@ -73,7 +73,7 @@ export function NodeServersList({
 
     return (
         <div className={className}>
-            <p className='text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase'>
+            <p className='text-muted-foreground mb-2 text-xs font-medium'>
                 {t('nodeStatus.servers.title', { count: String(servers.length) })}
             </p>
             <ul className='divide-border/50 divide-y rounded-lg border'>

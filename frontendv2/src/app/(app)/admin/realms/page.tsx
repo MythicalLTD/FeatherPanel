@@ -29,6 +29,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -39,6 +40,7 @@ import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 import { useDiscardConfirm } from '@/hooks/useUnsavedChangesGuard';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Realm {
     id: number;
@@ -69,6 +71,7 @@ export default function RealmsPage() {
     const router = useRouter();
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-realms');
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [realms, setRealms] = useState<Realm[]>([]);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         REALMS_LIST_FILTERS_KEY,
@@ -118,6 +121,7 @@ export default function RealmsPage() {
         const fetchRealms = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/realms', {
                     params: {
                         page,
@@ -136,7 +140,7 @@ export default function RealmsPage() {
                 });
             } catch (error) {
                 console.error('Error fetching realms:', error);
-                toast.error(getApiErrorMessage(error, t, 'admin.realms.messages.fetch_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.realms.messages.fetch_failed'));
             } finally {
                 setLoading(false);
             }
@@ -234,6 +238,8 @@ export default function RealmsPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && realms.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : realms.length === 0 ? (
                 <ListEmptyState
                     icon={Sparkles}
@@ -250,7 +256,11 @@ export default function RealmsPage() {
                         <ResourceCard
                             key={realm.id}
                             title={realm.name}
-                            subtitle={new Date(realm.created_at).toLocaleDateString()}
+                            subtitle={
+                                realm.created_at && !isNaN(new Date(realm.created_at).getTime())
+                                    ? formatApiDate(realm.created_at)
+                                    : undefined
+                            }
                             icon={Sparkles}
                             description={
                                 <div className='text-muted-foreground mt-1 text-sm'>
@@ -260,6 +270,7 @@ export default function RealmsPage() {
                             actions={
                                 <div className='flex items-center gap-2'>
                                     <Button
+                                        aria-label={t('common.edit')}
                                         size='sm'
                                         variant='ghost'
                                         onClick={() => {
@@ -274,9 +285,10 @@ export default function RealmsPage() {
                                         <Sparkles className='h-4 w-4' />
                                     </Button>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         size='sm'
                                         variant='ghost'
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => handleDelete(realm)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -291,6 +303,7 @@ export default function RealmsPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -302,6 +315,7 @@ export default function RealmsPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === pagination.totalPages}

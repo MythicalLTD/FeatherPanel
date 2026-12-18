@@ -18,11 +18,11 @@
 namespace App\Controllers\Admin;
 
 use App\Chat\Activity;
-use App\Chat\Database;
 use App\Chat\Notification;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use App\Services\Notifications\WarningService;
 use Symfony\Component\HttpFoundation\Response;
@@ -357,32 +357,21 @@ class NotificationsController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (empty($data)) {
-            return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
+        // Lengths, the type and the target ids keep their own checks below for their error codes.
+        $data = self::validatedBody($request, [
+            'title' => 'required|string|single_line',
+            'message_markdown' => 'required|string|no_control_chars',
+            'type' => 'required|string',
+            'is_dismissible' => 'sometimes|nullable|boolean',
+            'is_sticky' => 'sometimes|nullable|boolean',
+            'send_email' => 'sometimes|nullable|boolean',
+            'user_id' => 'nullable',
+            'server_id' => 'nullable',
+        ], 'No data provided');
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Required fields validation
-        $requiredFields = ['title', 'message_markdown', 'type'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
-        }
-
-        // Validate data types and length
-        if (!is_string($data['title'])) {
-            return ApiResponse::error('Title must be a string', 'INVALID_DATA_TYPE', 400);
-        }
-        if (strlen($data['title']) < 1) {
-            return ApiResponse::error('Title must be at least 1 character long', 'INVALID_DATA_LENGTH', 400);
-        }
         if (strlen($data['title']) > Notification::TITLE_MAX_LENGTH) {
             return ApiResponse::error(
                 'Title must be at most ' . Notification::TITLE_MAX_LENGTH . ' characters long',
@@ -391,12 +380,6 @@ class NotificationsController
             );
         }
 
-        if (!is_string($data['message_markdown'])) {
-            return ApiResponse::error('Message must be a string', 'INVALID_DATA_TYPE', 400);
-        }
-        if (strlen($data['message_markdown']) < 1) {
-            return ApiResponse::error('Message must be at least 1 character long', 'INVALID_DATA_LENGTH', 400);
-        }
         if (strlen($data['message_markdown']) > Notification::MESSAGE_MAX_LENGTH) {
             return ApiResponse::error(
                 'Notification message is too long (maximum ' . Notification::MESSAGE_MAX_LENGTH . ' characters)',
@@ -409,19 +392,6 @@ class NotificationsController
         $validTypes = ['info', 'warning', 'danger', 'success', 'error'];
         if (!in_array($data['type'], $validTypes, true)) {
             return ApiResponse::error('Invalid notification type. Must be one of: ' . implode(', ', $validTypes), 'INVALID_TYPE', 400);
-        }
-
-        // Validate boolean fields
-        if (isset($data['is_dismissible']) && !is_bool($data['is_dismissible'])) {
-            return ApiResponse::error('is_dismissible must be a boolean', 'INVALID_DATA_TYPE', 400);
-        }
-
-        if (isset($data['is_sticky']) && !is_bool($data['is_sticky'])) {
-            return ApiResponse::error('is_sticky must be a boolean', 'INVALID_DATA_TYPE', 400);
-        }
-
-        if (isset($data['send_email']) && !is_bool($data['send_email'])) {
-            return ApiResponse::error('send_email must be a boolean', 'INVALID_DATA_TYPE', 400);
         }
 
         $userId = null;
@@ -447,9 +417,9 @@ class NotificationsController
             'type' => $data['type'],
             'user_id' => $userId,
             'server_id' => $serverId,
-            'is_dismissible' => $data['is_dismissible'] ?? true,
-            'is_sticky' => $data['is_sticky'] ?? false,
-            'send_email' => $data['send_email'] ?? false,
+            'is_dismissible' => isset($data['is_dismissible']) ? (bool) $data['is_dismissible'] : true,
+            'is_sticky' => isset($data['is_sticky']) ? (bool) $data['is_sticky'] : false,
+            'send_email' => isset($data['send_email']) ? (bool) $data['send_email'] : false,
             'actor_uuid' => $currentUser['uuid'] ?? null,
         ]);
 
@@ -535,17 +505,22 @@ class NotificationsController
             return ApiResponse::error('Notification not found', 'NOTIFICATION_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (empty($data)) {
-            return ApiResponse::error('No data to update', 'NO_DATA_PROVIDED', 400);
+        // send_email is create-only, so it is not accepted here.
+        $data = self::validatedBody($request, [
+            'title' => 'sometimes|required|string|single_line',
+            'message_markdown' => 'sometimes|required|string|no_control_chars',
+            'type' => 'sometimes|string',
+            'is_dismissible' => 'sometimes|boolean',
+            'is_sticky' => 'sometimes|boolean',
+            'user_id' => 'sometimes|nullable',
+            'server_id' => 'sometimes|nullable',
+        ], 'No data to update');
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        // Validate data types and length if provided
+        // Validate lengths if provided
         if (isset($data['title'])) {
-            if (!is_string($data['title']) || trim($data['title']) === '') {
-                return ApiResponse::error('Title must be a non-empty string', 'INVALID_DATA_TYPE', 400);
-            }
             if (strlen($data['title']) > Notification::TITLE_MAX_LENGTH) {
                 return ApiResponse::error(
                     'Title must be at most ' . Notification::TITLE_MAX_LENGTH . ' characters long',
@@ -556,9 +531,6 @@ class NotificationsController
         }
 
         if (isset($data['message_markdown'])) {
-            if (!is_string($data['message_markdown']) || trim($data['message_markdown']) === '') {
-                return ApiResponse::error('Message markdown must be a non-empty string', 'INVALID_DATA_TYPE', 400);
-            }
             if (strlen($data['message_markdown']) > Notification::MESSAGE_MAX_LENGTH) {
                 return ApiResponse::error(
                     'Notification message is too long (maximum ' . Notification::MESSAGE_MAX_LENGTH . ' characters)',
@@ -596,23 +568,13 @@ class NotificationsController
             }
         }
 
-        // send_email is create-only
-        unset($data['send_email']);
-
-        // Validate boolean fields
-        if (isset($data['is_dismissible']) && !is_bool($data['is_dismissible'])) {
-            return ApiResponse::error('is_dismissible must be a boolean', 'INVALID_DATA_TYPE', 400);
-        }
-
-        if (isset($data['is_sticky']) && !is_bool($data['is_sticky'])) {
-            return ApiResponse::error('is_sticky must be a boolean', 'INVALID_DATA_TYPE', 400);
+        foreach (['is_dismissible', 'is_sticky'] as $field) {
+            if (isset($data[$field])) {
+                $data[$field] = (bool) $data[$field];
+            }
         }
 
         $oldNotification = $notification;
-        $unknownFields = Database::unknownColumns(Notification::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
-        }
         if ($data === []) {
             return ApiResponse::error('No data to update', 'NO_DATA', 400);
         }
@@ -722,5 +684,26 @@ class NotificationsController
         }
 
         return ApiResponse::success([], 'Notification deleted successfully', 200);
+    }
+
+    /**
+     * Decode and validate a JSON body, keeping the NO_DATA_PROVIDED code for an empty body.
+     *
+     * @param array<string, mixed> $rules
+     *
+     * @return array<string, mixed>|Response
+     */
+    private static function validatedBody(Request $request, array $rules, string $emptyMessage): array | Response
+    {
+        $body = RequestValidator::decodeJson($request, true);
+        if ($body instanceof Response) {
+            return $body;
+        }
+        if ($body === []) {
+            return ApiResponse::error($emptyMessage, 'NO_DATA_PROVIDED', 400);
+        }
+
+        // Not trimmed: leading whitespace is meaningful in markdown.
+        return RequestValidator::data($body, $rules, trim: false);
     }
 }

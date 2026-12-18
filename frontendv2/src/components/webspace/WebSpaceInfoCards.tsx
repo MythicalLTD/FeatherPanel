@@ -15,12 +15,11 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { HardDrive, Cpu, Database, ArrowDown, ArrowUp, Activity, Globe, ExternalLink, Server } from 'lucide-react';
+import { HardDrive, Cpu, Database, ArrowUp, Activity, Globe, ExternalLink, Server } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { Progress } from '@/components/ui/progress';
 import { OverflowText } from '@/components/featherui/OverflowText';
 import { cn, formatFileSize } from '@/lib/utils';
-import { getProgressColor } from '@/lib/server-utils';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { buildWebSpaceAccessUrls, type WebSpaceAccessUrls } from '@/lib/webspace-urls';
 
 export type WebSpaceUtilization = {
@@ -78,6 +77,10 @@ function VisitButton({ href, title }: { href: string; title: string }) {
     );
 }
 
+/**
+ * Console overview of a WebSpace: a band with CPU, memory, disk and bandwidth (or live network),
+ * then one row with the public address, SSL and where the site runs. Replaces the old card column.
+ */
 export function WebSpaceInfoCards({
     status,
     state,
@@ -97,217 +100,110 @@ export function WebSpaceInfoCards({
     const diskLimit = util?.disk_limit_bytes ?? null;
     const memUsed = util?.memory_used_bytes ?? null;
     const memLimit = util?.memory_limit_bytes ?? null;
-    const diskPct = usagePercent(diskUsed, diskLimit);
-    const memPct = usagePercent(memUsed, memLimit);
-    const cpuPct = util?.cpu_percent != null ? Math.min(100, util.cpu_percent) : 0;
+    const bwUsed = util?.bandwidth_used_bytes ?? null;
+    const bwLimit = util?.bandwidth_limit_bytes ?? null;
     const runtimeState = util?.state ?? state ?? null;
     const lifecycleActive = !!status && ['installing', 'reinstalling', 'failed', 'transferring'].includes(status);
     const urls = access ?? buildWebSpaceAccessUrls({ domains, ssl, backendPort, nodeFqdn });
     const primaryPublic = urls.public[0] ?? null;
+    const ofLimit = (limit: number | null) =>
+        limit != null && limit > 0 ? t('servers.console.stats.of_limit', { limit: formatFileSize(limit) }) : undefined;
+
+    const items: StatBandItem[] = [
+        {
+            key: 'cpu',
+            label: t('webSpaces.overview.cpu'),
+            icon: Cpu,
+            value: util?.cpu_percent != null ? `${util.cpu_percent.toFixed(1)}%` : na,
+            meter: util?.cpu_percent != null ? Math.min(100, util.cpu_percent) : null,
+        },
+        {
+            key: 'memory',
+            label: t('webSpaces.overview.memory'),
+            icon: Database,
+            value: memUsed != null ? formatFileSize(memUsed) : na,
+            sub: ofLimit(memLimit),
+            meter: memUsed != null && memLimit ? usagePercent(memUsed, memLimit) : null,
+        },
+        {
+            key: 'disk',
+            label: t('webSpaces.overview.disk'),
+            icon: HardDrive,
+            value: diskUsed != null ? formatFileSize(diskUsed) : na,
+            sub: ofLimit(diskLimit),
+            meter: diskUsed != null && diskLimit ? usagePercent(diskUsed, diskLimit) : null,
+        },
+        bwLimit != null && bwLimit > 0
+            ? {
+                  key: 'bandwidth',
+                  label: t('webSpaces.overview.bandwidth'),
+                  icon: ArrowUp,
+                  value: bwUsed != null ? formatFileSize(bwUsed) : na,
+                  sub: util?.bandwidth_over_quota ? t('webSpaces.overview.bandwidthOverQuota') : ofLimit(bwLimit),
+                  meter: bwUsed != null ? usagePercent(bwUsed, bwLimit) : null,
+                  tone: util?.bandwidth_over_quota ? 'danger' : 'default',
+              }
+            : {
+                  key: 'network',
+                  label: t('servers.console.info_cards.network_title'),
+                  icon: Activity,
+                  value:
+                      util?.network_rx_bytes != null || util?.network_tx_bytes != null
+                          ? `${formatFileSize((util?.network_rx_bytes ?? 0) + (util?.network_tx_bytes ?? 0))}/s`
+                          : na,
+                  sub:
+                      util?.network_rx_bytes != null || util?.network_tx_bytes != null
+                          ? `↓ ${formatFileSize(util?.network_rx_bytes ?? 0)}/s · ↑ ${formatFileSize(util?.network_tx_bytes ?? 0)}/s`
+                          : undefined,
+              },
+    ];
 
     return (
-        <div className={cn('grid gap-4', className)}>
-            <div className='fp-surface rounded-xl border p-4'>
-                <h3 className='text-muted-foreground mb-3 flex items-center gap-2 text-sm font-medium'>
-                    <Globe className='h-4 w-4' />
-                    {t('servers.console.info_cards.network_title')}
-                </h3>
-                <div className='space-y-4'>
-                    <div>
-                        <p className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.access.publicDomain')}</p>
-                        <div className='flex items-center gap-2'>
-                            <code className='bg-muted flex-1 truncate rounded px-2 py-1 font-mono text-sm'>
-                                {primaryPublic?.url ?? na}
-                            </code>
-                            {primaryPublic ? (
-                                <VisitButton href={primaryPublic.url} title={t('webSpaces.access.visit')} />
-                            ) : null}
-                        </div>
-                    </div>
-
-                    {urls.internal_url ? (
-                        <div>
-                            <p className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.access.directBackend')}</p>
-                            <div className='flex items-center gap-2'>
-                                <code className='bg-muted flex-1 truncate rounded px-2 py-1 font-mono text-sm'>
-                                    {urls.internal_url}
-                                </code>
-                                <VisitButton href={urls.internal_url} title={t('webSpaces.access.open')} />
-                            </div>
-                        </div>
-                    ) : null}
-
-                    <div className='grid grid-cols-2 gap-4 pt-2'>
-                        <div>
-                            <p className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.ssl')}</p>
-                            <p className='text-sm font-medium'>
-                                {ssl ? t('webSpaces.overview.sslEnabled') : t('webSpaces.overview.sslDisabled')}
-                            </p>
-                        </div>
-                        <div>
-                            <p className='text-muted-foreground mb-1 text-xs'>{t('webSpaces.overview.status')}</p>
-                            <p className='text-sm font-medium capitalize'>
-                                {lifecycleActive ? status : runtimeState || na}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className='fp-surface rounded-xl border p-4'>
-                <h3 className='text-muted-foreground mb-3 flex items-center gap-2 text-sm font-medium'>
-                    <Activity className='h-4 w-4' />
-                    {t('servers.console.info_cards.resources_title')}
-                </h3>
-                <div className='space-y-4'>
-                    <div>
-                        <div className='mb-1.5 flex justify-between text-sm'>
-                            <span className='text-muted-foreground flex items-center gap-2'>
-                                <Cpu className='h-3 w-3' />
-                                {t('webSpaces.overview.cpu')}
-                            </span>
-                            <span className='font-medium tabular-nums'>
-                                {util?.cpu_percent != null ? `${util.cpu_percent.toFixed(1)}%` : na}
-                            </span>
-                        </div>
-                        {util?.cpu_percent != null && (
-                            <Progress value={cpuPct} className='h-1.5' indicatorClassName={getProgressColor(cpuPct)} />
-                        )}
-                    </div>
-
-                    <div>
-                        <div className='mb-1.5 flex justify-between text-sm'>
-                            <span className='text-muted-foreground flex items-center gap-2'>
-                                <Database className='h-3 w-3' />
-                                {t('webSpaces.overview.memory')}
-                            </span>
-                            <span className='font-medium tabular-nums'>
-                                {memUsed != null ? formatFileSize(memUsed) : na}
-                            </span>
-                        </div>
-                        {memLimit != null && memLimit > 0 && memUsed != null && (
-                            <>
-                                <Progress
-                                    value={memPct}
-                                    className='h-1.5'
-                                    indicatorClassName={getProgressColor(memPct)}
-                                />
-                                <p className='text-muted-foreground mt-1 text-right text-[10px]'>
-                                    {t('servers.console.info_cards.limit', { limit: formatFileSize(memLimit) })}
-                                </p>
-                            </>
-                        )}
-                    </div>
-
-                    <div>
-                        <div className='mb-1.5 flex justify-between text-sm'>
-                            <span className='text-muted-foreground flex items-center gap-2'>
-                                <HardDrive className='h-3 w-3' />
-                                {t('webSpaces.overview.disk')}
-                            </span>
-                            <span className='font-medium tabular-nums'>
-                                {diskUsed != null ? formatFileSize(diskUsed) : na}
-                            </span>
-                        </div>
-                        {diskLimit != null && diskLimit > 0 && (
-                            <>
-                                <Progress
-                                    value={diskPct}
-                                    className='h-1.5'
-                                    indicatorClassName={getProgressColor(diskPct)}
-                                />
-                                <p className='text-muted-foreground mt-1 text-right text-[10px]'>
-                                    {t('servers.console.info_cards.limit', { limit: formatFileSize(diskLimit) })}
-                                </p>
-                            </>
-                        )}
-                    </div>
-
-                    <div>
-                        <div className='mb-1.5 flex justify-between text-sm'>
-                            <span className='text-muted-foreground flex items-center gap-2'>
-                                <ArrowUp className='h-3 w-3' />
-                                {t('webSpaces.overview.bandwidth')}
-                            </span>
-                            <span className='font-medium tabular-nums'>
-                                {util?.bandwidth_used_bytes != null ? formatFileSize(util.bandwidth_used_bytes) : na}
-                                {util?.bandwidth_limit_bytes != null && util.bandwidth_limit_bytes > 0
-                                    ? ` / ${formatFileSize(util.bandwidth_limit_bytes)}`
-                                    : ''}
-                            </span>
-                        </div>
-                        {util?.bandwidth_limit_bytes != null &&
-                            util.bandwidth_limit_bytes > 0 &&
-                            util?.bandwidth_used_bytes != null && (
-                                <>
-                                    <Progress
-                                        value={Math.min(
-                                            100,
-                                            (util.bandwidth_used_bytes / util.bandwidth_limit_bytes) * 100,
-                                        )}
-                                        className='h-1.5'
-                                        indicatorClassName={getProgressColor(
-                                            Math.min(
-                                                100,
-                                                (util.bandwidth_used_bytes / util.bandwidth_limit_bytes) * 100,
-                                            ),
-                                        )}
-                                    />
-                                    {util.bandwidth_over_quota && (
-                                        <p className='text-destructive mt-1 text-right text-[10px]'>
-                                            {t('webSpaces.overview.bandwidthOverQuota')}
-                                        </p>
-                                    )}
-                                </>
-                            )}
-                    </div>
-                </div>
-            </div>
-
-            <div className='fp-surface rounded-xl border p-4'>
-                <h3 className='text-muted-foreground mb-3 flex items-center gap-2 text-sm font-medium'>
-                    <ArrowDown className='h-4 w-4' />
-                    {t('servers.console.info_cards.network_title')}
-                </h3>
-                <div className='space-y-3'>
-                    <div className='flex items-center justify-between gap-2 text-sm'>
-                        <span className='text-muted-foreground flex min-w-0 items-center gap-2'>
-                            <ArrowDown className='h-3 w-3 shrink-0' />
-                            <OverflowText>{t('servers.console.info_cards.network_rx')}</OverflowText>
-                        </span>
-                        <span className='shrink-0 font-medium tabular-nums'>
-                            {util?.network_rx_bytes != null ? `${formatFileSize(util.network_rx_bytes)}/s` : na}
-                        </span>
-                    </div>
-                    <div className='flex items-center justify-between gap-2 text-sm'>
-                        <span className='text-muted-foreground flex min-w-0 items-center gap-2'>
-                            <ArrowUp className='h-3 w-3 shrink-0' />
-                            <OverflowText>{t('servers.console.info_cards.network_tx')}</OverflowText>
-                        </span>
-                        <span className='shrink-0 font-medium tabular-nums'>
-                            {util?.network_tx_bytes != null ? `${formatFileSize(util.network_tx_bytes)}/s` : na}
-                        </span>
-                    </div>
-                    {(webplateName || nodeName) && (
-                        <div className='border-border/50 space-y-2 border-t pt-3 text-sm'>
-                            {webplateName && (
-                                <div className='flex items-center justify-between gap-2'>
-                                    <span className='text-muted-foreground flex items-center gap-1.5'>
-                                        <Server className='h-3 w-3 shrink-0' />
-                                        {t('webSpaces.overview.webplate')}
-                                    </span>
-                                    <OverflowText className='font-medium'>{webplateName}</OverflowText>
-                                </div>
-                            )}
-                            {nodeName && (
-                                <div className='flex items-center justify-between gap-2'>
-                                    <span className='text-muted-foreground'>{t('webSpaces.overview.node')}</span>
-                                    <OverflowText className='font-medium'>{nodeName}</OverflowText>
-                                </div>
-                            )}
-                        </div>
+        <div className={cn('space-y-3', className)}>
+            <StatBand items={items} />
+            <div className='fp-surface flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border px-4 py-2.5 text-sm'>
+                <span className='flex min-w-0 items-center gap-2'>
+                    <Globe className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
+                    <span className='sr-only'>{t('webSpaces.access.publicDomain')}</span>
+                    {primaryPublic ? (
+                        <a
+                            href={primaryPublic.url}
+                            target='_blank'
+                            rel='noopener noreferrer'
+                            className='hover:text-primary min-w-0 truncate font-mono text-[13px] font-medium'
+                        >
+                            {primaryPublic.url}
+                        </a>
+                    ) : (
+                        <span className='text-muted-foreground'>{na}</span>
                     )}
-                </div>
+                    {primaryPublic ? (
+                        <VisitButton href={primaryPublic.url} title={t('webSpaces.access.visit')} />
+                    ) : null}
+                </span>
+                <span className='flex items-center gap-1.5'>
+                    <span
+                        className={cn('h-1.5 w-1.5 rounded-full', ssl ? 'bg-emerald-500' : 'bg-muted-foreground/50')}
+                        aria-hidden
+                    />
+                    <span className='text-muted-foreground'>{t('webSpaces.ssl')}</span>
+                    <span className='font-medium'>
+                        {ssl ? t('webSpaces.overview.sslEnabled') : t('webSpaces.overview.sslDisabled')}
+                    </span>
+                </span>
+                {urls.internal_url ? (
+                    <span className='flex min-w-0 items-center gap-1.5'>
+                        <span className='text-muted-foreground shrink-0'>{t('webSpaces.access.directBackend')}</span>
+                        <code className='min-w-0 truncate font-mono text-xs'>{urls.internal_url}</code>
+                        <VisitButton href={urls.internal_url} title={t('webSpaces.access.open')} />
+                    </span>
+                ) : null}
+                <span className='text-muted-foreground ml-auto flex min-w-0 items-center gap-1.5 text-xs'>
+                    <Server className='h-3.5 w-3.5 shrink-0' aria-hidden />
+                    <OverflowText>
+                        {[lifecycleActive ? status : runtimeState, webplateName, nodeName].filter(Boolean).join(' · ')}
+                    </OverflowText>
+                </span>
             </div>
         </div>
     );

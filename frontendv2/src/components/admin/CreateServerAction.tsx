@@ -76,9 +76,7 @@ export function CreateServerAction({ compact = false }: { compact?: boolean }) {
                 enableSaveShortcut={false}
             >
                 <DialogHeader>
-                    <DialogTitle className='text-2xl font-bold tracking-tight'>
-                        {t('admin.dashboard.create_server.title')}
-                    </DialogTitle>
+                    <DialogTitle>{t('admin.dashboard.create_server.title')}</DialogTitle>
                     <DialogDescription>{t('admin.dashboard.create_server.description')}</DialogDescription>
                 </DialogHeader>
                 <div className='[&_a:focus-visible]:outline-foreground space-y-3 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2'>
@@ -87,7 +85,7 @@ export function CreateServerAction({ compact = false }: { compact?: boolean }) {
                             key={option.id}
                             icon={option.icon}
                             className='[&>div:last-child]:flex-row [&>div:last-child]:items-center [&>div:last-child]:gap-4 [&>div:last-child]:p-4'
-                            iconWrapperClassName='h-12 w-12 rounded-xl'
+                            iconWrapperClassName='h-12 w-12 rounded-lg'
                             iconClassName='h-6 w-6'
                             titleClassName='text-lg'
                             title={option.title}

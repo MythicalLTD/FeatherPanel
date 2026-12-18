@@ -1651,6 +1651,13 @@ class PluginGraphRuntime
             throw new \RuntimeException('Delete needs a database id.');
         }
         $this->resolveServer('Deleting databases needs a server.');
+        $row = \App\Chat\ServerDatabase::getServerDatabaseById($databaseId);
+        if ($row !== null && \App\Services\FeatherNest\FeatherNestInstances::isNestRow($row)) {
+            $host = \App\Chat\DatabaseInstance::getDatabaseById((int) $row['database_host_id']);
+            if ($host !== null) {
+                \App\Services\FeatherNest\FeatherNestInstances::destroy($row, $host);
+            }
+        }
         if (!\App\Chat\ServerDatabase::deleteServerDatabase($databaseId)) {
             throw new \RuntimeException('Failed to delete database record.');
         }

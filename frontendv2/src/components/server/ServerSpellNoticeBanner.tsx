@@ -65,7 +65,7 @@ export function ServerSpellNoticeBanner({ uuidShort }: { uuidShort: string }) {
     const at = notice.at ? new Date(notice.at) : null;
 
     return (
-        <div className='border-border/70 bg-muted/40 flex items-start gap-3 rounded-lg border p-4 text-sm'>
+        <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-4 text-sm'>
             <GitBranch className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
             <div className='min-w-0 flex-1'>
                 <p className='font-medium'>{t('server.spell_notice.title')}</p>

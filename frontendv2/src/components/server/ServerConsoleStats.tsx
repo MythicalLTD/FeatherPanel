@@ -115,49 +115,29 @@ function Sparkline({ data, max, className }: { data: Point[]; max?: number; clas
     );
 }
 
-/** Small usage ring shown in the corner of each card. */
-function UsageRing({ percent, warn }: { percent: number | null; warn?: boolean }) {
-    const radius = 15;
-    const circumference = 2 * Math.PI * radius;
-    const clamped = percent === null ? 0 : Math.max(0, Math.min(100, percent));
+/** Percent used with a short meter, shown at the top right of a cell. */
+function UsageMeter({ percent, warn }: { percent: number | null; warn?: boolean }) {
+    if (percent === null) return null;
+    const clamped = Math.max(0, Math.min(100, percent));
+    const tone = warn || clamped >= 90 ? 'bg-rose-500' : clamped >= 75 ? 'bg-amber-500' : 'bg-emerald-500';
     return (
-        <div className='relative h-9 w-9 shrink-0'>
-            <svg viewBox='0 0 36 36' className='h-9 w-9 -rotate-90' aria-hidden>
-                <circle
-                    cx='18'
-                    cy='18'
-                    r={radius}
-                    fill='none'
-                    stroke='currentColor'
-                    strokeOpacity='0.12'
-                    strokeWidth='3'
+        <span className='flex shrink-0 items-center gap-2'>
+            <span className='bg-muted hidden h-1 w-10 overflow-hidden rounded-full sm:block' aria-hidden>
+                <span
+                    className={cn('block h-full rounded-full transition-[width] duration-500', tone)}
+                    style={{ width: `${clamped}%` }}
                 />
-                {percent !== null && (
-                    <circle
-                        cx='18'
-                        cy='18'
-                        r={radius}
-                        fill='none'
-                        stroke='currentColor'
-                        strokeWidth='3'
-                        strokeLinecap='round'
-                        strokeDasharray={circumference}
-                        strokeDashoffset={circumference * (1 - clamped / 100)}
-                        className={cn(
-                            'transition-[stroke-dashoffset] duration-500',
-                            warn ? 'text-destructive' : 'text-primary',
-                        )}
-                    />
-                )}
-            </svg>
-            <span className='text-muted-foreground absolute inset-0 flex items-center justify-center text-[9px] font-medium tabular-nums'>
-                {percent === null ? '-' : `${Math.round(clamped)}%`}
             </span>
-        </div>
+            <span
+                className={cn('text-xs font-medium tabular-nums', warn ? 'text-destructive' : 'text-muted-foreground')}
+            >
+                {Math.round(clamped)}%
+            </span>
+        </span>
     );
 }
 
-interface StatCardProps {
+interface StatCellProps {
     icon: LucideIcon;
     label: string;
     value: React.ReactNode;
@@ -172,7 +152,7 @@ interface StatCardProps {
     className?: string;
 }
 
-function StatCard({
+function StatCell({
     icon: Icon,
     label,
     value,
@@ -184,41 +164,50 @@ function StatCard({
     ready,
     unavailable,
     className,
-}: StatCardProps) {
+}: StatCellProps) {
     return (
-        <div className={cn('fp-surface relative flex min-w-0 flex-col overflow-hidden rounded-xl border', className)}>
-            <div className='flex items-start justify-between gap-2 p-3 pb-0 sm:p-4 sm:pb-0'>
-                <div className='flex min-w-0 items-center gap-2'>
-                    <span className='bg-muted/60 text-muted-foreground flex h-7 w-7 shrink-0 items-center justify-center rounded-lg'>
-                        <Icon className='h-3.5 w-3.5' />
-                    </span>
-                    <span className='truncate text-sm font-medium'>{label}</span>
-                </div>
-                <UsageRing percent={ready ? percent : null} warn={warn} />
+        <div className={cn('flex min-w-0 flex-col border-[var(--fp-surface-border)] pt-3.5', className)}>
+            <div className='flex min-w-0 items-center justify-between gap-2 px-4'>
+                <span className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-medium'>
+                    <Icon className='h-3.5 w-3.5 shrink-0' aria-hidden />
+                    <span className='truncate'>{label}</span>
+                </span>
+                {ready && <UsageMeter percent={percent} warn={warn} />}
             </div>
-            <div className='min-w-0 px-3 pt-1 sm:px-4'>
+            <div className='mt-1.5 px-4'>
                 {ready ? (
-                    <p
-                        className={cn(
-                            'truncate text-lg font-semibold tabular-nums sm:text-xl',
-                            warn && 'text-destructive',
-                        )}
-                    >
+                    <p className={cn('truncate text-2xl font-semibold tracking-tight', warn && 'text-destructive')}>
                         {value}
                     </p>
                 ) : unavailable ? (
-                    <p className='truncate text-lg font-semibold tabular-nums sm:text-xl'>{unavailable}</p>
+                    <p className='truncate text-2xl font-semibold tracking-tight'>{unavailable}</p>
                 ) : (
-                    <span
-                        className='bg-muted/40 my-1.5 inline-block h-5 w-16 animate-pulse rounded-md'
-                        aria-busy='true'
-                    />
+                    <span className='bg-muted/50 my-1 block h-6 w-20 animate-pulse rounded-md' aria-busy='true' />
                 )}
-                <div className='text-muted-foreground truncate text-[11px]'>{sub}</div>
+                <div className='text-muted-foreground mt-0.5 truncate text-xs'>{sub}</div>
             </div>
-            <Sparkline data={ready ? data : []} max={max} className='text-primary mt-auto h-8 w-full pt-1' />
+            <Sparkline
+                data={ready ? data : []}
+                max={max}
+                className={cn('mt-auto h-9 w-full pt-2', warn ? 'text-destructive' : 'text-primary')}
+            />
         </div>
     );
+}
+
+/**
+ * Divider classes for cell `i` of `n` in the 2 column (phone) / n column (desktop) band.
+ * `column` stacks the cells in one column from `xl` up, for the layout with stats next to the console.
+ */
+function cellBorders(i: number, n: number, column: boolean): string {
+    const out: string[] = [];
+    if (i % 2 === 1) out.push('border-l');
+    if (i >= 2) out.push('border-t lg:border-t-0');
+    if (i > 0) out.push('lg:border-l');
+    // An odd last cell spans the phone row and needs no left divider there.
+    if (n % 2 === 1 && i === n - 1) out.push('col-span-2 lg:col-span-1');
+    if (column && i > 0) out.push('xl:border-l-0 xl:border-t');
+    return out.join(' ');
 }
 
 export interface ServerConsoleStatsProps {
@@ -245,10 +234,12 @@ export interface ServerConsoleStatsProps {
     networkData: Point[];
     /** Block I/O throughput (bytes/s); the card is only shown once the daemon reports disk_io. */
     diskIo?: { read: number; write: number; readTotal: number; writeTotal: number; data: Point[] } | null;
+    /** `band`: one row above the console. `column`: one column next to the console from `xl` up, cells sharing its height. */
+    orientation?: 'band' | 'column';
     className?: string;
 }
 
-/** Compact CPU / memory / disk / network cards for the console sidebar (2x2 grid on small screens). */
+/** CPU / memory / disk / network as one band of cells above the console, or a column beside it (2 columns on phones). */
 export default React.memo(function ServerConsoleStats({
     statsReady,
     diskReady,
@@ -268,6 +259,7 @@ export default React.memo(function ServerConsoleStats({
     diskData,
     networkData,
     diskIo,
+    orientation = 'band',
     className,
 }: ServerConsoleStatsProps) {
     const { t } = useTranslation();
@@ -278,10 +270,21 @@ export default React.memo(function ServerConsoleStats({
     const diskLimitLabel = diskLimit > 0 ? formatMib(diskLimit) : unlimited;
     // When the series carries download/upload, the arrows double as the legend for the two lines.
     const networkSplit = hasDirectionalData(networkData);
+    const column = orientation === 'column';
+    const cellCount = diskIo ? 5 : 4;
+    const borders = (i: number) => cellBorders(i, cellCount, column);
 
     return (
-        <div className={cn('grid grid-cols-2 gap-3 xl:grid-cols-1 xl:gap-4', className)}>
-            <StatCard
+        <section
+            className={cn(
+                'fp-surface grid grid-cols-2 overflow-hidden rounded-lg border',
+                diskIo ? 'lg:grid-cols-5' : 'lg:grid-cols-4',
+                column && 'xl:auto-rows-fr xl:grid-cols-1',
+                className,
+            )}
+        >
+            <StatCell
+                className={borders(0)}
                 icon={Cpu}
                 label={t('servers.cpu')}
                 value={<AnimatedNumber value={cpuUsage} duration={450} format={(v) => `${v.toFixed(1)}%`} />}
@@ -292,7 +295,8 @@ export default React.memo(function ServerConsoleStats({
                 max={cpuLimit > 0 ? cpuLimit : undefined}
                 ready={statsReady}
             />
-            <StatCard
+            <StatCell
+                className={borders(1)}
                 icon={MemoryStick}
                 label={t('servers.memory')}
                 value={<AnimatedNumber value={memoryUsage} duration={450} format={formatMib} />}
@@ -303,7 +307,8 @@ export default React.memo(function ServerConsoleStats({
                 max={memoryLimit > 0 ? memoryLimit : undefined}
                 ready={statsReady}
             />
-            <StatCard
+            <StatCell
+                className={borders(2)}
                 icon={HardDrive}
                 label={t('servers.disk')}
                 value={<AnimatedNumber value={diskUsage} duration={450} format={formatMib} />}
@@ -317,7 +322,8 @@ export default React.memo(function ServerConsoleStats({
                 ready={diskShown}
                 unavailable={diskSettledUnavailable ? diskLimitLabel : undefined}
             />
-            <StatCard
+            <StatCell
+                className={borders(3)}
                 icon={Network}
                 label={t('servers.console.info_cards.network_title')}
                 value={
@@ -362,8 +368,8 @@ export default React.memo(function ServerConsoleStats({
                 ready={statsReady}
             />
             {diskIo ? (
-                <StatCard
-                    className='col-span-2 xl:col-span-1'
+                <StatCell
+                    className={borders(4)}
                     icon={HardDrive}
                     label={t('servers.console.info_cards.disk_io_title')}
                     value={
@@ -396,6 +402,6 @@ export default React.memo(function ServerConsoleStats({
                     ready={statsReady}
                 />
             ) : null}
-        </div>
+        </section>
     );
 });

@@ -16,29 +16,26 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import MailHtmlFrame from '@/components/common/MailHtmlFrame';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { ArrowLeft, Info, Lock, RefreshCw, Send, Unlock, Paperclip, X, Settings } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, Lock, Pencil, RefreshCw, Unlock } from 'lucide-react';
 
+import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
 import Link from 'next/link';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
-import { RoleBadge } from '@/components/RoleBadge';
-import { cn } from '@/lib/utils';
-import { formatBytes } from '@/lib/format';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateTimeInTz, formatTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { TicketThread, type TicketThreadEntry } from '@/components/tickets/TicketThread';
+import { TicketComposer } from '@/components/tickets/TicketComposer';
+import { TicketPriorityTag, TicketStatusPill } from '@/components/tickets/TicketBits';
 import { Sheet, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { TicketSidebar } from './components/TicketSidebar';
 
@@ -117,6 +114,7 @@ export interface Ticket {
     server_id: number | null;
     created_at: string;
     updated_at: string;
+    closed_at?: string | null;
     user: UserData;
     category: Meta;
     status: Meta;
@@ -139,8 +137,6 @@ export default function TicketViewPage() {
     const [reply, setReply] = useState('');
     const [isInternal, setIsInternal] = useState(false);
     const [files, setFiles] = useState<File[]>([]);
-    const [isDragging, setIsDragging] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
@@ -299,8 +295,7 @@ export default function TicketViewPage() {
         setFiles((prev) => prev.filter((_, i) => i !== index));
     };
 
-    const handleReply = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleReply = async () => {
         if (!reply.trim() && files.length === 0) return;
 
         setIsSubmitting(true);
@@ -349,7 +344,7 @@ export default function TicketViewPage() {
     };
 
     const handleClose = async () => {
-        if (!confirm(t('admin.tickets.messages.delete_confirm'))) return;
+        if (!confirm(t('admin.tickets.messages.close_confirm'))) return;
         try {
             await axios.post(`/api/admin/tickets/${uuid}/close`);
             toast.success(t('admin.tickets.messages.close_success'));
@@ -381,6 +376,59 @@ export default function TicketViewPage() {
         }
     };
 
+    const entries = useMemo<TicketThreadEntry[]>(() => {
+        if (!ticket) return [];
+        const list: TicketThreadEntry[] = [];
+        if (ticket.description?.trim()) {
+            list.push({
+                id: 'original',
+                body: ticket.description,
+                createdAt: ticket.created_at,
+                authorKey: ticket.user_uuid,
+                authorName: ticket.user?.username ?? t('admin.tickets.view.user'),
+                authorAvatar: ticket.user?.avatar,
+                authorRole: ticket.user?.role,
+                side: 'start',
+                tone: 'neutral',
+                label: t('admin.tickets.view.original_request'),
+            });
+        }
+        for (const msg of ticket.messages) {
+            const isStaff = Boolean(msg.admin_reply);
+            list.push({
+                id: msg.id,
+                body: msg.message,
+                createdAt: msg.created_at,
+                authorKey: msg.user_uuid ?? (isStaff ? 'staff' : 'user'),
+                authorName:
+                    msg.user?.username || (isStaff ? t('admin.tickets.view.staff') : t('admin.tickets.view.user')),
+                authorAvatar: msg.user?.avatar,
+                authorRole: msg.user?.role,
+                side: isStaff ? 'end' : 'start',
+                tone: msg.is_internal ? 'internal' : isStaff ? 'accent' : 'neutral',
+                attachments: msg.attachments?.map((att) => ({
+                    id: att.id,
+                    name: att.file_name,
+                    size: att.file_size,
+                    url: att.url,
+                })),
+            });
+        }
+        return list;
+    }, [ticket, t]);
+
+    const handleQuickUpdate = async (patch: Partial<typeof editForm>) => {
+        const next = { ...editForm, ...patch };
+        setEditForm(next);
+        try {
+            await axios.patch(`/api/admin/tickets/${uuid}`, next);
+            toast.success(t('admin.tickets.messages.update_success'));
+            fetchTicket();
+        } catch {
+            toast.error(t('admin.tickets.messages.update_failed'));
+        }
+    };
+
     if (loading) {
         return (
             <div className='flex min-h-[400px] items-center justify-center'>
@@ -391,390 +439,77 @@ export default function TicketViewPage() {
 
     if (!ticket) return null;
 
-    if (!ticket) return null;
+    const isClosed = Boolean(ticket.closed_at) || ticket.status?.id === 3;
 
     return (
-        <div className='mx-auto flex h-[calc(100vh-6rem)] max-w-[1800px] flex-col px-2 pt-2 pb-6 sm:px-4'>
+        <div className='mx-auto flex h-[calc(100vh-6rem)] w-full max-w-[1800px] flex-col px-2 pt-2 pb-6 sm:px-4'>
             <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'top-of-page')} />
 
-            <div className='mb-4 flex shrink-0 items-center justify-between px-1'>
-                <div className='flex items-center gap-3'>
-                    <Link href='/admin/tickets'>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 rounded-full'>
+            <div className='mb-4 flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start'>
+                <div className='flex min-w-0 flex-1 items-start gap-3'>
+                    <Button
+                        asChild
+                        aria-label={t('common.back')}
+                        variant='ghost'
+                        size='icon'
+                        className='-ml-1 shrink-0'
+                    >
+                        <Link href='/admin/tickets'>
                             <ArrowLeft className='h-4 w-4' />
-                        </Button>
-                    </Link>
-                    <div>
-                        <h1 className='line-clamp-1 text-xl font-bold tracking-tight'>{ticket.title}</h1>
-                        <div className='text-muted-foreground flex items-center gap-2 text-xs'>
+                        </Link>
+                    </Button>
+                    <div className='min-w-0 flex-1'>
+                        <h1 className='text-xl font-semibold tracking-tight wrap-break-word sm:text-2xl'>
+                            {ticket.title}
+                        </h1>
+                        <div className='text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs'>
+                            <TicketStatusPill status={ticket.status} />
+                            <TicketPriorityTag priority={ticket.priority} />
+                            {ticket.category && <span>{ticket.category.name}</span>}
                             <span className='font-mono'>#{ticket.id}</span>
-                            <span>•</span>
-                            <span>{formatDateTimeInTz(ticket.created_at, dateOpts)}</span>
-                            <span>•</span>
-                            <span className='text-foreground font-medium'>{ticket.category?.name}</span>
+                            <span title={formatDateTimeInTz(ticket.created_at, dateOpts)}>
+                                {t('admin.tickets.view.opened_by', {
+                                    user: ticket.user?.username ?? t('admin.tickets.view.user'),
+                                    time: formatRelativeTime(ticket.created_at, dateOpts),
+                                })}
+                            </span>
                         </div>
                     </div>
                 </div>
 
-                <div className='flex items-center gap-2'>
-                    <div className='xl:hidden'>
-                        <Button
-                            variant='ghost'
-                            size='icon'
-                            className='h-9 w-9 rounded-full'
-                            onClick={() => setMobileDetailsOpen(true)}
-                        >
-                            <Info className='h-5 w-5' />
+                <div className='flex shrink-0 flex-wrap items-center gap-2 pl-10 sm:pl-0'>
+                    <Button
+                        variant='outline'
+                        size='sm'
+                        className='xl:hidden'
+                        onClick={() => setMobileDetailsOpen(true)}
+                    >
+                        <Info className='mr-1.5 h-3.5 w-3.5' />
+                        {t('admin.tickets.view.info')}
+                    </Button>
+                    <Button variant='outline' size='sm' onClick={() => setEditOpen(true)}>
+                        <Pencil className='mr-1.5 h-3.5 w-3.5' />
+                        {t('admin.tickets.view.edit')}
+                    </Button>
+                    {isClosed ? (
+                        <Button variant='outline' size='sm' onClick={handleReopen}>
+                            <Unlock className='mr-1.5 h-3.5 w-3.5' />
+                            {t('admin.tickets.view.reopen')}
                         </Button>
-                        <Sheet
-                            open={mobileDetailsOpen}
-                            onOpenChange={setMobileDetailsOpen}
-                            className='w-full sm:w-[400px]'
-                        >
-                            <SheetHeader className='border-border/5 mb-0 border-b p-0 pb-4'>
-                                <SheetTitle>{t('admin.tickets.view.info')}</SheetTitle>
-                                <SheetDescription>{t('admin.tickets.view.info')}</SheetDescription>
-                            </SheetHeader>
-                            <div className='safe-padding-bottom h-[calc(100vh-100px)] overflow-hidden pt-4'>
-                                <TicketSidebar
-                                    ticket={ticket}
-                                    userDetails={userDetails}
-                                    userServers={userServers}
-                                    userTickets={userTickets}
-                                    loadingSidebar={loadingSidebar}
-                                    onOpenMailPreview={openMailPreview}
-                                    widgets={getWidgets('admin-tickets-view', 'sidebar-bottom')}
-                                    WidgetRenderer={WidgetRenderer}
-                                />
-                            </div>
-                        </Sheet>
-                    </div>
-
-                    <div className='flex items-center gap-2'>
-                        <Button
-                            variant='outline'
-                            size='sm'
-                            onClick={() => setEditOpen(true)}
-                            className='h-9 rounded-lg text-xs font-medium'
-                        >
-                            <Settings className='mr-2 h-3.5 w-3.5' /> {t('admin.tickets.view.edit')}
+                    ) : (
+                        <Button variant='outline' size='sm' onClick={handleClose}>
+                            <CheckCircle2 className='mr-1.5 h-3.5 w-3.5' />
+                            {t('admin.tickets.view.close')}
                         </Button>
-                        {ticket.status?.id === 3 ? (
-                            <Button
-                                variant='outline'
-                                size='sm'
-                                onClick={handleReopen}
-                                className='h-9 rounded-lg text-xs font-medium'
-                            >
-                                <Unlock className='mr-2 h-3.5 w-3.5' /> {t('admin.tickets.view.reopen')}
-                            </Button>
-                        ) : (
-                            <Button
-                                variant='destructive'
-                                size='sm'
-                                onClick={handleClose}
-                                className='h-9 rounded-lg text-xs font-medium'
-                            >
-                                <Lock className='mr-2 h-3.5 w-3.5' /> {t('admin.tickets.view.close')}
-                            </Button>
-                        )}
-                    </div>
+                    )}
                 </div>
             </div>
 
-            <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'after-header')} />
-
-            <div className='grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-12 xl:gap-6'>
-                <div className='bg-card border-border/50 flex h-full flex-col overflow-hidden rounded-2xl border shadow-sm xl:col-span-9 2xl:col-span-10'>
-                    <div
-                        className='custom-scrollbar flex-1 space-y-7 overflow-y-auto p-4 sm:p-6 lg:p-8'
-                        ref={scrollRef}
-                    >
-                        <div className='group flex gap-4'>
-                            <Avatar className='ring-border/50 mt-1 h-10 w-10 ring-2'>
-                                <AvatarImage src={ticket.user.avatar} />
-                            </Avatar>
-                            <div className='max-w-[92%] flex-1 space-y-1 lg:max-w-[88%]'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='text-sm font-bold'>
-                                        {t('admin.tickets.view.original_request')}
-                                    </span>
-                                    <span className='text-muted-foreground text-[10px]'>
-                                        {formatDateTimeInTz(ticket.created_at, dateOpts)}
-                                    </span>
-                                </div>
-                                <div className='bg-muted/30 border-border/30 rounded-2xl rounded-tl-sm border p-4 text-sm leading-relaxed whitespace-pre-wrap'>
-                                    <ReactMarkdown>{ticket.description || ''}</ReactMarkdown>
-                                </div>
-                            </div>
-                        </div>
-
-                        {ticket.messages.length > 0 && (
-                            <div className='relative flex items-center py-2'>
-                                <div className='border-border/50 grow border-t'></div>
-                                <span className='text-muted-foreground mx-4 shrink-0 text-[10px] font-black tracking-widest uppercase opacity-60'>
-                                    {t('admin.tickets.view.conversation')}
-                                </span>
-                                <div className='border-border/50 grow border-t'></div>
-                            </div>
-                        )}
-
-                        {ticket.messages.map((msg) => {
-                            const isStaff = msg.admin_reply;
-                            const isInternal = Boolean(msg.is_internal);
-
-                            return (
-                                <div
-                                    key={msg.id}
-                                    className={cn('group flex gap-4', isStaff ? 'flex-row-reverse' : 'flex-row')}
-                                >
-                                    <Avatar className='ring-border/50 mt-1 h-10 w-10 shrink-0 ring-2'>
-                                        <AvatarImage src={msg.user?.avatar} />
-                                    </Avatar>
-
-                                    <div
-                                        className={cn(
-                                            'flex max-w-[92%] flex-col lg:max-w-[84%] 2xl:max-w-[78%]',
-                                            isStaff ? 'items-end' : 'items-start',
-                                        )}
-                                    >
-                                        <div
-                                            className={cn(
-                                                'mb-1 flex items-center gap-2 px-1',
-                                                isStaff ? 'flex-row-reverse' : 'flex-row',
-                                            )}
-                                        >
-                                            <span className='text-foreground text-sm font-bold'>
-                                                {msg.user?.username ||
-                                                    (isStaff
-                                                        ? t('admin.tickets.view.staff')
-                                                        : t('admin.tickets.view.user'))}
-                                            </span>
-                                            {msg.user?.role && (
-                                                <RoleBadge
-                                                    role={msg.user.role}
-                                                    className='h-4 px-1 text-[9px] leading-none font-bold uppercase'
-                                                />
-                                            )}
-                                            <span className='text-muted-foreground ml-1 text-[10px]'>
-                                                {formatTimeInTz(msg.created_at, dateOpts)}
-                                            </span>
-                                        </div>
-
-                                        <div
-                                            className={cn(
-                                                'relative w-fit min-w-[140px] px-5 py-3 text-sm shadow-sm',
-                                                isInternal
-                                                    ? 'rounded-xl border border-dashed border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:text-yellow-400'
-                                                    : isStaff
-                                                      ? 'bg-primary/10 border-primary/20 text-foreground rounded-2xl rounded-tr-sm border'
-                                                      : 'bg-muted/30 text-foreground border-border/50 rounded-2xl rounded-tl-sm border',
-                                            )}
-                                        >
-                                            {isInternal && (
-                                                <div className='mb-2 flex items-center gap-1.5 border-b border-yellow-500/20 pb-2 text-[10px] font-black tracking-wider uppercase opacity-80'>
-                                                    <Lock className='h-3 w-3' />
-                                                    {t('admin.tickets.view.internal_note')}
-                                                </div>
-                                            )}
-
-                                            <div className='prose prose-sm dark:prose-invert max-w-none leading-relaxed wrap-break-word'>
-                                                <ReactMarkdown
-                                                    components={{
-                                                        p: ({ children }) => (
-                                                            <p className='mb-1 whitespace-pre-wrap last:mb-0'>
-                                                                {children}
-                                                            </p>
-                                                        ),
-                                                        hr: () => (
-                                                            <hr
-                                                                className={cn(
-                                                                    'my-4 border-t',
-                                                                    isStaff
-                                                                        ? 'border-primary/20 dashed'
-                                                                        : 'border-border/60 dashed',
-                                                                )}
-                                                            />
-                                                        ),
-                                                        ul: ({ children }) => (
-                                                            <ul className='mb-2 list-disc space-y-1 pl-4'>
-                                                                {children}
-                                                            </ul>
-                                                        ),
-                                                        ol: ({ children }) => (
-                                                            <ol className='mb-2 list-decimal space-y-1 pl-4'>
-                                                                {children}
-                                                            </ol>
-                                                        ),
-                                                        li: ({ children }) => <li className='mb-0.5'>{children}</li>,
-                                                    }}
-                                                >
-                                                    {msg.message
-                                                        .replace(/\n---\n-\n/g, '\n---\n')
-                                                        .replace(/\n---\n---\n/g, '\n---\n')
-                                                        .replace(/\n\s*\n\s*\n/g, '\n\n')}
-                                                </ReactMarkdown>
-                                            </div>
-
-                                            {Boolean(msg.attachments?.length) && (
-                                                <div className='border-border/10 mt-2 flex flex-wrap justify-end gap-2 border-t pt-2'>
-                                                    {msg.attachments!.map((att) => (
-                                                        <a
-                                                            key={att.id}
-                                                            href={att.url}
-                                                            target='_blank'
-                                                            rel='noopener noreferrer'
-                                                            className='bg-background/50 border-border/10 hover:border-primary/50 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs shadow-sm transition-colors'
-                                                        >
-                                                            <div className='bg-muted text-muted-foreground rounded p-1'>
-                                                                <Paperclip className='h-3 w-3' />
-                                                            </div>
-                                                            <span className='max-w-[100px] truncate font-medium'>
-                                                                {att.file_name}
-                                                            </span>
-                                                            <span className='text-muted-foreground text-[9px] opacity-70'>
-                                                                {formatBytes(att.file_size)}
-                                                            </span>
-                                                        </a>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        <div ref={scrollRef} />
-                    </div>
-
-                    <div className='bg-background/50 border-border/50 border-t p-4 backdrop-blur-sm'>
-                        <form onSubmit={handleReply} className='flex flex-col gap-2' data-fp-save-shortcut>
-                            {files.length > 0 && (
-                                <div className='bg-muted/30 mb-2 flex flex-wrap gap-2 rounded-lg p-2'>
-                                    {files.map((file, idx) => (
-                                        <Badge
-                                            key={idx}
-                                            variant='secondary'
-                                            className='bg-background border-border flex items-center gap-1 border py-1 pr-1 pl-2'
-                                        >
-                                            <span className='max-w-[150px] truncate'>{file.name}</span>
-                                            <button
-                                                type='button'
-                                                onClick={() => removeFile(idx)}
-                                                className='hover:bg-destructive/10 hover:text-destructive ml-1 rounded-full p-0.5 transition-colors'
-                                            >
-                                                <X className='h-3 w-3' />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                </div>
-                            )}
-
-                            <div className='flex items-end gap-2'>
-                                <Button
-                                    type='button'
-                                    variant='ghost'
-                                    size='icon'
-                                    className={cn(
-                                        'text-muted-foreground hover:bg-muted h-[50px] w-[50px] shrink-0 rounded-2xl font-normal',
-                                        isDragging && 'bg-primary/10 text-primary',
-                                    )}
-                                    onClick={() => fileInputRef.current?.click()}
-                                    onDragOver={(e) => {
-                                        e.preventDefault();
-                                        setIsDragging(true);
-                                    }}
-                                    onDragLeave={(e) => {
-                                        e.preventDefault();
-                                        setIsDragging(false);
-                                    }}
-                                    onDrop={(e) => {
-                                        e.preventDefault();
-                                        setIsDragging(false);
-                                        if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
-                                    }}
-                                    title={t('tickets.attachFiles')}
-                                >
-                                    <Paperclip className='h-5 w-5' />
-                                </Button>
-
-                                <div className='bg-accent/20 border-border/10 focus-within:ring-primary/20 focus-within:border-primary/50 flex-1 overflow-hidden rounded-2xl border shadow-sm transition-all focus-within:ring-2'>
-                                    <Textarea
-                                        value={reply}
-                                        onChange={(e) => setReply(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' && !e.shiftKey) {
-                                                e.preventDefault();
-                                                handleReply(e);
-                                            }
-                                        }}
-                                        placeholder={t('admin.tickets.view.reply_placeholder')}
-                                        className='placeholder:text-muted-foreground/50 max-h-50 min-h-[50px] resize-none border-0 bg-transparent p-3.5 text-base focus-visible:ring-0 md:text-sm'
-                                        rows={1}
-                                        onInput={(e) => {
-                                            const target = e.target as HTMLTextAreaElement;
-                                            target.style.height = 'auto';
-                                            target.style.height = `${Math.min(target.scrollHeight, 200)}px`;
-                                        }}
-                                    />
-                                    <div className='bg-accent/30 border-border/5 flex h-10 items-center justify-between border-t px-2'>
-                                        <div className='flex items-center gap-2 px-2'>
-                                            <Checkbox
-                                                id='internal'
-                                                checked={isInternal}
-                                                onCheckedChange={(c) => setIsInternal(!!c)}
-                                                className='border-muted-foreground/40 h-4 w-4 data-[state=checked]:border-yellow-500 data-[state=checked]:bg-yellow-500'
-                                            />
-                                            <Label
-                                                htmlFor='internal'
-                                                className={cn(
-                                                    'cursor-pointer text-xs font-bold uppercase transition-colors select-none',
-                                                    isInternal ? 'text-yellow-500' : 'text-muted-foreground/60',
-                                                )}
-                                            >
-                                                {t('admin.tickets.view.internal_mode')}
-                                            </Label>
-                                        </div>
-                                        <span className='text-muted-foreground/40 hidden font-mono text-[10px] sm:inline-block'>
-                                            {t('admin.tickets.view.markdown_supported')}
-                                        </span>
-                                    </div>
-                                </div>
-                                <Button
-                                    type='submit'
-                                    disabled={isSubmitting || (!reply.trim() && files.length === 0)}
-                                    className={cn(
-                                        'h-10 rounded-xl px-6 font-semibold transition-all',
-                                        isInternal
-                                            ? 'bg-yellow-500 hover:bg-yellow-600'
-                                            : 'from-primary to-primary/90 bg-linear-to-r hover:brightness-110',
-                                    )}
-                                >
-                                    {isSubmitting ? (
-                                        <RefreshCw className='mr-2 h-4 w-4 animate-spin' />
-                                    ) : (
-                                        <Send className='mr-2 h-4 w-4' />
-                                    )}
-                                    {isInternal
-                                        ? t('admin.tickets.view.send_internal')
-                                        : t('admin.tickets.view.send_reply')}
-                                </Button>
-                            </div>
-                            <input
-                                type='file'
-                                ref={fileInputRef}
-                                onChange={(e) => {
-                                    if (e.target.files) addFiles(Array.from(e.target.files));
-                                }}
-                                className='hidden'
-                                multiple
-                            />
-                        </form>
-                    </div>
-                    <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'after-messages')} />
-                </div>
-
-                <div className='hidden h-full overflow-hidden xl:col-span-3 xl:block 2xl:col-span-2'>
+            <Sheet open={mobileDetailsOpen} onOpenChange={setMobileDetailsOpen} className='w-full sm:w-[400px]'>
+                <SheetHeader className='mb-0 border-b p-0 pb-4'>
+                    <SheetTitle>{t('admin.tickets.view.info')}</SheetTitle>
+                </SheetHeader>
+                <div className='safe-padding-bottom h-[calc(100vh-100px)] overflow-hidden pt-4'>
                     <TicketSidebar
                         ticket={ticket}
                         userDetails={userDetails}
@@ -782,6 +517,63 @@ export default function TicketViewPage() {
                         userTickets={userTickets}
                         loadingSidebar={loadingSidebar}
                         onOpenMailPreview={openMailPreview}
+                        statuses={statuses}
+                        priorities={priorities}
+                        categories={categories}
+                        onQuickUpdate={handleQuickUpdate}
+                        widgets={getWidgets('admin-tickets-view', 'sidebar-bottom')}
+                        WidgetRenderer={WidgetRenderer}
+                    />
+                </div>
+            </Sheet>
+
+            <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'after-header')} />
+
+            <div className='grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]'>
+                <section className='fp-surface flex h-full min-h-0 flex-col overflow-hidden rounded-lg border'>
+                    <div className='custom-scrollbar flex-1 overflow-y-auto px-4 py-5 sm:px-6' ref={scrollRef}>
+                        <TicketThread entries={entries} />
+                    </div>
+
+                    <div className='border-border/60 shrink-0 border-t p-3 sm:p-4'>
+                        {isClosed && (
+                            <p className='text-muted-foreground mb-2 flex items-center gap-1.5 px-1 text-xs'>
+                                <Lock className='h-3 w-3' />
+                                {t('admin.tickets.view.closed_hint')}
+                            </p>
+                        )}
+                        <TicketComposer
+                            value={reply}
+                            onChange={setReply}
+                            onSubmit={() => void handleReply()}
+                            files={files}
+                            onAddFiles={addFiles}
+                            onRemoveFile={removeFile}
+                            submitting={isSubmitting}
+                            placeholder={
+                                isInternal
+                                    ? t('admin.tickets.view.note_placeholder')
+                                    : t('admin.tickets.view.reply_placeholder')
+                            }
+                            mode={isInternal ? 'internal' : 'reply'}
+                            onModeChange={(mode) => setIsInternal(mode === 'internal')}
+                        />
+                    </div>
+                    <WidgetRenderer widgets={getWidgets('admin-tickets-view', 'after-messages')} />
+                </section>
+
+                <div className='hidden h-full min-h-0 overflow-hidden xl:block'>
+                    <TicketSidebar
+                        ticket={ticket}
+                        userDetails={userDetails}
+                        userServers={userServers}
+                        userTickets={userTickets}
+                        loadingSidebar={loadingSidebar}
+                        onOpenMailPreview={openMailPreview}
+                        statuses={statuses}
+                        priorities={priorities}
+                        categories={categories}
+                        onQuickUpdate={handleQuickUpdate}
                         widgets={getWidgets('admin-tickets-view', 'sidebar-top')}
                         WidgetRenderer={WidgetRenderer}
                     />
@@ -812,55 +604,29 @@ export default function TicketViewPage() {
                         />
                     </div>
 
-                    <div className='space-y-2'>
-                        <Label>{t('admin.tickets.table.category')}</Label>
-                        <select
-                            value={editForm.category_id}
-                            onChange={(e) => setEditForm({ ...editForm, category_id: e.target.value })}
-                            className='border-input ring-offset-background placeholder:text-muted-foreground focus:ring-ring h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
-                        >
-                            {categories.map((c) => (
-                                <option key={c.id} value={c.id.toString()}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <HeadlessSelect
+                        label={t('admin.tickets.table.category')}
+                        value={editForm.category_id}
+                        onChange={(value) => setEditForm({ ...editForm, category_id: String(value) })}
+                        options={categories.map((c) => ({ id: c.id.toString(), name: c.name }))}
+                    />
 
-                    <div className='space-y-2'>
-                        <Label>{t('admin.tickets.table.priority')}</Label>
-                        <select
-                            value={editForm.priority_id}
-                            onChange={(e) => setEditForm({ ...editForm, priority_id: e.target.value })}
-                            className='border-input ring-offset-background placeholder:text-muted-foreground focus:ring-ring h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
-                        >
-                            {priorities.map((p) => (
-                                <option key={p.id} value={p.id.toString()}>
-                                    {p.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <HeadlessSelect
+                        label={t('admin.tickets.table.priority')}
+                        value={editForm.priority_id}
+                        onChange={(value) => setEditForm({ ...editForm, priority_id: String(value) })}
+                        options={priorities.map((p) => ({ id: p.id.toString(), name: p.name }))}
+                    />
 
-                    <div className='space-y-2'>
-                        <Label>{t('admin.tickets.table.status')}</Label>
-                        <select
-                            value={editForm.status_id}
-                            onChange={(e) => setEditForm({ ...editForm, status_id: e.target.value })}
-                            className='border-input ring-offset-background placeholder:text-muted-foreground focus:ring-ring h-10 w-full rounded-md border bg-transparent px-3 py-2 text-sm focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
-                        >
-                            {statuses.map((s) => (
-                                <option key={s.id} value={s.id.toString()}>
-                                    {s.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    <HeadlessSelect
+                        label={t('admin.tickets.table.status')}
+                        value={editForm.status_id}
+                        onChange={(value) => setEditForm({ ...editForm, status_id: String(value) })}
+                        options={statuses.map((s) => ({ id: s.id.toString(), name: s.name }))}
+                    />
 
-                    <div className='pt-4 pb-2'>
-                        <Button type='submit' className='h-12 w-full text-lg font-semibold'>
-                            {t('common.save')}
-                        </Button>
+                    <div className='flex justify-end border-t pt-4'>
+                        <Button type='submit'>{t('common.save')}</Button>
                     </div>
                 </form>
             </Sheet>
@@ -880,7 +646,7 @@ export default function TicketViewPage() {
                             {mailPreview?.created_at && formatDateTimeInTz(mailPreview.created_at, dateOpts)}
                         </SheetDescription>
                     </SheetHeader>
-                    <div className='mt-6 h-[calc(100vh-140px)] overflow-hidden rounded-xl border p-0'>
+                    <div className='mt-6 h-[calc(100vh-140px)] overflow-hidden rounded-lg border p-0'>
                         <MailHtmlFrame
                             html={mailPreview?.body || t('common.no_content')}
                             className='h-full text-black'

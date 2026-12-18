@@ -27,8 +27,8 @@ import { FileManagerApiProvider, useFileManagerApi } from '@/contexts/FileManage
 import { useFileManager } from '@/hooks/useFileManager';
 import { useFilesViewPrefs, useFilesQuickAccess, sortAndFilterFiles } from '@/lib/files-view-prefs';
 import { FileInfoSheet } from '@/app/(app)/server/[uuidShort]/files/components/FileInfoSheet';
-import { FileListControls } from '@/app/(app)/server/[uuidShort]/files/components/FileListControls';
-import { FileQuickAccess } from '@/app/(app)/server/[uuidShort]/files/components/FileQuickAccess';
+import { FileViewOptions, nextSort } from '@/app/(app)/server/[uuidShort]/files/components/FileListControls';
+import { FileQuickAccess, FileQuickAccessPanel } from '@/app/(app)/server/[uuidShort]/files/components/FileQuickAccess';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { useWebSpacePermissions } from '@/hooks/useWebSpacePermissions';
 import { WebSpaceSubuserPermissions } from '@/lib/webspace-permissions';
@@ -52,7 +52,10 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { isEnabled } from '@/lib/utils';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FileObject } from '@/types/server';
-import { FileActionToolbar } from '@/app/(app)/server/[uuidShort]/files/components/FileActionToolbar';
+import {
+    FileSelectionBar,
+    FileToolbarActions,
+} from '@/app/(app)/server/[uuidShort]/files/components/FileActionToolbar';
 import { FileBreadcrumbs } from '@/app/(app)/server/[uuidShort]/files/components/FileBreadcrumbs';
 import { FileList } from '@/app/(app)/server/[uuidShort]/files/components/FileList';
 import { getApiErrorMessage } from '@/lib/api-errors';
@@ -939,74 +942,51 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
 
     return (
         <div className='relative flex min-h-screen flex-col gap-6 pb-20'>
-            <PageHeader
-                title={t('files.title')}
-                description={t('files.manage_description', { directory: currentDirectory || '/' })}
-            />
-            <WebSpacePageTips page='files' />
+            <PageHeader title={t('files.title')} />
 
             <div className='flex flex-col gap-4'>
-                <div className='fp-surface flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'>
-                    <FileBreadcrumbs
-                        currentDirectory={currentDirectory || '/'}
-                        onNavigate={navigate}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                        onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
-                        onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
-                        activeFiltersCount={activeAdvancedFiltersCount}
-                    />
+                <div className='sticky top-0 z-20'>
+                    <div className='fp-surface rounded-lg border p-1.5'>
+                        <FileBreadcrumbs
+                            currentDirectory={currentDirectory || '/'}
+                            onNavigate={navigate}
+                            searchQuery={searchQuery}
+                            onSearchChange={setSearchQuery}
+                            onDropFilesToPath={canUpdate || canArchive ? handleDropOnPath : undefined}
+                            onToggleFilters={fileSearchEnabled ? () => setSearchFiltersOpen(true) : undefined}
+                            activeFiltersCount={activeAdvancedFiltersCount}
+                            pinned={quickAccess.pins.includes(currentDirectory || '/')}
+                            onTogglePin={() => quickAccess.togglePin(currentDirectory || '/')}
+                            trailing={
+                                <FileToolbarActions
+                                    loading={loading}
+                                    onRefresh={() => void refresh()}
+                                    onCreateFile={() => setCreateFileOpen(true)}
+                                    onCreateFolder={() => setCreateFolderOpen(true)}
+                                    onUploadFiles={() => fileInputRef.current?.click()}
+                                    onUploadFolders={() => folderInputRef.current?.click()}
+                                    onPullFile={() => setPullFileOpen(true)}
+                                    onWipeAll={wipeAllEnabled ? () => setWipeAllOpen(true) : undefined}
+                                    canCreate={canCreate}
+                                    canDelete={canDelete}
+                                    currentDirectory={currentDirectory || '/'}
+                                />
+                            }
+                        />
+                    </div>
                 </div>
 
-                <div className='flex flex-wrap items-center justify-end gap-2'>
-                    <FileQuickAccess
-                        currentDirectory={currentDirectory || '/'}
-                        pins={quickAccess.pins}
-                        recent={quickAccess.recent}
-                        onTogglePin={quickAccess.togglePin}
-                        onClearRecent={quickAccess.clearRecent}
-                        onNavigate={navigate}
-                    />
-                    <FileListControls prefs={viewPrefs} onChange={updateViewPrefs} />
-                </div>
-
-                <FileActionToolbar
-                    loading={loading}
-                    selectedCount={selectedFiles.length}
-                    onRefresh={() => void refresh()}
-                    onCreateFile={() => setCreateFileOpen(true)}
-                    onCreateFolder={() => setCreateFolderOpen(true)}
-                    onUploadFiles={() => fileInputRef.current?.click()}
-                    onUploadFolders={() => folderInputRef.current?.click()}
-                    onDeleteSelected={() => {
-                        setActionFile(null);
-                        setDeleteOpen(true);
-                    }}
-                    onArchiveSelected={() => {
-                        setFilesToCompress(selectedFiles);
-                        setCompressOpen(true);
-                    }}
-                    onClearSelection={() => setSelectedFiles([])}
-                    onPullFile={() => setPullFileOpen(true)}
-                    onWipeAll={wipeAllEnabled ? () => setWipeAllOpen(true) : undefined}
-                    onCopySelected={() => {
-                        setActionFile(null);
-                        setMoveCopyAction('copy');
-                        setMoveCopyOpen(true);
-                    }}
-                    onMoveSelected={() => {
-                        setActionFile(null);
-                        setMoveCopyAction('move');
-                        setMoveCopyOpen(true);
-                    }}
-                    onPermissionsSelected={() => {
-                        setActionFile(null);
-                        setPermissionsOpen(true);
-                    }}
-                    canCreate={canCreate}
-                    canDelete={canDelete}
-                    currentDirectory={currentDirectory || '/'}
-                />
+                {(quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                    <div className='lg:hidden'>
+                        <FileQuickAccess
+                            currentDirectory={currentDirectory || '/'}
+                            pins={quickAccess.pins}
+                            recent={quickAccess.recent}
+                            onClearRecent={quickAccess.clearRecent}
+                            onNavigate={navigate}
+                        />
+                    </div>
+                )}
 
                 <input
                     ref={fileInputRef}
@@ -1035,11 +1015,11 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     <div className='mb-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {uploadBatches.flatMap(({ items }) =>
                             items.map((item) => (
-                                <div key={item.id} className='fp-surface rounded-xl border p-4'>
+                                <div key={item.id} className='fp-surface rounded-lg border p-4'>
                                     <div className='mb-2 flex items-center justify-between gap-2'>
                                         <div className='flex min-w-0 items-center gap-2'>
                                             {item.status === 'done' && (
-                                                <CheckCircle2 className='h-4 w-4 text-green-500' />
+                                                <CheckCircle2 className='h-4 w-4 text-emerald-500' />
                                             )}
                                             {item.status === 'error' && (
                                                 <AlertCircle className='text-destructive h-4 w-4' />
@@ -1106,7 +1086,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                         item.status === 'pending' ||
                                         item.status === 'paused') && (
                                         <div className='space-y-1.5'>
-                                            <div className='text-muted-foreground flex justify-between text-[10px] font-bold tracking-tighter uppercase'>
+                                            <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                                 <span>
                                                     {item.status === 'paused'
                                                         ? t('files.upload.paused')
@@ -1116,12 +1096,12 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                             </div>
                                             <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                                 <div
-                                                    className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-300'
+                                                    className='bg-primary h-full transition-all duration-300'
                                                     style={{ width: `${item.progress}%` }}
                                                 />
                                             </div>
                                             {item.status === 'uploading' && (item.speed ?? 0) > 0 && (
-                                                <div className='text-muted-foreground flex justify-between text-[10px] tabular-nums'>
+                                                <div className='text-muted-foreground flex justify-between text-xs tabular-nums'>
                                                     <span>
                                                         {formatUploadSpeed(item.speed ?? 0)}
                                                         {item.resumed ? ` · ${t('files.upload.resumed')}` : ''}
@@ -1136,7 +1116,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                         </div>
                                     )}
                                     {item.status === 'done' && (
-                                        <p className='text-xs text-green-600 dark:text-green-400'>
+                                        <p className='text-xs text-emerald-600 dark:text-emerald-400'>
                                             {t('files.messages.upload_complete')}
                                         </p>
                                     )}
@@ -1154,7 +1134,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                 {pullProgressEnabled && activePulls.length > 0 && (
                     <div className='mb-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
                         {activePulls.map((pull) => (
-                            <div key={pull.Identifier} className='fp-surface rounded-xl border p-4'>
+                            <div key={pull.Identifier} className='fp-surface rounded-lg border p-4'>
                                 <div className='mb-2 flex items-center justify-between gap-2'>
                                     <span className='truncate text-sm font-medium'>
                                         {t('files.messages.task_id', { id: pull.Identifier.slice(0, 8) })}...
@@ -1169,13 +1149,13 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                     </Button>
                                 </div>
                                 <div className='space-y-1.5'>
-                                    <div className='text-muted-foreground flex justify-between text-[10px] font-bold tracking-tighter uppercase'>
+                                    <div className='text-muted-foreground flex justify-between text-xs font-medium'>
                                         <span>{t('files.toolbar.pull')}</span>
                                         <span className='text-primary'>{pull.Progress}%</span>
                                     </div>
                                     <div className='border-border/50 bg-muted/40 h-1.5 w-full overflow-hidden rounded-full border'>
                                         <div
-                                            className='from-primary to-primary-foreground h-full bg-linear-to-r transition-all duration-500'
+                                            className='bg-primary h-full transition-all duration-500'
                                             style={{ width: `${pull.Progress}%` }}
                                         />
                                     </div>
@@ -1209,34 +1189,103 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     onExtractComplete={() => void refresh()}
                 />
 
-                <FileList
-                    files={visibleFiles}
-                    loading={loading || searchLoading}
-                    selectedFiles={selectedFiles}
-                    onSelect={toggleSelect}
-                    onSelectAll={handleSelectAll}
-                    onModifierClick={handleModifierClick}
-                    onNavigate={handleNavigate}
-                    onAction={handleAction}
-                    onRowDragStart={handleRowDragStart}
-                    onRowDragEnd={handleRowDragEnd}
-                    onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
-                    draggingFileNames={draggingFileNames}
-                    canEdit={canUpdate || canReadContent}
+                <div className='flex items-start gap-4'>
+                    <div className='min-w-0 flex-1'>
+                        <FileList
+                            files={visibleFiles}
+                            loading={loading || searchLoading}
+                            selectedFiles={selectedFiles}
+                            onSelect={toggleSelect}
+                            onSelectAll={handleSelectAll}
+                            onModifierClick={handleModifierClick}
+                            onNavigate={handleNavigate}
+                            onAction={handleAction}
+                            onRowDragStart={handleRowDragStart}
+                            onRowDragEnd={handleRowDragEnd}
+                            onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
+                            draggingFileNames={draggingFileNames}
+                            canEdit={canUpdate || canReadContent}
+                            canDelete={canDelete}
+                            canDownload={canRead}
+                            canShare={shareEnabled && canUpdate}
+                            canBrowseArchiveFeature={archiveBrowseEnabled}
+                            canDownloadDirectory={directoryDownloadEnabled}
+                            acceptArchiveExtract={canArchive && archiveBrowseEnabled}
+                            serverUuid={uuidShort}
+                            filesBasePath={filesBasePath}
+                            currentDirectory={currentDirectory || '/'}
+                            anchorName={anchorName}
+                            isSearching={Boolean(searchQuery.trim()) || searchResults !== null}
+                            view={viewPrefs.view}
+                            emptyActions={
+                                canCreate ? (
+                                    <>
+                                        <Button onClick={() => fileInputRef.current?.click()} className='gap-2'>
+                                            <Upload className='h-4 w-4' />
+                                            {t('files.list.empty_upload')}
+                                        </Button>
+                                        <Button variant='outline' onClick={() => setCreateFileOpen(true)}>
+                                            {t('files.toolbar.new_file')}
+                                        </Button>
+                                        <Button variant='outline' onClick={() => setCreateFolderOpen(true)}>
+                                            {t('files.toolbar.new_folder')}
+                                        </Button>
+                                    </>
+                                ) : undefined
+                            }
+                            sortKey={viewPrefs.sortKey}
+                            sortDir={viewPrefs.sortDir}
+                            onSort={(key) => updateViewPrefs(nextSort(viewPrefs, key))}
+                            headerEnd={
+                                <FileViewOptions prefs={viewPrefs} onChange={updateViewPrefs} showQuickPanelToggle />
+                            }
+                        />
+                    </div>
+                    {viewPrefs.sidePanel && (quickAccess.pins.length > 0 || quickAccess.recent.length > 0) && (
+                        <div className='hidden lg:block'>
+                            <FileQuickAccessPanel
+                                currentDirectory={currentDirectory || '/'}
+                                pins={quickAccess.pins}
+                                recent={quickAccess.recent}
+                                onTogglePin={quickAccess.togglePin}
+                                onClearRecent={quickAccess.clearRecent}
+                                onNavigate={navigate}
+                                onCollapse={() => updateViewPrefs({ sidePanel: false })}
+                            />
+                        </div>
+                    )}
+                </div>
+
+                <FileSelectionBar
+                    selectedCount={selectedFiles.length}
+                    onClearSelection={() => setSelectedFiles([])}
+                    onDeleteSelected={() => {
+                        setActionFile(null);
+                        setDeleteOpen(true);
+                    }}
+                    onArchiveSelected={() => {
+                        setFilesToCompress(selectedFiles);
+                        setCompressOpen(true);
+                    }}
+                    onCopySelected={() => {
+                        setActionFile(null);
+                        setMoveCopyAction('copy');
+                        setMoveCopyOpen(true);
+                    }}
+                    onMoveSelected={() => {
+                        setActionFile(null);
+                        setMoveCopyAction('move');
+                        setMoveCopyOpen(true);
+                    }}
+                    onPermissionsSelected={() => {
+                        setActionFile(null);
+                        setPermissionsOpen(true);
+                    }}
                     canDelete={canDelete}
-                    canDownload={canRead}
-                    canShare={shareEnabled && canUpdate}
-                    canBrowseArchiveFeature={archiveBrowseEnabled}
-                    canDownloadDirectory={directoryDownloadEnabled}
-                    acceptArchiveExtract={canArchive && archiveBrowseEnabled}
-                    serverUuid={uuidShort}
-                    filesBasePath={filesBasePath}
-                    currentDirectory={currentDirectory || '/'}
-                    anchorName={anchorName}
-                    isSearching={Boolean(searchQuery.trim()) || searchResults !== null}
-                    view={viewPrefs.view}
                 />
             </div>
+
+            <WebSpacePageTips page='files' />
 
             <FileInfoSheet
                 file={infoFile}
@@ -1372,7 +1421,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                     </DialogHeader>
                     <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.include_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.include_label')}</label>
                             <input
                                 className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.include_placeholder')}
@@ -1381,7 +1430,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>{t('files.search.advanced.exclude_label')}</label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.exclude_label')}</label>
                             <input
                                 className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
                                 placeholder={t('files.search.advanced.exclude_placeholder')}
@@ -1390,7 +1439,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1 md:col-span-2'>
-                            <label className='text-sm font-semibold'>
+                            <label className='text-sm font-medium'>
                                 {t('files.search.advanced.search_text_label')}
                             </label>
                             <input
@@ -1401,9 +1450,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             />
                         </div>
                         <div className='space-y-1'>
-                            <label className='text-sm font-semibold'>
-                                {t('files.search.advanced.file_size_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.search.advanced.file_size_label')}</label>
                             <div className='grid grid-cols-2 gap-2'>
                                 <input
                                     className='w-full rounded-md border border-white/10 bg-black/10 px-3 py-2 text-sm'
@@ -1434,8 +1481,8 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
 
             {isDragging && canCreate && (
                 <div className='pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
-                    <div className='bg-muted/60 rounded-2xl border border-dashed border-white/30 px-10 py-8 text-center shadow-2xl'>
-                        <Download className='text-primary mx-auto mb-3 h-10 w-10' />
+                    <div className='bg-muted/60 rounded-lg border border-dashed border-white/30 px-10 py-8 text-center shadow-sm'>
+                        <Download className='mx-auto mb-3 h-8 w-8 text-white' />
                         <p className='text-lg font-semibold text-white'>{t('files.messages.drop_to_upload')}</p>
                     </div>
                 </div>

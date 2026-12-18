@@ -25,9 +25,13 @@ use OpenApi\Attributes as OA;
 use App\Chat\DatabaseInstance;
 use App\Helpers\ClickHouseHttp;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\NodeVisibilityService;
 use App\Plugins\Events\Events\DatabasesEvent;
+use App\Services\FeatherNest\FeatherNestHost;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\FeatherNest\FeatherNestClient;
+use App\Services\FeatherNest\FeatherNestException;
 
 #[OA\Schema(
     schema: 'Database',
@@ -36,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response;
         new OA\Property(property: 'id', type: 'integer', description: 'Database ID'),
         new OA\Property(property: 'name', type: 'string', description: 'Database name'),
         new OA\Property(property: 'node_id', type: 'integer', nullable: true, description: 'Node ID (optional)'),
-        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb']),
+        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest']),
         new OA\Property(property: 'database_port', type: 'integer', description: 'Database port', minimum: 1, maximum: 65535),
         new OA\Property(property: 'database_username', type: 'string', description: 'Database username'),
         new OA\Property(property: 'database_host', type: 'string', description: 'Database host'),
@@ -57,7 +61,7 @@ use Symfony\Component\HttpFoundation\Response;
     properties: [
         new OA\Property(property: 'name', type: 'string', description: 'Database name', minLength: 1, maxLength: 255),
         new OA\Property(property: 'node_id', type: 'integer', nullable: true, description: 'Node ID (optional)', minimum: 1),
-        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb']),
+        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest']),
         new OA\Property(property: 'database_port', type: 'integer', description: 'Database port', minimum: 1, maximum: 65535),
         new OA\Property(property: 'database_username', type: 'string', description: 'Database username', minLength: 1, maxLength: 255),
         new OA\Property(property: 'database_password', type: 'string', description: 'Database password', minLength: 1, maxLength: 255),
@@ -79,7 +83,7 @@ use Symfony\Component\HttpFoundation\Response;
     properties: [
         new OA\Property(property: 'name', type: 'string', description: 'Database name', minLength: 1, maxLength: 255),
         new OA\Property(property: 'node_id', type: 'integer', description: 'Node ID', minimum: 1),
-        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb']),
+        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest']),
         new OA\Property(property: 'database_port', type: 'integer', description: 'Database port', minimum: 1, maximum: 65535),
         new OA\Property(property: 'database_username', type: 'string', description: 'Database username', minLength: 1, maxLength: 255),
         new OA\Property(property: 'database_password', type: 'string', description: 'Database password', minLength: 1, maxLength: 255),
@@ -99,7 +103,7 @@ use Symfony\Component\HttpFoundation\Response;
     type: 'object',
     required: ['database_type', 'database_port', 'database_username', 'database_password', 'database_host'],
     properties: [
-        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb']),
+        new OA\Property(property: 'database_type', type: 'string', description: 'Database type', enum: ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest']),
         new OA\Property(property: 'database_port', type: 'integer', description: 'Database port', minimum: 1, maximum: 65535),
         new OA\Property(property: 'database_username', type: 'string', description: 'Database username'),
         new OA\Property(property: 'database_password', type: 'string', description: 'Database password'),
@@ -182,6 +186,13 @@ class DatabasesController
         $search = is_scalar($query['search'] ?? null) ? (string) $query['search'] : '';
         $nodeId = is_scalar($query['node_id'] ?? null) ? $query['node_id'] : null;
 
+        $user = $request->attributes->get('user');
+        if ($nodeId && !NodeVisibilityService::canViewNode($user, 'wings', (int) $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'wings');
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'web');
+
         $databases = DatabaseInstance::searchDatabases(
             (int) $page,
             (int) $limit,
@@ -200,11 +211,13 @@ class DatabasesController
             ],
             'name',
             'ASC',
-            $nodeId ? (int) $nodeId : null
+            $nodeId ? (int) $nodeId : null,
+            $allowedNodeIds,
+            $allowedWebNodeIds
         );
 
         // Get total count for pagination
-        $total = DatabaseInstance::getDatabasesCount($search, $nodeId ? (int) $nodeId : null);
+        $total = DatabaseInstance::getDatabasesCount($search, $nodeId ? (int) $nodeId : null, $allowedNodeIds, $allowedWebNodeIds);
 
         // Calculate pagination metadata
         $totalPages = ceil($total / $limit);
@@ -266,7 +279,7 @@ class DatabasesController
     public function show(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseWithNode($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
         }
 
@@ -405,9 +418,19 @@ class DatabasesController
         }
 
         // Validate database_type
-        $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+        $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', FeatherNestHost::TYPE];
         if (!in_array($data['database_type'], $allowedTypes)) {
             return ApiResponse::error('Invalid database type. Allowed types: ' . implode(', ', $allowedTypes), 'INVALID_DATABASE_TYPE');
+        }
+
+        if ($data['database_type'] === FeatherNestHost::TYPE) {
+            $settingsError = FeatherNestHost::validateSettings($data['feathernest_settings'] ?? null);
+            if ($settingsError !== null) {
+                return ApiResponse::error($settingsError, 'INVALID_FEATHERNEST_SETTINGS', 400);
+            }
+            $data['feathernest_settings'] = FeatherNestHost::normalizeSettings(is_array($data['feathernest_settings'] ?? null) ? $data['feathernest_settings'] : []);
+        } else {
+            unset($data['feathernest_settings']);
         }
 
         // Check if node exists (only if node_id is provided)
@@ -415,6 +438,10 @@ class DatabasesController
             if (!Node::getNodeById($data['node_id'])) {
                 return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
             }
+        }
+
+        if (!$this->canWriteHost($request, ['node_id' => $data['node_id'] ?? null, 'web_node_id' => $data['web_node_id'] ?? null])) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         // Health check is always skipped by default
@@ -504,8 +531,11 @@ class DatabasesController
     public function update(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
+        }
+        if (!$this->canWriteHost($request, $database)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         $data = json_decode($request->getContent(), true);
@@ -587,6 +617,14 @@ class DatabasesController
             }
         }
 
+        $resulting = [
+            'node_id' => array_key_exists('node_id', $data) ? $data['node_id'] : ($database['node_id'] ?? null),
+            'web_node_id' => array_key_exists('web_node_id', $data) ? $data['web_node_id'] : ($database['web_node_id'] ?? null),
+        ];
+        if (!$this->canWriteHost($request, $resulting)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
+        }
+
         // Validate database_port if updating
         if (isset($data['database_port'])) {
             if (!is_numeric($data['database_port']) || (int) $data['database_port'] < 1 || (int) $data['database_port'] > 65535) {
@@ -596,10 +634,31 @@ class DatabasesController
 
         // Validate database_type if updating
         if (isset($data['database_type'])) {
-            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', FeatherNestHost::TYPE];
             if (!in_array($data['database_type'], $allowedTypes)) {
                 return ApiResponse::error('Invalid database type. Allowed types: ' . implode(', ', $allowedTypes), 'INVALID_DATABASE_TYPE');
             }
+        }
+
+        $wasNest = FeatherNestHost::isFeatherNest($database);
+        $isNest = isset($data['database_type']) ? $data['database_type'] === FeatherNestHost::TYPE : $wasNest;
+        if ($wasNest !== $isNest && ServerDatabase::count(['database_host_id' => $id]) > 0) {
+            return ApiResponse::error('Cannot switch a database host to or from a FeatherNest node while servers have databases on it', 'DATABASE_HAS_SERVERS', 400);
+        }
+        if ($isNest) {
+            if (array_key_exists('feathernest_settings', $data)) {
+                $settingsError = FeatherNestHost::validateSettings($data['feathernest_settings']);
+                if ($settingsError !== null) {
+                    return ApiResponse::error($settingsError, 'INVALID_FEATHERNEST_SETTINGS', 400);
+                }
+                // Merge onto the stored settings so partial updates keep the rest.
+                $data['feathernest_settings'] = FeatherNestHost::normalizeSettings(array_replace(
+                    FeatherNestHost::settings($database),
+                    is_array($data['feathernest_settings']) ? $data['feathernest_settings'] : []
+                ));
+            }
+        } else {
+            unset($data['feathernest_settings']);
         }
 
         $updated = DatabaseInstance::updateDatabase($id, $data);
@@ -666,8 +725,11 @@ class DatabasesController
     public function delete(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
+        }
+        if (!$this->canWriteHost($request, $database)) {
+            return ApiResponse::error('You cannot manage database hosts outside your own node visibility scope', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
 
         // Ensure there are no server databases using this database host before deleting
@@ -772,10 +834,11 @@ class DatabasesController
     public function getByNode(Request $request, int $nodeId): Response
     {
         // Check if node exists
-        if (!Node::getNodeById($nodeId)) {
+        if (!Node::getNodeById($nodeId) || !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'wings', $nodeId)) {
             return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
         }
 
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
         $page = $request->query->get('page', 1);
         $limit = $request->query->get('limit', 10);
         $search = $request->query->get('search', '');
@@ -797,11 +860,13 @@ class DatabasesController
             ],
             'name',
             'ASC',
-            $nodeId
+            $nodeId,
+            null,
+            $allowedWebNodeIds
         );
 
         // Get total count for pagination
-        $total = DatabaseInstance::getDatabasesCount($search, $nodeId);
+        $total = DatabaseInstance::getDatabasesCount($search, $nodeId, null, $allowedWebNodeIds);
 
         // Calculate pagination metadata
         $totalPages = ceil($total / $limit);
@@ -866,7 +931,7 @@ class DatabasesController
     public function healthCheck(Request $request, int $id): Response
     {
         $database = DatabaseInstance::getDatabaseById($id);
-        if (!$database) {
+        if (!$database || !$this->canReadHost($request, $database)) {
             return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
         }
 
@@ -940,6 +1005,62 @@ class DatabasesController
     }
 
     /**
+     * Get default port for database type.
+     *
+     * @return int Default port
+     */
+    /**
+     * GET /api/admin/databases/{id}/feathernest - live status of a FeatherNest node:
+     * agent info (version, engines, port pool) and its instances matched to panel servers.
+     */
+    public function featherNestStatus(Request $request, int $id): Response
+    {
+        $host = DatabaseInstance::getDatabaseById($id);
+        if (!$host || !$this->canReadHost($request, $host)) {
+            return ApiResponse::error('Database not found', 'DATABASE_NOT_FOUND', 404);
+        }
+        if (!FeatherNestHost::isFeatherNest($host)) {
+            return ApiResponse::error('This database host is not a FeatherNest node', 'NOT_A_FEATHERNEST_NODE', 400);
+        }
+
+        $rows = [];
+        foreach (ServerDatabase::getServerDatabasesWithDetailsByDatabaseHostId($id) as $row) {
+            if (!empty($row['nest_instance_id'])) {
+                $rows[(string) $row['nest_instance_id']] = $row;
+            }
+        }
+
+        try {
+            $client = FeatherNestClient::forHost($host, 15);
+            $system = $client->system();
+            $instances = [];
+            foreach ($client->listInstances() as $instance) {
+                $row = $rows[(string) ($instance['id'] ?? '')] ?? null;
+                unset($instance['connection'], $instance['password']);
+                $instance['engine'] = FeatherNestHost::toPanelEngine((string) ($instance['engine'] ?? ''));
+                $instance['server_database_id'] = $row ? (int) $row['id'] : null;
+                $instance['server_name'] = $row['server_name'] ?? null;
+                $instance['database'] = $row['database'] ?? null;
+                // An instance the panel has no row for is left over on the node.
+                $instance['orphaned'] = $row === null;
+                $instances[] = $instance;
+            }
+        } catch (FeatherNestException $e) {
+            return ApiResponse::error($e->getMessage(), 'FEATHERNEST_UNREACHABLE', 502);
+        }
+
+        return ApiResponse::success([
+            'settings' => FeatherNestHost::settings($host),
+            'system' => $system,
+            'instances' => $instances,
+            'missing' => array_values(array_map(
+                fn ($row) => ['server_database_id' => (int) $row['id'], 'server_name' => $row['server_name'], 'database' => $row['database']],
+                array_diff_key($rows, array_flip(array_map(fn ($i) => (string) ($i['id'] ?? ''), $instances)))
+            )),
+        ]);
+    }
+
+    /**
      * Dispatches a live connectivity check to the handler matching the database type.
      */
     private function testDatabaseConnection(array $data): array
@@ -948,6 +1069,9 @@ class DatabasesController
 
         try {
             switch ($data['database_type']) {
+                case FeatherNestHost::TYPE:
+                    return $this->testFeatherNestConnection($data, $startTime);
+
                 case 'mysql':
                 case 'mariadb':
                     return $this->testPDOConnection(
@@ -1093,21 +1217,74 @@ class DatabasesController
             $endTime = microtime(true);
             $responseTime = round(($endTime - $startTime) * 1000, 2);
 
+            $message = 'Connection failed: ' . $e->getMessage();
+            if ($this->postgresDefaultDatabaseMissing($dsn, $username, $password)) {
+                $message .= ' The same login works for the "postgres" database. Without a database name, PostgreSQL connects to the database set in PGDATABASE or to one with the same name as the user. A possible cause is that this database does not exist or that the server does not allow this user to connect to it; check the database named in the error above.';
+            }
+
             return [
                 'success' => false,
-                'message' => 'Connection failed: ' . $e->getMessage(),
+                'message' => $message,
                 'response_time' => $responseTime,
             ];
         }
     }
 
     /**
-     * Get default port for database type.
-     *
-     * @param string $databaseType Database type
-     *
-     * @return int Default port
+     * True when a PostgreSQL login without a database name failed but the same login works for the
+     * "postgres" database. Points at the default database (user name or PGDATABASE) as a possible
+     * cause. Checked by connecting instead of reading the error text, which PostgreSQL translates.
      */
+    private function postgresDefaultDatabaseMissing(string $dsn, string $username, string $password): bool
+    {
+        if (!str_starts_with($dsn, 'pgsql:') || str_contains($dsn, 'dbname=')) {
+            return false;
+        }
+        try {
+            new \PDO($dsn . ';dbname=postgres', $username, $password, [
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_TIMEOUT => 10,
+            ]);
+
+            return true;
+        } catch (\PDOException) {
+            return false;
+        }
+    }
+
+    /**
+     * Reach the FeatherNest agent API with the node token.
+     *
+     * @param array<string, mixed> $data host row or test-connection input
+     */
+    private function testFeatherNestConnection(array $data, float $startTime): array
+    {
+        if (isset($data['feathernest_settings']) && is_array($data['feathernest_settings'])) {
+            $data['feathernest_settings'] = json_encode($data['feathernest_settings']);
+        }
+        try {
+            $info = FeatherNestClient::forHost($data, 10)->system();
+            $engines = [];
+            foreach (($info['engines'] ?? []) as $name => $engine) {
+                if (!empty($engine['enabled'])) {
+                    $engines[] = FeatherNestHost::toPanelEngine((string) $name);
+                }
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Connected to FeatherNest ' . ($info['version'] ?? '') . ' (' . (int) ($info['instances'] ?? 0) . ' instances, engines: ' . implode(', ', $engines) . ')',
+                'response_time' => round((microtime(true) - $startTime) * 1000, 2),
+            ];
+        } catch (FeatherNestException $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'response_time' => round((microtime(true) - $startTime) * 1000, 2),
+            ];
+        }
+    }
+
     private function getDefaultPort(string $databaseType): int
     {
         return match ($databaseType) {
@@ -1115,7 +1292,36 @@ class DatabasesController
             'postgresql' => 5432,
             'mongodb' => 27017,
             'clickhouse' => 8123,
+            FeatherNestHost::TYPE => FeatherNestHost::DEFAULT_API_PORT,
             default => 3306,
         };
+    }
+
+    /**
+     * A host bound to a node the user cannot see is treated as missing.
+     * Hosts that are not bound to a node stay readable.
+     *
+     * @param array<string, mixed> $host
+     */
+    private function canReadHost(Request $request, array $host): bool
+    {
+        $user = $request->attributes->get('user');
+
+        return NodeVisibilityService::canViewScoped($user, 'wings', $host['node_id'] ?? null)
+            && NodeVisibilityService::canViewScoped($user, 'web', $host['web_node_id'] ?? null);
+    }
+
+    /**
+     * A restricted administrator may only create or change hosts bound to nodes
+     * inside their own scope, never shared ones.
+     *
+     * @param array<string, mixed> $host
+     */
+    private function canWriteHost(Request $request, array $host): bool
+    {
+        $user = $request->attributes->get('user');
+
+        return NodeVisibilityService::canManageScoped($user, 'wings', $host['node_id'] ?? null)
+            && NodeVisibilityService::canManageScoped($user, 'web', $host['web_node_id'] ?? null);
     }
 }

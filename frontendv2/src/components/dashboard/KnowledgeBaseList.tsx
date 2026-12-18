@@ -68,7 +68,7 @@ export function KnowledgeBaseList({ t }: KnowledgeBaseListProps) {
 
     if (loading) {
         return (
-            <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+            <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
                 <div className='bg-muted h-4 w-28 animate-pulse rounded' />
                 {[0, 1, 2].map((i) => (
                     <div key={i} className='bg-muted/50 h-9 animate-pulse rounded-lg' />

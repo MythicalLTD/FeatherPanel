@@ -1,11 +1,20 @@
+/*
+This file is part of FeatherPanel.
+
+Copyright (C) 2025 MythicalSystems Studios
+Copyright (C) 2025 FeatherPanel Contributors
+Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+See the LICENSE file or <https://www.gnu.org/licenses/>.
+*/
+
 export type PluginListStatus =
-    | 'auto_disabled'
-    | 'unavailable'
-    | 'disabled'
-    | 'not_loaded'
-    | 'not_configured'
-    | 'update'
-    | 'active';
+    'auto_disabled' | 'unavailable' | 'disabled' | 'not_loaded' | 'not_configured' | 'update' | 'active';
 
 export type PluginListStatusInput = {
     enabled?: boolean;
@@ -21,10 +30,7 @@ export type PluginListStatusInput = {
  * Status shown in Admin → Plugins. A past health-log error is not enough
  * to mark a loaded, enabled addon as unavailable.
  */
-export function pluginListStatus(
-    plugin: PluginListStatusInput,
-    updateAvailable = false,
-): PluginListStatus {
+export function pluginListStatus(plugin: PluginListStatusInput, updateAvailable = false): PluginListStatus {
     if (plugin.autoDisabled) {
         return 'auto_disabled';
     }

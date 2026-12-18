@@ -74,8 +74,8 @@ export function PullFileDialog({ open, onOpenChange, uuid, root, onSuccess }: Pu
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            <Download className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
+                            <Download className='h-4 w-4' />
                         </div>
                         <div>
                             <DialogTitle>{t('files.dialogs.pull.title')}</DialogTitle>
@@ -86,25 +86,19 @@ export function PullFileDialog({ open, onOpenChange, uuid, root, onSuccess }: Pu
 
                 <div className='flex flex-col gap-4 py-4'>
                     <div className='space-y-2'>
-                        <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                            {t('files.dialogs.pull.url_label')}
-                        </label>
+                        <label className='text-sm font-medium'>{t('files.dialogs.pull.url_label')}</label>
                         <Input
                             placeholder={t('files.dialogs.pull.url_placeholder')}
                             value={url}
                             onChange={(e) => setUrl(e.target.value)}
-                            className='focus:border-primary/50 border-border/60 bg-muted/40'
                         />
                     </div>
                     <div className='space-y-2'>
-                        <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                            {t('files.dialogs.pull.name_label')}
-                        </label>
+                        <label className='text-sm font-medium'>{t('files.dialogs.pull.name_label')}</label>
                         <Input
                             placeholder={t('files.dialogs.pull.name_placeholder')}
                             value={filename}
                             onChange={(e) => setFilename(e.target.value)}
-                            className='focus:border-primary/50 border-border/60 bg-muted/40'
                         />
                     </div>
                 </div>
@@ -113,7 +107,7 @@ export function PullFileDialog({ open, onOpenChange, uuid, root, onSuccess }: Pu
                     <Button variant='ghost' onClick={() => onOpenChange(false)}>
                         {t('files.dialogs.pull.cancel')}
                     </Button>
-                    <Button variant='default' onClick={handlePull} disabled={loading || !url} className=''>
+                    <Button variant='default' onClick={handlePull} disabled={loading || !url}>
                         {t('files.dialogs.pull.pull_button')}
                     </Button>
                 </DialogFooter>

@@ -108,9 +108,7 @@ export function WebSpaceHostingSetupWizard({ webNodeId, className }: WebSpaceHos
 
     if (loading && !data) {
         return (
-            <div
-                className={cn('border-border/50 bg-card/60 flex items-center gap-2 rounded-2xl border p-5', className)}
-            >
+            <div className={cn('border-border/50 bg-card/60 flex items-center gap-2 rounded-lg border p-5', className)}>
                 <Loader2 className='h-4 w-4 animate-spin' />
                 <span className='text-muted-foreground text-sm'>{t('webSpaces.hosting.loading')}</span>
             </div>
@@ -126,7 +124,7 @@ export function WebSpaceHostingSetupWizard({ webNodeId, className }: WebSpaceHos
         : `https://github.com/MythicalSystems/FeatherPanel/blob/main/${data.doc_path}`;
 
     return (
-        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-2xl border shadow-sm', className)}>
+        <div className={cn('border-border/50 bg-card/60 overflow-hidden rounded-lg border shadow-sm', className)}>
             <div className='flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='space-y-2'>
                     <div className='flex flex-wrap items-center gap-2'>
@@ -169,7 +167,7 @@ export function WebSpaceHostingSetupWizard({ webNodeId, className }: WebSpaceHos
                     ))}
                 </ol>
 
-                <div className='border-border/40 bg-muted/20 space-y-4 rounded-xl border p-4'>
+                <div className='fp-surface-inset space-y-4 rounded-lg border p-4'>
                     <div className='flex items-start gap-3'>
                         {step.status === 'ready' ? (
                             <CheckCircle2 className='mt-0.5 h-5 w-5 shrink-0 text-emerald-500' />

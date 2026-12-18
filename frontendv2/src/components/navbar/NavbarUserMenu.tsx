@@ -36,13 +36,13 @@ import { PluginSlot } from '@/components/plugins/PluginSlot';
 import { Switch } from '@/components/ui/switch';
 import { HIDDEN_IP_PLACEHOLDER } from '@/lib/ip-mask';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import Image from 'next/image';
 import { RoleBadge } from '@/components/RoleBadge';
 import { cn, copyToClipboard } from '@/lib/utils';
 import { PoweredByFeatherPanel } from '@/components/branding/PoweredByFeatherPanel';
 import type { UserInfo } from '@/contexts/SessionContext';
 import type { AppSettings } from '@/types/settings';
 import { isModuleEnabled } from '@/lib/modules';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 type NavbarUserMenuProps = {
     variant: 'classic' | 'modern';
@@ -76,35 +76,32 @@ function UserAvatar({
     size?: 'sm' | 'md' | 'lg';
     ringColor?: string | null;
 }) {
-    const dimension = size === 'lg' ? 'h-11 w-11' : size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
+    const dimension = size === 'lg' ? 'h-11 w-11' : size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
 
-    const avatar = user?.avatar ? (
-        <Image
-            src={user.avatar}
+    const avatar = (
+        <FallbackImg
+            src={user?.avatar}
             alt={getUsername()}
             width={44}
             height={44}
-            unoptimized
             className='h-full w-full rounded-full object-cover'
+            fallback={
+                <div className='bg-muted text-foreground/80 flex h-full w-full items-center justify-center rounded-full'>
+                    {user ? (
+                        <span className={cn('font-medium', size === 'lg' ? 'text-sm' : 'text-[11px]')}>
+                            {getUserInitials()}
+                        </span>
+                    ) : (
+                        <CircleUser className={cn(size === 'lg' ? 'h-5 w-5' : 'h-4 w-4')} aria-hidden />
+                    )}
+                </div>
+            }
         />
-    ) : (
-        <div className='bg-primary/10 text-primary flex h-full w-full items-center justify-center rounded-full'>
-            {user ? (
-                <span className={cn('font-semibold', size === 'lg' ? 'text-base' : 'text-sm')}>
-                    {getUserInitials()}
-                </span>
-            ) : (
-                <CircleUser className={cn(size === 'lg' ? 'h-5 w-5' : 'h-4 w-4')} aria-hidden />
-            )}
-        </div>
     );
 
     if (ringColor) {
         return (
-            <span
-                className='inline-flex shrink-0 rounded-full p-px'
-                style={{ background: `linear-gradient(135deg, ${ringColor}, ${ringColor}88)` }}
-            >
+            <span className='inline-flex shrink-0 rounded-full p-px' style={{ background: ringColor }}>
                 <span className={cn('bg-card block overflow-hidden rounded-full', dimension)}>{avatar}</span>
             </span>
         );
@@ -131,7 +128,7 @@ function MenuLinkRow({
             type='button'
             onClick={onClick}
             className={cn(
-                'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
                 destructive
                     ? active
                         ? 'bg-destructive/12 text-destructive'
@@ -175,7 +172,7 @@ export function NavbarUserMenu({
             <div
                 className={cn(
                     'flex items-center gap-2 px-1.5 py-1 sm:px-2',
-                    isModern ? 'border-border/35 bg-muted/10 rounded-xl border' : 'rounded-xl',
+                    isModern ? 'border-border/35 bg-muted/10 rounded-lg border' : 'rounded-lg',
                 )}
                 aria-busy='true'
                 aria-label={t('common.loading')}
@@ -196,32 +193,18 @@ export function NavbarUserMenu({
                 className={cn(
                     'group focus-visible:ring-ring focus-visible:ring-offset-background flex items-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                     isModern
-                        ? 'border-border/35 bg-muted/10 hover:bg-muted/25 data-[headlessui-state=open]:bg-muted/35 gap-2 rounded-xl border px-1.5 py-1 sm:px-2'
-                        : 'hover:bg-accent/60 data-[headlessui-state=open]:bg-accent/80 gap-2 rounded-xl px-1.5 py-1 sm:px-2',
+                        ? 'hover:bg-foreground/[0.05] data-[headlessui-state=open]:bg-foreground/[0.07] gap-2 rounded-md px-1.5 py-1'
+                        : 'hover:bg-accent/60 data-[headlessui-state=open]:bg-accent/80 gap-2 rounded-md px-1.5 py-1 sm:px-2',
                 )}
             >
                 <span className='sr-only'>{t('navbar.openUserMenu')}</span>
-                <UserAvatar
-                    user={user}
-                    getUserInitials={getUserInitials}
-                    getUsername={getUsername}
-                    size='sm'
-                    ringColor={roleColor}
-                />
-                <span className='hidden min-w-0 flex-col items-start sm:flex'>
-                    <span className='text-foreground max-w-[8.5rem] truncate text-sm leading-tight font-semibold'>
-                        {getUsername()}
-                    </span>
-                    {user?.role ? (
-                        <RoleBadge role={user.role} size='xs' className='mt-0.5 max-w-[8.5rem]' />
-                    ) : user ? (
-                        <span className='text-muted-foreground mt-0.5 truncate text-[11px]'>{t('navbar.noRole')}</span>
-                    ) : (
-                        <span className='text-muted-foreground/70 mt-0.5 h-[11px] text-[11px]'>&nbsp;</span>
-                    )}
+                <UserAvatar user={user} getUserInitials={getUserInitials} getUsername={getUsername} size='sm' />
+                {/* Name only: the role is shown inside the menu, not repeated on every page. */}
+                <span className='text-foreground hidden max-w-[8.5rem] truncate text-[13px] font-medium md:block'>
+                    {getUsername()}
                 </span>
                 <ChevronDown
-                    className='text-muted-foreground hidden h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 group-data-[headlessui-state=open]:-rotate-180 group-data-[headlessui-state=open]:opacity-100 sm:block'
+                    className='text-muted-foreground hidden h-3.5 w-3.5 shrink-0 opacity-60 transition-transform duration-200 group-data-[headlessui-state=open]:-rotate-180 group-data-[headlessui-state=open]:opacity-100 sm:block'
                     aria-hidden
                 />
             </Menu.Button>
@@ -235,7 +218,7 @@ export function NavbarUserMenu({
                 leaveFrom='transform opacity-100 scale-100 translate-y-0'
                 leaveTo='transform opacity-0 scale-[0.97] translate-y-1'
             >
-                <Menu.Items className='border-border/40 bg-card/95 ring-border/20 absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-2xl border shadow-xl ring-1 backdrop-blur-xl focus:outline-none sm:w-80'>
+                <Menu.Items className='fp-menu-surface absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1rem))] origin-top-right overflow-hidden rounded-lg border focus:outline-none sm:w-72'>
                     <div className='relative border-b border-[var(--fp-surface-border)] px-4 py-4'>
                         <div className='flex items-start gap-3'>
                             <UserAvatar
@@ -261,7 +244,7 @@ export function NavbarUserMenu({
                         </div>
 
                         {user?.email ? (
-                            <div className='bg-background/40 border-border/40 mt-3 flex items-center gap-1 rounded-xl border px-2 py-1.5 backdrop-blur-sm'>
+                            <div className='bg-background/40 border-border/40 mt-3 flex items-center gap-1 rounded-lg border px-2 py-1.5'>
                                 <p
                                     className={cn(
                                         'text-muted-foreground min-w-0 flex-1 truncate text-xs',
@@ -318,7 +301,7 @@ export function NavbarUserMenu({
                                         target='_blank'
                                         rel='noopener'
                                         className={cn(
-                                            'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
+                                            'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
                                             active
                                                 ? 'bg-muted/70 text-foreground'
                                                 : 'text-foreground hover:bg-muted/45',
@@ -365,7 +348,7 @@ export function NavbarUserMenu({
                                         void privacy.toggle();
                                     }}
                                     className={cn(
-                                        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
+                                        'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
                                         active ? 'bg-muted/70 text-foreground' : 'text-foreground hover:bg-muted/45',
                                     )}
                                 >

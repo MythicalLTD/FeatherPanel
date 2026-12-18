@@ -43,12 +43,12 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
 
     if (error) {
         return (
-            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-2xl border p-6 text-center'>
+            <div className='bg-destructive/10 border-destructive/20 space-y-4 rounded-lg border p-6 text-center'>
                 <div className='bg-destructive/20 mx-auto w-fit rounded-full p-3'>
                     <AlertCircle className='text-destructive h-6 w-6' />
                 </div>
                 <div>
-                    <h3 className='text-destructive text-lg font-bold'>
+                    <h3 className='text-destructive text-base font-semibold'>
                         {t('admin.node.view.utilization.error_title')}
                     </h3>
                     <p className='text-muted-foreground space-y-2 text-sm'>{error}</p>
@@ -73,7 +73,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
             value: utilization.cpu_percent ?? 0,
             label: `${Number(utilization.cpu_percent ?? 0).toFixed(2)}%`,
             icon: Cpu,
-            color: 'bg-blue-500',
+            color: 'bg-sky-500',
             stats: [
                 { label: t('admin.node.view.utilization.load_1m'), value: utilization.load_average1 ?? 0 },
                 { label: t('admin.node.view.utilization.load_5m'), value: utilization.load_average5 ?? 0 },
@@ -98,7 +98,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
             value: percentOf(utilization.disk_used, utilization.disk_total),
             label: `${formatBytes(utilization.disk_used)} / ${formatBytes(utilization.disk_total)}`,
             icon: HardDrive,
-            color: 'bg-green-500',
+            color: 'bg-emerald-500',
             stats: [
                 {
                     label: t('admin.node.view.utilization.disk_percent'),
@@ -118,7 +118,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                                 <span className='text-muted-foreground text-sm font-medium'>
                                     {t('admin.node.view.utilization.current_usage')}
                                 </span>
-                                <span className='text-lg font-bold tabular-nums'>{item.label}</span>
+                                <span className='text-lg font-semibold tabular-nums'>{item.label}</span>
                             </div>
 
                             <Progress value={item.value} className='h-3' indicatorClassName={item.color} />
@@ -126,9 +126,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                             <div className='border-border/50 grid grid-cols-3 gap-4 border-t pt-4'>
                                 {item.stats.map((stat, sIndex) => (
                                     <div key={sIndex}>
-                                        <p className='text-muted-foreground mb-1 text-[10px] font-bold tracking-wider uppercase'>
-                                            {stat.label}
-                                        </p>
+                                        <p className='text-muted-foreground mb-1 text-xs font-semibold'>{stat.label}</p>
                                         <p className='text-sm font-semibold'>{stat.value}</p>
                                     </div>
                                 ))}
@@ -144,7 +142,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                                 <span className='text-muted-foreground text-sm font-medium'>
                                     {t('admin.node.view.utilization.current_usage')}
                                 </span>
-                                <span className='text-lg font-bold tabular-nums'>
+                                <span className='text-lg font-semibold tabular-nums'>
                                     {formatBytes(utilization.swap_used)} / {formatBytes(utilization.swap_total)}
                                 </span>
                             </div>
@@ -152,11 +150,11 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                             <Progress
                                 value={(utilization.swap_used / utilization.swap_total) * 100}
                                 className='h-3'
-                                indicatorClassName='bg-orange-500'
+                                indicatorClassName='bg-amber-500'
                             />
 
                             <div className='border-border/50 border-t pt-4'>
-                                <p className='text-muted-foreground mb-1 text-[10px] font-bold tracking-wider uppercase'>
+                                <p className='text-muted-foreground mb-1 text-xs font-semibold'>
                                     {t('admin.node.view.utilization.swap_percent')}
                                 </p>
                                 <p className='text-sm font-semibold'>
@@ -174,16 +172,16 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                         <table className='w-full text-sm'>
                             <thead>
                                 <tr className='border-border/50 border-b text-left'>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.mountpoint')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.device')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.usage')}
                                     </th>
-                                    <th className='text-muted-foreground p-4 text-[10px] font-medium tracking-wider uppercase'>
+                                    <th className='text-muted-foreground p-4 text-xs font-medium'>
                                         {t('admin.node.view.utilization.tags')}
                                     </th>
                                 </tr>
@@ -214,11 +212,7 @@ export function UtilizationTab({ loading, data, error, onRefresh }: UtilizationT
                                         <td className='p-4'>
                                             <div className='flex flex-wrap gap-1'>
                                                 {disk.tags.map((tag, tIndex) => (
-                                                    <Badge
-                                                        key={tIndex}
-                                                        variant='outline'
-                                                        className='text-[9px] tracking-tighter uppercase'
-                                                    >
+                                                    <Badge key={tIndex} variant='outline' className='text-xs'>
                                                         {tag}
                                                     </Badge>
                                                 ))}

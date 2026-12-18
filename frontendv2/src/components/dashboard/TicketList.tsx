@@ -53,7 +53,7 @@ export function TicketList({ t, tickets, loading }: TicketListProps) {
 
     if (loading) {
         return (
-            <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+            <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
                 <div className='bg-muted h-4 w-28 animate-pulse rounded' />
                 {[0, 1].map((i) => (
                     <div key={i} className='bg-muted/50 h-10 animate-pulse rounded-lg' />
@@ -112,11 +112,13 @@ export function TicketList({ t, tickets, loading }: TicketListProps) {
                                 {ticket.status && (
                                     <>
                                         <span aria-hidden>·</span>
-                                        <span
-                                            className='truncate'
-                                            style={ticket.status.color ? { color: ticket.status.color } : undefined}
-                                        >
-                                            {ticket.status.name}
+                                        <span className='inline-flex min-w-0 items-center gap-1.5'>
+                                            <span
+                                                aria-hidden
+                                                className='h-1.5 w-1.5 shrink-0 rounded-full'
+                                                style={{ backgroundColor: ticket.status.color || 'currentColor' }}
+                                            />
+                                            <span className='truncate'>{ticket.status.name}</span>
                                         </span>
                                     </>
                                 )}
@@ -127,7 +129,7 @@ export function TicketList({ t, tickets, loading }: TicketListProps) {
                             </span>
                         </span>
                         {unread && (
-                            <span className='bg-primary text-primary-foreground mt-1 shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold'>
+                            <span className='bg-primary text-primary-foreground mt-1 shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold'>
                                 {t('dashboard.home.support.new_replies', {
                                     count: String(ticket.unread_count || 1),
                                 })}

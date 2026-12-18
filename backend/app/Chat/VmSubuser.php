@@ -100,6 +100,11 @@ class VmSubuser
             }
         }
 
+        // System VDS never get subusers.
+        if (VmInstance::isSystem(VmInstance::getById((int) $data['vm_instance_id']))) {
+            return null;
+        }
+
         $pdo = Database::getPdoConnection();
         $stmt = $pdo->prepare('
             INSERT INTO ' . self::$table . ' (user_id, vm_instance_id, permissions)

@@ -198,7 +198,7 @@ export default function SetupTwoFactorForm() {
             <AuthPanel>
                 <WidgetRenderer widgets={getWidgets('auth-setup-2fa', 'auth-setup-2fa-before-form')} />
                 <form onSubmit={handleSubmit} className='space-y-5'>
-                    <div className='dark:bg-muted/20 border-border/50 flex justify-center rounded-2xl border bg-white p-5 shadow-sm'>
+                    <div className='dark:bg-muted/20 border-border/50 flex justify-center rounded-lg border bg-white p-5'>
                         <div className='rounded-lg bg-white p-3'>
                             <QRCode value={qrCodeUrl} size={188} level='M' />
                         </div>
@@ -207,7 +207,7 @@ export default function SetupTwoFactorForm() {
                     <div className='space-y-3'>
                         <p className='text-muted-foreground text-center text-sm'>{t('auth.setup_2fa.manual_entry')}</p>
                         <div className='flex items-center gap-2'>
-                            <code className='bg-muted flex-1 rounded-xl px-4 py-3 text-center font-mono text-sm'>
+                            <code className='bg-muted flex-1 rounded-lg px-4 py-3 text-center font-mono text-sm'>
                                 {secret}
                             </code>
                             <Button
@@ -239,7 +239,7 @@ export default function SetupTwoFactorForm() {
                             maxLength={6}
                             autoComplete='one-time-code'
                             inputMode='numeric'
-                            className='text-center font-mono text-2xl tracking-widest'
+                            className='text-center font-mono text-2xl tracking-wide'
                         />
 
                         <Captcha

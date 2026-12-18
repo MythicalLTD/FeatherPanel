@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -22,13 +23,14 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { Button } from '@/components/featherui/Button';
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { HeadlessSelect } from '@/components/ui/headless-select';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Info, Shield, RefreshCw, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { cn, isEnabled } from '@/lib/utils';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -47,6 +49,7 @@ import { safeBack } from '@/lib/safe-back';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
 import { PageLoading } from '@/components/featherui/PageLoading';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { formatApiDate } from '@/lib/dateUtils';
 
 export default function ServerFirewallPage() {
     const params = useParams();
@@ -102,18 +105,21 @@ export default function ServerFirewallPage() {
         }
     }, [uuidShort, t]);
 
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+
     const fetchRules = React.useCallback(async () => {
         if (!uuidShort || !firewallEnabled) return;
 
         setLoading(true);
         try {
             const { data } = await axios.get<FirewallRulesResponse>(`/api/user/servers/${uuidShort}/firewall`);
+            setLoadError(null);
             if (data.success) {
                 setRules(data.data.data || []);
             }
         } catch (error) {
             console.error('Failed to fetch firewall rules:', error);
-            toast.error(getApiErrorMessage(error, t, 'serverFirewall.fetchError'));
+            setLoadError(getApiErrorMessage(error, t, 'serverFirewall.fetchError'));
         } finally {
             setLoading(false);
         }
@@ -321,31 +327,31 @@ export default function ServerFirewallPage() {
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
-                    <Shield className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                icon={Shield}
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
     if (!firewallEnabled) {
         return (
-            <EmptyState
-                icon={Shield}
-                title={t('serverFirewall.featureDisabled')}
-                description={t('serverFirewall.featureDisabledDescription')}
-                action={
-                    <Button variant='outline' size='default' onClick={() => safeBack(router)}>
-                        {t('common.goBack')}
-                    </Button>
-                }
-            />
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('serverFirewall.title')} description={t('serverFirewall.description')} />
+                <EmptyState
+                    icon={Shield}
+                    title={t('serverFirewall.featureDisabled')}
+                    description={t('serverFirewall.featureDisabledDescription')}
+                    action={
+                        <Button variant='outline' size='default' onClick={() => safeBack(router)}>
+                            {t('common.goBack')}
+                        </Button>
+                    }
+                />
+            </div>
         );
     }
 
@@ -353,9 +359,6 @@ export default function ServerFirewallPage() {
         return (
             <div className='flex flex-col items-center justify-center py-24'>
                 <div className='relative'>
-                    <div className='absolute inset-0 animate-ping opacity-20'>
-                        <div className='bg-primary/20 h-16 w-16 rounded-full' />
-                    </div>
                     <div className='bg-primary/10 relative rounded-full p-4'>
                         <Loader2 className='text-primary h-8 w-8 animate-spin' />
                     </div>
@@ -381,7 +384,7 @@ export default function ServerFirewallPage() {
                                 disabled={loading || allocations.length === 0}
                                 className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
                             >
-                                <Plus className='mr-2 h-5 w-5' />
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverFirewall.createRule')}
                             </Button>
                         )}
@@ -393,7 +396,7 @@ export default function ServerFirewallPage() {
                             className='order-2 sm:order-1'
                             aria-label={t('serverFirewall.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('serverFirewall.refresh')}</span>
                         </Button>
                     </div>
@@ -401,25 +404,23 @@ export default function ServerFirewallPage() {
             />
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-header')} />
 
-            <div className='animate-in slide-in-from-top relative overflow-hidden rounded-3xl border border-blue-500/10 bg-blue-500/5 p-6 backdrop-blur-xl duration-500'>
-                <div className='relative z-10 flex items-start gap-5'>
-                    <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-500/10'>
-                        <Info className='h-6 w-6 text-blue-500' />
+            <div className='rounded-lg border border-sky-500/30 px-3.5 py-3 text-sm'>
+                <div className='flex items-start gap-3'>
+                    <div className='mt-0.5 shrink-0'>
+                        <Info className='h-4 w-4 text-sky-500' />
                     </div>
                     <div className='space-y-1'>
-                        <h3 className='text-lg leading-none font-bold tracking-tight text-blue-500 uppercase'>
-                            {t('serverFirewall.rulesInfoTitle')}
-                        </h3>
-                        <p className='text-sm leading-relaxed font-medium text-blue-500/80'>
-                            {t('serverFirewall.rulesInfoDescription')}
-                        </p>
+                        <h3 className='text-foreground font-medium'>{t('serverFirewall.rulesInfoTitle')}</h3>
+                        <p className='text-muted-foreground'>{t('serverFirewall.rulesInfoDescription')}</p>
                     </div>
                 </div>
             </div>
 
             <WidgetRenderer widgets={getWidgets('server-firewall', 'before-rules-list')} />
 
-            {rules.length === 0 ? (
+            {loadError && rules.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchRules()} />
+            ) : rules.length === 0 ? (
                 <EmptyState
                     icon={Shield}
                     title={t('serverFirewall.noRulesTitle')}
@@ -434,15 +435,15 @@ export default function ServerFirewallPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {sortedRules.map((rule) => (
                         <ResourceCard
                             key={rule.id}
                             icon={Shield}
                             iconWrapperClassName={
                                 rule.type === 'allow'
-                                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-                                    : 'bg-red-500/10 border-red-500/20 text-red-500'
+                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                    : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                             }
                             title={`${rule.remote_ip} → ${rule.server_port}`}
                             badges={[
@@ -451,8 +452,8 @@ export default function ServerFirewallPage() {
                                         rule.type === 'allow' ? t('serverFirewall.allow') : t('serverFirewall.block'),
                                     className:
                                         rule.type === 'allow'
-                                            ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                            : 'bg-red-500/10 text-red-500 border-red-500/20',
+                                            ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                                            : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
                                 },
                                 {
                                     label: rule.protocol.toUpperCase(),
@@ -462,34 +463,46 @@ export default function ServerFirewallPage() {
                             description={
                                 <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
                                     <div className='text-muted-foreground flex items-center gap-2'>
-                                        <span className='bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-[10px] font-black tracking-widest uppercase opacity-60'>
+                                        <span className='text-muted-foreground bg-secondary border-border/50 rounded-md border px-2 py-0.5 text-xs font-medium'>
                                             {t('serverFirewall.priority')} {rule.priority}
                                         </span>
                                     </div>
                                     <div className='text-muted-foreground ml-auto flex items-center gap-2 opacity-60 sm:ml-0'>
-                                        <span className='text-[10px] font-black tracking-widest uppercase italic'>
-                                            {new Date(rule.created_at).toLocaleString()}
+                                        <span className='text-xs font-semibold'>
+                                            {formatApiDate(rule.created_at, 'datetime')}
                                         </span>
                                     </div>
                                 </div>
                             }
                             actions={
                                 canManage && (
-                                    <div className='flex items-center gap-2 sm:self-center'>
-                                        <Button variant='glass' size='sm' onClick={() => openEditModal(rule)}>
-                                            <Pencil className='mr-1.5 h-3.5 w-3.5' />
-                                            <span className='hidden sm:inline'>{t('common.edit')}</span>
+                                    <div className='flex items-center gap-1 sm:self-center'>
+                                        <Button
+                                            variant='ghost'
+                                            size='sm'
+                                            className='h-8 w-8 p-0'
+                                            onClick={() => openEditModal(rule)}
+                                            aria-label={t('common.edit')}
+                                            title={t('common.edit')}
+                                        >
+                                            <Pencil className='h-4 w-4' />
                                         </Button>
-                                        <Button variant='destructive' size='sm' onClick={() => promptDelete(rule)}>
-                                            <Trash2 className='mr-1.5 h-3.5 w-3.5' />
-                                            <span className='hidden sm:inline'>{t('common.delete')}</span>
+                                        <Button
+                                            variant='ghost'
+                                            size='sm'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
+                                            onClick={() => promptDelete(rule)}
+                                            aria-label={t('common.delete')}
+                                            title={t('common.delete')}
+                                        >
+                                            <Trash2 className='h-4 w-4' />
                                         </Button>
                                     </div>
                                 )
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-firewall', 'after-rules-list')} />

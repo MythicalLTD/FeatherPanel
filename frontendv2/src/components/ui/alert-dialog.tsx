@@ -46,26 +46,26 @@ export function AlertDialog({ open, onOpenChange, children }: AlertDialogProps) 
                 <HeadlessDialog as='div' className='relative z-50' onClose={handleClose}>
                     <TransitionChild
                         as={React.Fragment}
-                        enter='ease-out duration-300'
+                        enter='ease-out duration-200'
                         enterFrom='opacity-0'
                         enterTo='opacity-100'
-                        leave='ease-in duration-200'
+                        leave='ease-in duration-150'
                         leaveFrom='opacity-100'
                         leaveTo='opacity-0'
                     >
-                        <div className='fixed inset-0 bg-black/50 backdrop-blur-sm' />
+                        <div className='fp-scrim fixed inset-0' aria-hidden='true' />
                     </TransitionChild>
 
                     <div className='fixed inset-0 overflow-y-auto'>
                         <div className='flex min-h-full items-center justify-center p-4 text-center'>
                             <TransitionChild
                                 as={React.Fragment}
-                                enter='ease-out duration-300'
-                                enterFrom='opacity-0 scale-95'
+                                enter='ease-out duration-200'
+                                enterFrom='opacity-0 scale-[0.98]'
                                 enterTo='opacity-100 scale-100'
-                                leave='ease-in duration-200'
+                                leave='ease-in duration-150'
                                 leaveFrom='opacity-100 scale-100'
-                                leaveTo='opacity-0 scale-95'
+                                leaveTo='opacity-0 scale-[0.98]'
                             >
                                 {children}
                             </TransitionChild>
@@ -83,7 +83,7 @@ export const AlertDialogContent = React.forwardRef<HTMLDivElement, { className?:
             <DialogPanel
                 ref={ref}
                 className={cn(
-                    'bg-card border-border/50 w-full transform overflow-hidden rounded-2xl border p-6 text-left align-middle shadow-2xl transition-all',
+                    'fp-surface w-full transform overflow-hidden rounded-lg border p-6 text-left align-middle shadow-xl transition-all',
                     !className?.includes('max-w-') && 'max-w-md',
                     className,
                 )}

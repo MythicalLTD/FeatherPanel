@@ -72,9 +72,9 @@ interface CommandBlockProps {
 function CommandBlock({ displayCommand, copyCommand, copyLabel, tokenHiddenHint }: CommandBlockProps) {
     const { t } = useTranslation();
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
-                <p className='text-[11px] text-zinc-400'>{tokenHiddenHint}</p>
+                <p className='text-xs text-zinc-400'>{tokenHiddenHint}</p>
                 <Button
                     type='button'
                     variant='plain'
@@ -86,7 +86,7 @@ function CommandBlock({ displayCommand, copyCommand, copyLabel, tokenHiddenHint 
                     <span className='truncate'>{copyLabel}</span>
                 </Button>
             </div>
-            <pre className='overflow-x-auto p-4 font-mono text-xs whitespace-pre text-zinc-300'>{displayCommand}</pre>
+            <pre className='p-4 font-mono text-xs break-words whitespace-pre-wrap text-zinc-300'>{displayCommand}</pre>
         </div>
     );
 }
@@ -202,7 +202,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                 <div className='space-y-4'>
                     <p className='text-muted-foreground text-sm'>{t('admin.vdsNodes.feathertail.setup_help')}</p>
 
-                    <div className='flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-100'>
+                    <div className='text-foreground fp-surface-inset flex gap-3 rounded-lg border px-4 py-3 text-sm'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
                         <div className='space-y-1'>
                             <p className='font-semibold'>{t('admin.vdsNodes.feathertail.exposure_title')}</p>
@@ -226,7 +226,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                         </p>
                     ) : null}
                     {setupLoading ? (
-                        <div className='text-muted-foreground rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
+                        <div className='text-muted-foreground rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
                             {t('common.loading')}...
                         </div>
                     ) : setupData ? (
@@ -275,7 +275,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                 <div className='space-y-6'>
                     <div className='flex items-center justify-between gap-4'>
                         <div>
-                            <Label className='text-sm font-semibold'>{t('admin.vdsNodes.feathertail.enabled')}</Label>
+                            <Label className='text-sm font-medium'>{t('admin.vdsNodes.feathertail.enabled')}</Label>
                             <p className='text-muted-foreground mt-1 text-xs'>
                                 {t('admin.vdsNodes.feathertail.enabled_help')}
                             </p>
@@ -289,7 +289,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.vdsNodes.feathertail.url')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.vdsNodes.feathertail.url')}</Label>
                         <Input
                             placeholder='http://node.example.com:8686'
                             value={form.feathertail_url}
@@ -303,7 +303,7 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
 
                     <div className='flex items-center justify-between gap-4'>
                         <div>
-                            <Label className='text-sm font-semibold'>
+                            <Label className='text-sm font-medium'>
                                 {t('admin.vdsNodes.feathertail.tls_no_verify')}
                             </Label>
                             <p className='text-muted-foreground mt-1 text-xs'>
@@ -320,10 +320,10 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
 
                     {testResult ? (
                         <div
-                            className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+                            className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${
                                 testResult.ok
-                                    ? 'border-green-500/40 bg-green-500/5 text-green-700'
-                                    : 'border-red-500/40 bg-red-500/5 text-red-700'
+                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                                    : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400'
                             }`}
                         >
                             {testResult.ok ? (
@@ -409,10 +409,11 @@ export function DhcpAgentTab({ nodeId, form, setForm, configRefreshKey = 0 }: Dh
                                                 <td className='px-4 py-3 text-right'>
                                                     {vmid != null ? (
                                                         <Button
+                                                            aria-label={t('common.delete')}
                                                             type='button'
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:bg-destructive/10'
+                                                            className='hover:bg-destructive/10 hover:text-destructive'
                                                             loading={deletingVmid === vmid}
                                                             onClick={() => void handleDeleteLease(vmid)}
                                                         >

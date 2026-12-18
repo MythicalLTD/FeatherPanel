@@ -78,6 +78,19 @@ class MythicEggsClient
     }
 
     /**
+     * Relative API path for an egg resource (no leading slash).
+     */
+    public static function eggResourcePath(string | int $id, string $suffix = ''): string
+    {
+        $path = 'eggs/' . rawurlencode((string) $id);
+        if ($suffix !== '') {
+            $path .= '/' . ltrim($suffix, '/');
+        }
+
+        return $path;
+    }
+
+    /**
      * @param array<string, mixed> $query
      *
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
@@ -116,7 +129,7 @@ class MythicEggsClient
      */
     public function getEgg(string | int $id): array
     {
-        $decoded = $this->getJson('eggs/' . rawurlencode((string) $id));
+        $decoded = $this->getJson(self::eggResourcePath($id));
         if (isset($decoded['error']) && is_string($decoded['error'])) {
             throw new FeatherCloudException($decoded['error'], 'EGG_NOT_FOUND', 404);
         }
@@ -138,7 +151,7 @@ class MythicEggsClient
         DemoCloudHelper::assertAllowed();
 
         try {
-            $response = $this->client->request('GET', 'eggs/' . rawurlencode((string) $id) . '/download', [
+            $response = $this->client->request('GET', self::eggResourcePath($id, 'download'), [
                 'headers' => ['Accept' => 'application/json'],
             ]);
             $status = $response->getStatusCode();
@@ -181,7 +194,7 @@ class MythicEggsClient
      */
     public function getEggReviews(string | int $id): array
     {
-        $decoded = $this->getJson('eggs/' . rawurlencode((string) $id) . '/reviews');
+        $decoded = $this->getJson(self::eggResourcePath($id, 'reviews'));
         if (isset($decoded['error']) && is_string($decoded['error'])) {
             throw new FeatherCloudException($decoded['error'], 'EGG_NOT_FOUND', 404);
         }

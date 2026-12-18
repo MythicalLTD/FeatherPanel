@@ -1,6 +1,10 @@
 name: Frontend Jobs
 
 on: [push, pull_request]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Frontend Build
@@ -35,6 +39,11 @@ jobs:
             echo "pnpm-lock.yaml file not found"
             exit 1
           fi
+      - name: Unit tests
+        run: |
+          pnpm test:session
+          pnpm test:chunked-upload
+          pnpm test:analytics
       - name: Build
         run: pnpm build
   e2e:

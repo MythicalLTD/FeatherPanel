@@ -37,6 +37,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getApiErrorMessage } from '@/lib/api-errors';
@@ -68,6 +69,7 @@ export default function AdminWingsBackupsPage() {
     const [destinations, setDestinations] = useState<Destination[]>([]);
     const [loading, setLoading] = useState(true);
     const [runningId, setRunningId] = useState<number | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = async () => {
         setLoading(true);
@@ -78,8 +80,9 @@ export default function AdminWingsBackupsPage() {
             ]);
             setPolicies(p.data?.data?.policies ?? []);
             setDestinations(d.data?.data?.destinations ?? []);
+            setLoadError(null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'adminWingsBackups.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminWingsBackups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -173,7 +176,7 @@ export default function AdminWingsBackupsPage() {
             />
 
             <Tabs value={tab} onValueChange={(v) => setTab(v as 'policies' | 'destinations')} className='space-y-6'>
-                <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1 sm:w-auto'>
+                <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto [&>button]:h-8'>
                     <TabsTrigger value='policies'>{t('adminWingsBackups.tabPolicies')}</TabsTrigger>
                     <TabsTrigger value='destinations'>{t('adminWingsBackups.tabDestinations')}</TabsTrigger>
                 </TabsList>
@@ -181,6 +184,8 @@ export default function AdminWingsBackupsPage() {
                 <TabsContent value='policies' className='space-y-6'>
                     {loading ? (
                         <TableSkeleton count={4} />
+                    ) : loadError && policies.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
                     ) : policies.length === 0 ? (
                         <EmptyState
                             icon={HardDrive}
@@ -202,7 +207,7 @@ export default function AdminWingsBackupsPage() {
                                             ? t('adminWingsBackups.active')
                                             : t('adminWingsBackups.inactive'),
                                         className: policy.is_active
-                                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                             : 'bg-muted text-muted-foreground',
                                     },
                                     { label: modeLabel(policy.mode) },
@@ -284,6 +289,8 @@ export default function AdminWingsBackupsPage() {
                 <TabsContent value='destinations' className='space-y-6'>
                     {loading ? (
                         <TableSkeleton count={4} />
+                    ) : loadError && destinations.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
                     ) : destinations.length === 0 ? (
                         <EmptyState
                             icon={Server}
@@ -311,7 +318,7 @@ export default function AdminWingsBackupsPage() {
                                         label: testLabel,
                                         className:
                                             dest.last_test_ok === 1
-                                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+                                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                 : dest.last_test_ok === 0
                                                   ? 'bg-destructive/15 text-destructive'
                                                   : 'bg-muted text-muted-foreground',

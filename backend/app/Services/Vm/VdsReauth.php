@@ -47,7 +47,7 @@ class VdsReauth
         if (!$user) {
             return ApiResponse::error('User not found', 'USER_NOT_FOUND', 404);
         }
-        $method = self::method($user, $mode);
+        $method = self::resolveMethod($user, $mode);
         if ($method === null) {
             return null; // no password and no 2FA (e.g. OAuth-only account): nothing to confirm with
         }
@@ -80,11 +80,16 @@ class VdsReauth
         return [
             'mode' => in_array($mode, self::MODES, true) ? $mode : 'off',
             'actions' => $mode === 'off' ? [] : self::actions(),
-            'method' => $user ? self::method($user, $mode) : null,
+            'method' => $user ? self::resolveMethod($user, $mode) : null,
         ];
     }
 
-    private static function method(array $user, string $mode): ?string
+    /**
+     * Which confirmation method to use for this user/mode (null = nothing to confirm with).
+     *
+     * @param array<string, mixed> $user
+     */
+    public static function resolveMethod(array $user, string $mode): ?string
     {
         $has2fa = ($user['two_fa_enabled'] ?? 'false') === 'true' && !empty($user['two_fa_key']);
         if ($mode === '2fa_or_password' && $has2fa) {
@@ -94,10 +99,20 @@ class VdsReauth
         return !empty($user['password']) ? 'password' : ($has2fa ? '2fa' : null);
     }
 
+    /**
+     * Parse the configured dangerous-action list (comma-separated, lowercased).
+     *
+     * @return list<string>
+     */
+    public static function parseActions(string $raw): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', strtolower($raw)))));
+    }
+
     private static function actions(): array
     {
         $raw = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::VDS_REAUTH_ACTIONS, 'reinstall,rollback,restore');
 
-        return array_values(array_filter(array_map('trim', explode(',', strtolower($raw)))));
+        return self::parseActions($raw);
     }
 }

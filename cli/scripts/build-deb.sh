@@ -11,8 +11,8 @@ BASE_VERSION="${BASE_VERSION:-}"
 DOTNET_CONFIG="${DOTNET_CONFIG:-Release}"
 
 if [[ -z "${BASE_VERSION}" ]]; then
-  if git -C "${ROOT}/.." describe --tags --abbrev=0 >/dev/null 2>&1; then
-    BASE_VERSION="$(git -C "${ROOT}/.." describe --tags --abbrev=0 | sed 's/^v//')"
+  if git -C "${ROOT}/.." describe --tags --match "v[0-9]*" --abbrev=0 >/dev/null 2>&1; then
+    BASE_VERSION="$(git -C "${ROOT}/.." describe --tags --match "v[0-9]*" --abbrev=0 | sed 's/^v//')"
   else
     BASE_VERSION="0.0.0"
   fi
@@ -23,8 +23,8 @@ if [[ -z "${VERSION:-}" ]]; then
     short_sha="$(git -C "${ROOT}/.." rev-parse --short HEAD 2>/dev/null || echo local)"
     stamp="$(date -u +%Y%m%d%H%M%S)"
     VERSION="${BASE_VERSION}~dev+${stamp}.${short_sha}"
-  elif git -C "${ROOT}/.." describe --tags --exact-match >/dev/null 2>&1; then
-    VERSION="$(git -C "${ROOT}/.." describe --tags --exact-match | sed 's/^v//')"
+  elif git -C "${ROOT}/.." describe --tags --match "v[0-9]*" --exact-match >/dev/null 2>&1; then
+    VERSION="$(git -C "${ROOT}/.." describe --tags --match "v[0-9]*" --exact-match | sed 's/^v//')"
   else
     VERSION="${BASE_VERSION}"
   fi
@@ -35,13 +35,14 @@ VERSION="${VERSION#v}"
 case "${PACKAGE_CHANNEL}" in
   dev)
     NFPM_NAME="feathercli-dev"
-    NFPM_CONFLICT="feathercli"
+    FEATHER_CHANNEL="dev"
     ;;
   prod|*)
     NFPM_NAME="feathercli"
-    NFPM_CONFLICT="feathercli-dev"
+    FEATHER_CHANNEL="stable"
     ;;
 esac
+FEATHER_COMMIT="$(git -C "${ROOT}/.." rev-parse HEAD 2>/dev/null || echo unknown)"
 
 rid_for_arch() {
   case "$1" in
@@ -82,6 +83,7 @@ ensure_nfpm
 echo "Building FeatherCli ${VERSION} (${NFPM_NAME}) for: ${ARCHES}"
 
 : > "${OUT_DIR}/.deb-manifest"
+dotnet_version="${VERSION/\~/-}"
 
 for arch in ${ARCHES}; do
   echo ""
@@ -96,7 +98,10 @@ for arch in ${ARCHES}; do
     /p:PublishTrimmed=false \
     /p:EnableCompressionInSingleFile=true \
     /p:IncludeNativeLibrariesForSelfExtract=true \
-    /p:Version="${VERSION}" \
+    /p:RuntimeIdentifiers="${rid}" \
+    /p:Version="${dotnet_version}" \
+    /p:FeatherChannel="${FEATHER_CHANNEL}" \
+    /p:FeatherCommit="${FEATHER_COMMIT}" \
     -o "${OUT_DIR}/publish-${rid}"
 
   published="${OUT_DIR}/publish-${rid}/FeatherCli"
@@ -116,8 +121,8 @@ for arch in ${ARCHES}; do
   esac
 
   NFPM_NAME="${NFPM_NAME}" \
-  NFPM_CONFLICT="${NFPM_CONFLICT}" \
   NFPM_ARCH="${arch}" \
+  NFPM_BINARY="${published}" \
   NFPM_VERSION="${VERSION}" \
   nfpm pkg \
     --packager deb \
@@ -137,6 +142,6 @@ ls -lh "${OUT_DIR}"/*.deb "${OUT_DIR}"/feathercli-linux-* 2>/dev/null || true
 if command -v sha256sum >/dev/null 2>&1; then
   (
     cd "${OUT_DIR}"
-    sha256sum feathercli-linux-* *.deb > checksums.txt 2>/dev/null || true
+    sha256sum -- feathercli-linux-* *.deb > checksums.txt 2>/dev/null || true
   )
 fi

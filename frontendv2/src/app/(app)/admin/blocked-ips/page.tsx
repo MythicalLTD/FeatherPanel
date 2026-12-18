@@ -28,6 +28,7 @@ import { Textarea } from '@/components/featherui/Textarea';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Loader2, Plus, Trash2, RefreshCw, ShieldBan, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -76,6 +77,7 @@ function formatWhen(iso: string | null): string {
 export default function BlockedIpsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [rows, setRows] = useState<BlockedIpRow[]>([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -112,6 +114,7 @@ export default function BlockedIpsPage() {
             const effectiveSearch = opts?.search ?? debouncedSearch;
             const effectiveActiveOnly = opts?.activeOnly ?? activeOnly;
             setLoading(true);
+            setLoadError(null);
             try {
                 const res = await axios.get<{ success: boolean; data?: ListResponse; message?: string }>(
                     '/api/admin/blocked-ips',
@@ -130,10 +133,10 @@ export default function BlockedIpsPage() {
                     setTotalPages(tp);
                     setTotal(res.data.data.pagination.total_records);
                 } else {
-                    toast.error(getApiErrorMessageFromPayload(res.data, t, 'admin.blocked_ips.messages.load_failed'));
+                    setLoadError(getApiErrorMessageFromPayload(res.data, t, 'admin.blocked_ips.messages.load_failed'));
                 }
             } catch (error) {
-                toast.error(getApiErrorMessage(error, t, 'admin.blocked_ips.messages.load_failed'));
+                setLoadError(getApiErrorMessage(error, t, 'admin.blocked_ips.messages.load_failed'));
             } finally {
                 setLoading(false);
             }
@@ -284,6 +287,8 @@ export default function BlockedIpsPage() {
 
             {loading ? (
                 <TableSkeleton count={4} />
+            ) : loadError && rows.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : isTrulyEmpty ? (
                 <EmptyState
                     icon={ShieldBan}
@@ -309,7 +314,7 @@ export default function BlockedIpsPage() {
                                         ? t('admin.blocked_ips.status_active')
                                         : t('admin.blocked_ips.status_expired'),
                                     className: row.is_active
-                                        ? 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300'
+                                        ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                         : 'border-border bg-muted text-muted-foreground',
                                 },
                                 {
@@ -338,7 +343,7 @@ export default function BlockedIpsPage() {
                                             type='button'
                                             variant='ghost'
                                             size='sm'
-                                            className='text-destructive hover:bg-destructive/10 hover:text-destructive'
+                                            className='hover:bg-destructive/10 hover:text-destructive'
                                             title={t('common.delete')}
                                             onClick={() => void handleDelete(row.id, row.ip)}
                                         >

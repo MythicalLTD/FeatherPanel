@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { formatDateInTz } from '@/lib/dateUtils';
+import { formatActivityContext } from '@/lib/activity-labels';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { DataTable } from '@/components/featherui/DataTable';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
@@ -159,14 +160,14 @@ export default function AuditLogPage() {
                 }
             />
 
-            <div className='fp-surface grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-6'>
+            <div className='fp-surface grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-6'>
                 <div className='group relative sm:col-span-2 lg:col-span-3'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
                         placeholder={t('admin.audit_log.search_placeholder')}
                         value={filters.search}
                         onChange={(e) => patchFilters({ search: e.target.value, page: 1 })}
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                     />
                 </div>
                 <div className='sm:col-span-2 lg:col-span-3'>
@@ -174,14 +175,14 @@ export default function AuditLogPage() {
                         placeholder={t('admin.audit_log.user_placeholder')}
                         value={filters.user}
                         onChange={(e) => patchFilters({ user: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                     />
                 </div>
                 <div className='lg:col-span-2'>
                     <Select
                         value={filters.action}
                         onChange={(e) => patchFilters({ action: e.target.value, page: 1 })}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                         aria-label={t('admin.audit_log.action')}
                     >
                         <option value=''>{t('admin.audit_log.all_actions')}</option>
@@ -196,7 +197,7 @@ export default function AuditLogPage() {
                     <Select
                         value={filters.target}
                         onChange={(e) => patchFilters({ target: e.target.value, page: 1 })}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                         aria-label={t('admin.audit_log.target')}
                     >
                         <option value=''>{t('admin.audit_log.all_targets')}</option>
@@ -212,14 +213,14 @@ export default function AuditLogPage() {
                         type='date'
                         value={filters.from}
                         onChange={(e) => patchFilters({ from: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                         aria-label={t('admin.audit_log.from')}
                     />
                     <Input
                         type='date'
                         value={filters.to}
                         onChange={(e) => patchFilters({ to: e.target.value, page: 1 })}
-                        className='h-11 w-full'
+                        className='w-full'
                         aria-label={t('admin.audit_log.to')}
                     />
                 </div>
@@ -289,7 +290,7 @@ export default function AuditLogPage() {
                             key: 'context',
                             header: t('admin.audit_log.context'),
                             className: 'text-muted-foreground max-w-[22rem] truncate',
-                            cell: (row) => row.context,
+                            cell: (row) => formatActivityContext(row.context),
                         },
                         {
                             key: 'ip',
@@ -306,7 +307,9 @@ export default function AuditLogPage() {
                                     {targetLabel(row.target)}
                                 </span>
                             </div>
-                            <p className='text-muted-foreground truncate text-sm'>{row.context}</p>
+                            <p className='text-muted-foreground truncate text-sm'>
+                                {formatActivityContext(row.context)}
+                            </p>
                             <p className='text-muted-foreground text-xs'>
                                 {actorLabel(row) ?? userLabel(row)} · {formatDateInTz(row.created_at, dateOpts)}
                             </p>
@@ -352,15 +355,15 @@ export default function AuditLogPage() {
                                     [t('admin.audit_log.ip'), <Sensitive key='i'>{selected.ip_address}</Sensitive>],
                                     [t('admin.audit_log.event_id'), `#${selected.id}`],
                                 ].map(([label, value]) => (
-                                    <div key={String(label)} className='fp-surface-inset rounded-xl border p-3'>
+                                    <div key={String(label)} className='fp-surface-inset rounded-lg border p-3'>
                                         <dt className='text-muted-foreground text-xs'>{label}</dt>
                                         <dd className='mt-1 font-mono text-xs break-all'>{value || '-'}</dd>
                                     </div>
                                 ))}
-                                <div className='fp-surface-inset rounded-xl border p-3'>
+                                <div className='fp-surface-inset rounded-lg border p-3'>
                                     <dt className='text-muted-foreground text-xs'>{t('admin.audit_log.context')}</dt>
                                     <dd className='mt-1 text-sm break-words whitespace-pre-wrap'>
-                                        {selected.context || '-'}
+                                        {formatActivityContext(selected.context) || '-'}
                                     </dd>
                                 </div>
                             </dl>

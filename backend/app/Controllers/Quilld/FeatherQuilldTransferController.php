@@ -32,8 +32,9 @@ class FeatherQuilldTransferController
             return ApiResponse::error('Invalid JSON', 'INVALID_JSON', 400);
         }
 
-        $successful = !empty($content['successful']);
-        $error = isset($content['error']) ? (string) $content['error'] : null;
+        $parsed = self::parseTransferStatusPayload($content);
+        $successful = $parsed['successful'];
+        $error = $parsed['error'];
 
         (new WebSpaceTransferInitiator())->handleRemoteReport($uuid, $successful, $error);
 
@@ -44,6 +45,19 @@ class FeatherQuilldTransferController
         ]);
 
         return ApiResponse::success(['ok' => true], 'OK', 200);
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     *
+     * @return array{successful: bool, error: ?string}
+     */
+    public static function parseTransferStatusPayload(array $content): array
+    {
+        return [
+            'successful' => !empty($content['successful']),
+            'error' => isset($content['error']) ? (string) $content['error'] : null,
+        ];
     }
 
     private static function emitPluginEvent(string $event, array $payload): void

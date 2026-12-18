@@ -17,15 +17,16 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { AdminListToolbar } from '@/components/admin/AdminListToolbar';
 import { AdminPageTips } from '@/components/admin/AdminPageTips';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { useSession } from '@/contexts/SessionContext';
-import { Shield, Plus, Trash2, KeyRound, Copy, Users, Pencil } from 'lucide-react';
+import { Shield, Plus, Trash2, KeyRound, Copy, Users, Pencil, UserPlus } from 'lucide-react';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Button } from '@/components/featherui/Button';
 import { DataTable, RowActionsMenu } from '@/components/featherui/DataTable';
@@ -35,8 +36,10 @@ import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { RoleBadge, RoleIconAvatar } from '@/components/RoleBadge';
-import { isDefaultRole, type Role } from '@/lib/role-utils';
+import { type Role } from '@/lib/role-utils';
+import { RoleDeleteDialog } from '@/components/admin/RoleDeleteDialog';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Pagination {
     page: number;
@@ -56,12 +59,13 @@ const ROLES_LIST_FILTERS_DEFAULTS = {
 
 export default function RolesPage() {
     const { t } = useTranslation();
-    const { user } = useSession();
+    const { user, hasPermission } = useSession();
     const router = useRouter();
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-roles');
     const [roles, setRoles] = useState<Role[]>([]);
     const [permissionCounts, setPermissionCounts] = useState<Record<number, number>>({});
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         ROLES_LIST_FILTERS_KEY,
         ROLES_LIST_FILTERS_DEFAULTS,
@@ -78,6 +82,17 @@ export default function RolesPage() {
 
     const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
+    const [deleteTarget, setDeleteTarget] = useState<Role | null>(null);
+    const canEditRoles = hasPermission('admin.roles.edit');
+    const canDeleteRoles = hasPermission('admin.roles.delete');
+    const handleDeleteDialogChange = useCallback((open: boolean) => {
+        if (!open) {
+            setDeleteTarget(null);
+        }
+    }, []);
+    const handleRoleDeleted = useCallback(() => {
+        setRefreshKey((prev) => prev + 1);
+    }, []);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -99,6 +114,7 @@ export default function RolesPage() {
         const fetchRoles = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/roles', {
                     params: {
                         page,
@@ -142,7 +158,7 @@ export default function RolesPage() {
             } catch (error) {
                 if (!axios.isCancel(error)) {
                     console.error('Error fetching roles:', error);
-                    toast.error(getApiErrorMessage(error, t, 'admin.roles.messages.fetch_failed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.roles.messages.fetch_failed'));
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -158,17 +174,15 @@ export default function RolesPage() {
         };
     }, [page, pageSize, debouncedSearchQuery, refreshKey, t, fetchWidgets, hydrated]);
 
-    const handleDelete = async (id: number) => {
-        if (!confirm(t('admin.roles.delete_confirm'))) return;
-
+    const handleSetDefault = async (role: Role) => {
         setIsSubmitting(true);
         try {
-            await axios.delete(`/api/admin/roles/${id}`);
-            toast.success(t('admin.roles.messages.deleted'));
+            await axios.post(`/api/admin/roles/${role.id}/default-registration`);
+            toast.success(t('admin.roles.messages.default_registration_updated', { role: role.display_name }));
             setRefreshKey((prev) => prev + 1);
         } catch (error: unknown) {
-            console.error('Error deleting role:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.roles.messages.delete_failed'));
+            console.error('Error updating default registration role:', error);
+            toast.error(getApiErrorMessage(error, t, 'admin.roles.messages.default_registration_failed'));
         } finally {
             setIsSubmitting(false);
         }
@@ -251,6 +265,8 @@ export default function RolesPage() {
 
             {loading ? (
                 <TableSkeleton count={6} />
+            ) : loadError && roles.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : roles.length === 0 ? (
                 <ListEmptyState
                     icon={Shield}
@@ -286,8 +302,22 @@ export default function RolesPage() {
                                             <div className='flex items-center gap-2'>
                                                 <span className='truncate font-medium'>{role.display_name}</span>
                                                 {user?.role_id === role.id ? (
-                                                    <Badge variant='secondary' className='text-[10px]'>
+                                                    <Badge variant='secondary' className='text-xs'>
                                                         {t('admin.roles.labels.your_role')}
+                                                    </Badge>
+                                                ) : null}
+                                                {role.is_default_registration ? (
+                                                    <Badge
+                                                        variant='outline'
+                                                        className='text-xs'
+                                                        data-testid='role-default-badge'
+                                                    >
+                                                        {t('admin.roles.labels.default_registration')}
+                                                    </Badge>
+                                                ) : null}
+                                                {role.grants_root ? (
+                                                    <Badge variant='outline' className='text-xs'>
+                                                        {t('admin.roles.labels.full_access')}
                                                     </Badge>
                                                 ) : null}
                                             </div>
@@ -301,7 +331,7 @@ export default function RolesPage() {
                             {
                                 key: 'badge',
                                 header: t('admin.roles.table.badge'),
-                                cell: (role) => <RoleBadge role={role} variant='solid' className='text-[10px]' />,
+                                cell: (role) => <RoleBadge role={role} variant='solid' className='text-xs' />,
                             },
                             {
                                 key: 'permissions',
@@ -319,10 +349,21 @@ export default function RolesPage() {
                                 ),
                             },
                             {
+                                key: 'users',
+                                header: t('admin.roles.table.users'),
+                                className: 'text-muted-foreground text-xs whitespace-nowrap',
+                                cell: (role) => (
+                                    <span className='inline-flex items-center gap-1.5'>
+                                        <Users className='h-3.5 w-3.5' />
+                                        {String(role.user_count ?? 0)}
+                                    </span>
+                                ),
+                            },
+                            {
                                 key: 'created',
                                 header: t('admin.roles.table.created'),
                                 className: 'text-muted-foreground text-xs whitespace-nowrap',
-                                cell: (role) => new Date(role.created_at).toLocaleDateString(),
+                                cell: (role) => formatApiDate(role.created_at),
                             },
                         ]}
                         mobileCard={(role) => (
@@ -342,7 +383,20 @@ export default function RolesPage() {
                                     </div>
                                 </div>
                                 <div className='flex flex-wrap items-center gap-2'>
-                                    <RoleBadge role={role} variant='solid' className='text-[10px]' />
+                                    <RoleBadge role={role} variant='solid' className='text-xs' />
+                                    {role.is_default_registration ? (
+                                        <Badge variant='outline' className='text-xs'>
+                                            {t('admin.roles.labels.default_registration')}
+                                        </Badge>
+                                    ) : null}
+                                    {role.grants_root ? (
+                                        <Badge variant='outline' className='text-xs'>
+                                            {t('admin.roles.labels.full_access')}
+                                        </Badge>
+                                    ) : null}
+                                    <span className='text-muted-foreground text-xs'>
+                                        {t('admin.roles.stats.user_count', { count: String(role.user_count ?? 0) })}
+                                    </span>
                                     {permissionCounts[role.id] !== undefined ? (
                                         <span className='text-muted-foreground text-xs'>
                                             {t('admin.roles.stats.permission_count', {
@@ -364,12 +418,20 @@ export default function RolesPage() {
                                         onClick: () => handleDuplicate(role),
                                     },
                                     {
+                                        label: t('admin.roles.actions.set_default_registration'),
+                                        icon: UserPlus,
+                                        hidden: !canEditRoles || role.is_default_registration === true,
+                                        disabled: isSubmitting || role.grants_root === true,
+                                        onClick: () => handleSetDefault(role),
+                                    },
+                                    {
                                         label: t('common.delete'),
                                         icon: Trash2,
                                         destructive: true,
                                         separated: true,
-                                        disabled: isSubmitting || isDefaultRole(role.id),
-                                        onClick: () => handleDelete(role.id),
+                                        hidden: !canDeleteRoles,
+                                        disabled: isSubmitting,
+                                        onClick: () => setDeleteTarget(role),
                                     },
                                 ]}
                             />
@@ -386,6 +448,14 @@ export default function RolesPage() {
                     className='mt-4'
                 />
             )}
+
+            <RoleDeleteDialog
+                roleId={deleteTarget?.id ?? null}
+                roleName={deleteTarget?.display_name ?? ''}
+                open={deleteTarget !== null}
+                onOpenChange={handleDeleteDialogChange}
+                onDeleted={handleRoleDeleted}
+            />
 
             <AdminPageTips page='roles' />
 

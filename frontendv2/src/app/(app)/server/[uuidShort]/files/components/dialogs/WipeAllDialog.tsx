@@ -57,10 +57,10 @@ export function WipeAllDialog({ open, onOpenChange, uuid, onSuccess }: WipeAllDi
             dangerFrame
             title={
                 <span className='flex items-center gap-3'>
-                    <span className='flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-red-500'>
-                        <AlertTriangle className='h-6 w-6' />
+                    <span className='fp-surface-inset flex h-10 w-10 items-center justify-center rounded-lg border text-red-700 dark:text-red-400'>
+                        <AlertTriangle className='h-5 w-5' />
                     </span>
-                    <span className='text-xl font-bold text-red-500'>{t('files.dialogs.wipe.title')}</span>
+                    <span className='text-xl font-semibold text-red-500'>{t('files.dialogs.wipe.title')}</span>
                 </span>
             }
             description={t('files.dialogs.wipe.description')}
@@ -74,7 +74,7 @@ export function WipeAllDialog({ open, onOpenChange, uuid, onSuccess }: WipeAllDi
             onConfirm={handleWipe}
             loading={loading}
         >
-            <p className='text-foreground rounded-xl border border-red-500/10 bg-red-500/5 p-4 text-sm leading-relaxed font-medium'>
+            <p className='text-foreground rounded-lg border border-red-500/10 bg-red-500/5 p-4 text-sm leading-relaxed font-medium'>
                 {t('files.dialogs.wipe.confirmation')}
             </p>
         </ConfirmDialog>

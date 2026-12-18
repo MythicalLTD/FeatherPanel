@@ -63,9 +63,7 @@ export function BackupDestinationPicker({ value, onChange, disabled = false, hin
 
     return (
         <div className='space-y-2.5'>
-            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                {t('serverBackups.storageTarget.label')}
-            </Label>
+            <Label className='text-sm font-medium'>{t('serverBackups.storageTarget.label')}</Label>
             <HeadlessSelect
                 value={value ?? 0}
                 onChange={(val) => onChange(Number(val) > 0 ? Number(val) : null)}

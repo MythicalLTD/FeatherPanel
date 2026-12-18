@@ -67,7 +67,7 @@ export default function ResetPasswordForm() {
     useEffect(() => {
         const validateToken = async () => {
             if (!token) {
-                setError(t('validation.required'));
+                setError(t('auth.reset_password.invalid_message'));
                 setLoading(false);
                 return;
             }

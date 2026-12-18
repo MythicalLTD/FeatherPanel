@@ -29,6 +29,31 @@ export interface Role {
     color: string;
     created_at: string;
     updated_at: string;
+    /** Accounts assigned to the role (admin role list only). */
+    user_count?: number;
+    /** Whether the role holds admin.root (admin role list only). */
+    grants_root?: boolean;
+    /** Whether new accounts receive this role on sign-up (admin role list only). */
+    is_default_registration?: boolean;
+}
+
+export interface RoleDeleteTarget {
+    id: number;
+    name: string;
+    display_name: string;
+    color: string;
+}
+
+export interface RoleDeleteCheck {
+    role_id: number;
+    can_delete: boolean;
+    blockers: { code: string; message: string }[];
+    user_count: number;
+    requires_reassign: boolean;
+    is_default_registration: boolean;
+    grants_root: boolean;
+    is_own_role: boolean;
+    reassign_targets: RoleDeleteTarget[];
 }
 
 export interface RolePermission {
@@ -84,8 +109,4 @@ export function pickDefaultRoleColor(roleCount: number): string {
 
 export function randomRoleColor(): string {
     return ROLE_COLOR_PRESETS[Math.floor(Math.random() * ROLE_COLOR_PRESETS.length)];
-}
-
-export function isDefaultRole(id: number): boolean {
-    return id >= 1 && id <= 4;
 }

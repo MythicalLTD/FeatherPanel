@@ -31,10 +31,3 @@ export interface PluginPublicPage {
     blocks?: unknown[];
     routes?: Record<string, { area?: string; method?: string; path?: string; handler?: string }>;
 }
-
-export interface PluginPublicPagesResponse {
-    success: boolean;
-    data: {
-        pages: PluginPublicPage[];
-    };
-}

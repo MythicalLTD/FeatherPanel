@@ -19,7 +19,6 @@ namespace App\Controllers\Admin;
 
 use App\App;
 use App\Chat\Activity;
-use App\Chat\Database;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -28,6 +27,7 @@ use App\Chat\KnowledgebaseCategory;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Chat\KnowledgebaseArticleTag;
 use App\Chat\KnowledgebaseArticleAttachment;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Plugins\Events\Events\KnowledgebaseEvent;
@@ -337,52 +337,24 @@ class KnowledgebaseController
     )]
     public function categoriesCreate(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        $requiredFields = ['name', 'icon'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
-        }
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'required|string|max:255|single_line',
+            'slug' => 'nullable|string|max:255|single_line',
+            'icon' => 'required|string|max:255|single_line',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
+            'position' => 'nullable|integer|min:-2147483648|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Auto-generate slug from name if not provided
-        if (!isset($data['slug']) || !is_scalar($data['slug']) || trim((string) $data['slug']) === '') {
+        if (!isset($data['slug']) || $data['slug'] === '') {
             $data['slug'] = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $data['name']));
             $data['slug'] = trim($data['slug'], '-');
         }
 
-        // Validate field types
-        foreach (['name', 'slug', 'icon'] as $field) {
-            if (!is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-            $data[$field] = trim($data[$field]);
-        }
-
-        // Validate lengths
-        if (strlen($data['name']) > 255) {
-            return ApiResponse::error('Name must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (strlen($data['slug']) > 255) {
-            return ApiResponse::error('Slug must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (strlen($data['icon']) > 255) {
-            return ApiResponse::error('Icon URL must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-
-        // Validate position if provided
         if (isset($data['position'])) {
-            if (!is_numeric($data['position'])) {
-                return ApiResponse::error('Position must be a number', 'INVALID_DATA_TYPE', 400);
-            }
             $data['position'] = (int) $data['position'];
         }
 
@@ -465,34 +437,19 @@ class KnowledgebaseController
             return ApiResponse::error('Category not found', 'CATEGORY_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|required|string|max:255|single_line',
+            'slug' => 'sometimes|required|string|max:255|single_line',
+            'icon' => 'sometimes|required|string|max:255|single_line',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'position' => 'sometimes|nullable|integer|min:-2147483648|max:2147483647',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-
-        // Validate field types
-        foreach (['name', 'slug', 'icon', 'description'] as $field) {
-            if (isset($data[$field]) && !is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-            if (isset($data[$field])) {
-                $data[$field] = trim($data[$field]);
-            }
-        }
-
-        // Validate lengths
-        if (isset($data['name']) && strlen($data['name']) > 255) {
-            return ApiResponse::error('Name must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (isset($data['slug']) && strlen($data['slug']) > 255) {
-            return ApiResponse::error('Slug must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (isset($data['icon']) && strlen($data['icon']) > 255) {
-            return ApiResponse::error('Icon URL must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
         }
 
         // Check if slug already exists (if changing slug)
@@ -501,11 +458,6 @@ class KnowledgebaseController
             if ($existing) {
                 return ApiResponse::error('Category with this slug already exists', 'DUPLICATE_SLUG', 409);
             }
-        }
-
-        $unknownFields = Database::unknownColumns(KnowledgebaseCategory::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
 
         $success = KnowledgebaseCategory::update($id, $data);
@@ -813,56 +765,19 @@ class KnowledgebaseController
     )]
     public function articlesCreate(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
-        }
-
-        $requiredFields = ['category_id', 'title', 'content', 'author_id'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field])) {
-                $missingFields[] = $field;
-            }
-        }
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS', 400);
+        $data = RequestValidator::json($request, self::articleRules(false));
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Auto-generate slug from title if not provided
-        if (!isset($data['slug']) || !is_scalar($data['slug']) || trim((string) $data['slug']) === '') {
+        if (!isset($data['slug']) || $data['slug'] === '') {
             $data['slug'] = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $data['title']));
             $data['slug'] = trim($data['slug'], '-');
         }
 
-        // Validate field types
-        foreach (['title', 'slug', 'content', 'icon'] as $field) {
-            if (isset($data[$field]) && !is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-            if (isset($data[$field])) {
-                $data[$field] = trim($data[$field]);
-            }
-        }
-
-        // Validate numeric fields
-        foreach (['category_id', 'author_id'] as $field) {
-            if (!is_numeric($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a number', 'INVALID_DATA_TYPE', 400);
-            }
-            $data[$field] = (int) $data[$field];
-        }
-
-        // Validate lengths
-        if (strlen($data['title']) > 255) {
-            return ApiResponse::error('Title must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (strlen($data['slug']) > 255) {
-            return ApiResponse::error('Slug must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (isset($data['icon']) && strlen($data['icon']) > 255) {
-            return ApiResponse::error('Icon URL must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
+        $data['category_id'] = (int) $data['category_id'];
+        $data['author_id'] = (int) $data['author_id'];
 
         // Validate status
         if (isset($data['status']) && !in_array($data['status'], ['draft', 'published', 'archived'], true)) {
@@ -953,44 +868,19 @@ class KnowledgebaseController
             return ApiResponse::error('Article not found', 'ARTICLE_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, self::articleRules(true), allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
         }
 
-        // Validate field types
-        foreach (['title', 'slug', 'content', 'icon'] as $field) {
-            if (isset($data[$field]) && !is_string($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a string', 'INVALID_DATA_TYPE', 400);
-            }
-            if (isset($data[$field])) {
-                $data[$field] = trim($data[$field]);
-            }
-        }
-
-        // Validate numeric fields
         foreach (['category_id', 'author_id'] as $field) {
-            if (isset($data[$field]) && !is_numeric($data[$field])) {
-                return ApiResponse::error(ucfirst(str_replace('_', ' ', $field)) . ' must be a number', 'INVALID_DATA_TYPE', 400);
-            }
             if (isset($data[$field])) {
                 $data[$field] = (int) $data[$field];
             }
-        }
-
-        // Validate lengths
-        if (isset($data['title']) && strlen($data['title']) > 255) {
-            return ApiResponse::error('Title must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (isset($data['slug']) && strlen($data['slug']) > 255) {
-            return ApiResponse::error('Slug must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
-        }
-        if (isset($data['icon']) && strlen($data['icon']) > 255) {
-            return ApiResponse::error('Icon URL must be less than 255 characters', 'INVALID_DATA_LENGTH', 400);
         }
 
         // Validate status
@@ -1004,7 +894,7 @@ class KnowledgebaseController
         }
 
         // Auto-generate slug from title if title changed and slug not provided
-        if (isset($data['title']) && (!isset($data['slug']) || !is_scalar($data['slug']) || trim((string) $data['slug']) === '')) {
+        if (isset($data['title']) && (!isset($data['slug']) || $data['slug'] === '')) {
             $data['slug'] = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $data['title']));
             $data['slug'] = trim($data['slug'], '-');
         }
@@ -1015,11 +905,6 @@ class KnowledgebaseController
             if ($existing) {
                 return ApiResponse::error('Article with this slug already exists', 'DUPLICATE_SLUG', 409);
             }
-        }
-
-        $unknownFields = Database::unknownColumns(KnowledgebaseArticle::getTableName(), $data);
-        if ($unknownFields !== []) {
-            return ApiResponse::error('Unknown field(s): ' . implode(', ', $unknownFields), 'UNKNOWN_FIELDS', 400);
         }
 
         $success = KnowledgebaseArticle::update($id, $data);
@@ -1147,10 +1032,14 @@ class KnowledgebaseController
     )]
     public function articlesReorder(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (!isset($data['articles']) || !is_array($data['articles'])) {
-            return ApiResponse::error('Articles array is required', 'INVALID_REQUEST', 400);
+        $data = RequestValidator::json($request, [
+            'articles' => 'present|array|max:1000',
+            'articles.*' => 'array',
+            'articles.*.id' => 'required|integer|min:1|max:2147483647',
+            'articles.*.sort_order' => 'required|integer|min:-2147483648|max:2147483647',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         if (empty($data['articles'])) {
@@ -1159,13 +1048,6 @@ class KnowledgebaseController
 
         $articles = [];
         foreach ($data['articles'] as $article) {
-            if (!isset($article['id']) || !is_numeric($article['id'])) {
-                continue;
-            }
-            if (!isset($article['sort_order']) || !is_numeric($article['sort_order'])) {
-                continue;
-            }
-
             $articles[] = [
                 'id' => (int) $article['id'],
                 'sort_order' => (int) $article['sort_order'],
@@ -1818,18 +1700,20 @@ class KnowledgebaseController
             return ApiResponse::error('Article not found', 'ARTICLE_NOT_FOUND', 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'tag_name' => 'nullable|string|max:255|single_line',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
-        if (empty($data) || !isset($data['tag_name']) || !is_scalar($data['tag_name']) || trim((string) $data['tag_name']) === '') {
+        if (!isset($data['tag_name']) || $data['tag_name'] === '') {
             return ApiResponse::error('Tag name is required', 'TAG_NAME_REQUIRED', 400);
         }
 
         $tagData = [
             'article_id' => $id,
-            'tag_name' => trim($data['tag_name']),
+            'tag_name' => $data['tag_name'],
         ];
 
         $tagId = KnowledgebaseArticleTag::create($tagData);
@@ -1955,6 +1839,39 @@ class KnowledgebaseController
         }
 
         return ApiResponse::success([], 'Tag deleted successfully', 200);
+    }
+
+    /**
+     * Validation rules for creating ($partial = false) or updating ($partial = true) an article.
+     *
+     * Status keeps its own INVALID_STATUS check in the controller, so it is only type-checked here.
+     *
+     * @return array<string, mixed>
+     */
+    private static function articleRules(bool $partial): array
+    {
+        // The admin UI sends pinned as a boolean on create and as 'true'/'false' (the DB enum) on edit.
+        $booleanLike = static function (string $attribute, mixed $value, \Closure $fail): void {
+            if (filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null) {
+                $fail('The :attribute field must be true or false.');
+            }
+        };
+        $required = $partial ? 'sometimes|required' : 'required';
+        $optional = $partial ? 'sometimes|nullable' : 'nullable';
+
+        return [
+            'category_id' => $required . '|integer|min:1|max:2147483647',
+            'author_id' => $required . '|integer|min:1|max:2147483647',
+            'title' => $required . '|string|max:255|single_line',
+            'slug' => $optional . '|string|max:255|single_line',
+            'icon' => $optional . '|string|max:255|single_line',
+            // Content may be empty, but not missing or null (the column is NOT NULL).
+            'content' => ($partial ? 'sometimes' : 'present') . '|string|max_bytes:65535|no_control_chars',
+            'status' => $optional . '|string|max:32',
+            'pinned' => [...explode('|', $optional), $booleanLike],
+            'sort_order' => $optional . '|integer|min:-2147483648|max:2147483647',
+            'published_at' => $optional . '|string|max:64|date',
+        ];
     }
 
     /**

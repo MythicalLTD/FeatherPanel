@@ -114,20 +114,20 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                 title={t('adminWingsBackups.destinationBasics')}
                 description={t('adminWingsBackups.destinationBasicsHelp')}
                 icon={HardDrive}
-                className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                className='duration-300'
             >
                 <div className='space-y-6'>
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('adminWingsBackups.name')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <Input
                             value={form.name}
                             disabled={disabled}
                             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                             placeholder={t('adminWingsBackups.destinationNamePlaceholder')}
-                            className='bg-muted/30 h-11'
+                            className='bg-muted/30'
                         />
                     </div>
 
@@ -160,7 +160,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                             disabled={disabled}
                             onChange={(e) => setForm((prev) => ({ ...prev, base_path: e.target.value }))}
                             placeholder={t('adminWingsBackups.basePathPlaceholder')}
-                            className='bg-muted/30 h-11 font-mono'
+                            className='bg-muted/30 font-mono'
                         />
                         <p className='text-muted-foreground text-xs'>{t('adminWingsBackups.basePathHelp')}</p>
                     </div>
@@ -172,21 +172,21 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.sftpConnection')}
                     description={t('adminWingsBackups.sftpConnectionHelp')}
                     icon={Server}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='grid gap-4 sm:grid-cols-3'>
                             <div className='space-y-3 sm:col-span-2'>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('adminWingsBackups.host')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <Input
                                     value={form.credentials.host}
                                     disabled={disabled}
                                     onChange={(e) => setCred({ host: e.target.value })}
                                     placeholder={t('adminWingsBackups.hostPlaceholder')}
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                             </div>
                             <div className='space-y-3'>
@@ -196,21 +196,21 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                     disabled={disabled}
                                     onChange={(e) => setCred({ port: e.target.value })}
                                     placeholder='22'
-                                    className='bg-muted/30 h-11 font-mono'
+                                    className='bg-muted/30 font-mono'
                                 />
                             </div>
                         </div>
                         <div className='space-y-3'>
                             <Label className='flex items-center gap-1.5'>
                                 {t('adminWingsBackups.username')}
-                                <span className='font-bold text-red-500'>*</span>
+                                <span className='font-semibold text-red-500'>*</span>
                             </Label>
                             <Input
                                 value={form.credentials.username}
                                 disabled={disabled}
                                 onChange={(e) => setCred({ username: e.target.value })}
                                 placeholder={t('adminWingsBackups.usernamePlaceholder')}
-                                className='bg-muted/30 h-11'
+                                className='bg-muted/30'
                             />
                         </div>
                         <div className='space-y-3'>
@@ -221,7 +221,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                 disabled={disabled}
                                 onChange={(e) => setCred({ password: e.target.value })}
                                 placeholder={t('adminWingsBackups.passwordPlaceholder')}
-                                className='bg-muted/30 h-11'
+                                className='bg-muted/30'
                             />
                             <p className='text-muted-foreground text-xs'>{t('adminWingsBackups.passwordHelp')}</p>
                         </div>
@@ -234,7 +234,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.privateKey')}
                     description={t('adminWingsBackups.privateKeyHelp')}
                     icon={KeyRound}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <Textarea
                         data-fp-sensitive=''
@@ -252,7 +252,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                     title={t('adminWingsBackups.s3Connection')}
                     description={t('adminWingsBackups.s3ConnectionHelp')}
                     icon={Server}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+                    className='duration-300'
                 >
                     <div className='space-y-6'>
                         <div className='space-y-3'>
@@ -262,7 +262,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                 disabled={disabled}
                                 onChange={(e) => setCred({ endpoint: e.target.value })}
                                 placeholder={t('adminWingsBackups.endpointPlaceholder')}
-                                className='bg-muted/30 h-11'
+                                className='bg-muted/30'
                             />
                             <p className='text-muted-foreground text-xs'>{t('adminWingsBackups.endpointHelp')}</p>
                         </div>
@@ -274,20 +274,20 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                     disabled={disabled}
                                     onChange={(e) => setCred({ region: e.target.value })}
                                     placeholder='us-east-1'
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                             </div>
                             <div className='space-y-3'>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('adminWingsBackups.bucket')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <Input
                                     value={form.credentials.bucket}
                                     disabled={disabled}
                                     onChange={(e) => setCred({ bucket: e.target.value })}
                                     placeholder={t('adminWingsBackups.bucketPlaceholder')}
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                             </div>
                         </div>
@@ -298,26 +298,26 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                 disabled={disabled}
                                 onChange={(e) => setCred({ prefix: e.target.value })}
                                 placeholder='wings-backups'
-                                className='bg-muted/30 h-11 font-mono'
+                                className='bg-muted/30 font-mono'
                             />
                         </div>
                         <div className='grid gap-4 sm:grid-cols-2'>
                             <div className='space-y-3'>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('adminWingsBackups.accessKey')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <Input
                                     value={form.credentials.access_key}
                                     disabled={disabled}
                                     onChange={(e) => setCred({ access_key: e.target.value })}
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                             </div>
                             <div className='space-y-3'>
                                 <Label className='flex items-center gap-1.5'>
                                     {t('adminWingsBackups.secretKey')}
-                                    <span className='font-bold text-red-500'>*</span>
+                                    <span className='font-semibold text-red-500'>*</span>
                                 </Label>
                                 <Input
                                     type='password'
@@ -325,11 +325,11 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
                                     value={form.credentials.secret_key}
                                     disabled={disabled}
                                     onChange={(e) => setCred({ secret_key: e.target.value })}
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                             </div>
                         </div>
-                        <div className='divide-border/50 border-border/50 divide-y rounded-xl border'>
+                        <div className='divide-border/50 border-border/50 divide-y rounded-lg border'>
                             <div className='flex items-center justify-between gap-4 px-4 py-3.5'>
                                 <div className='min-w-0 space-y-0.5'>
                                     <Label className='text-sm font-medium'>{t('adminWingsBackups.pathStyle')}</Label>
@@ -349,11 +349,7 @@ export function DestinationFormFields({ form, setForm, disabled = false, editMod
             )}
 
             {editMode && (
-                <PageCard
-                    title={t('adminWingsBackups.credentialsLocked')}
-                    icon={KeyRound}
-                    className='animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
-                >
+                <PageCard title={t('adminWingsBackups.credentialsLocked')} icon={KeyRound} className='duration-300'>
                     <p className='text-muted-foreground text-sm leading-relaxed'>
                         {t('adminWingsBackups.credentialsLockedHelp')}
                     </p>

@@ -85,8 +85,8 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            <Settings className='h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
+                            <Settings className='h-4 w-4' />
                         </div>
                         <div>
                             <DialogTitle>{t('files.dialogs.ignored.title')}</DialogTitle>
@@ -96,9 +96,9 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
                 </DialogHeader>
 
                 <div className='flex flex-col gap-4 py-4'>
-                    <div className='mb-2 flex items-start gap-3 rounded-xl border border-blue-500/10 bg-blue-500/5 p-4'>
-                        <Info className='mt-0.5 h-5 w-5 shrink-0 text-blue-400' />
-                        <p className='text-xs leading-relaxed text-blue-100/70'>{t('files.dialogs.ignored.info')}</p>
+                    <div className='mb-2 flex items-start gap-3 rounded-lg border border-sky-500/10 bg-sky-500/5 p-4'>
+                        <Info className='mt-0.5 h-5 w-5 shrink-0 text-sky-400' />
+                        <p className='text-xs leading-relaxed text-sky-100/70'>{t('files.dialogs.ignored.info')}</p>
                     </div>
 
                     <div className='flex gap-2'>
@@ -107,23 +107,29 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
                             value={newPattern}
                             onChange={(e) => setNewPattern(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && addPattern()}
-                            className='border-border/60 bg-muted/30'
+                            className='bg-muted/30'
                         />
-                        <Button variant='secondary' size='icon' onClick={addPattern} className='shrink-0'>
+                        <Button
+                            aria-label={t('common.add')}
+                            variant='secondary'
+                            size='icon'
+                            onClick={addPattern}
+                            className='shrink-0'
+                        >
                             <Plus className='h-4 w-4' />
                         </Button>
                     </div>
 
                     <div className='custom-scrollbar flex max-h-50 flex-wrap gap-2 overflow-y-auto pr-2'>
                         {patterns.length === 0 ? (
-                            <p className='text-muted-foreground border-border/60 bg-muted/30 w-full rounded-xl border border-dashed py-8 text-center text-xs italic'>
+                            <p className='text-muted-foreground border-border/60 bg-muted/30 w-full rounded-lg border border-dashed py-8 text-center text-xs'>
                                 {t('files.dialogs.ignored.empty')}
                             </p>
                         ) : (
                             patterns.map((pattern) => (
                                 <div
                                     key={pattern}
-                                    className='group border-border/50 bg-muted/50 flex items-center gap-2 rounded-lg border px-3 py-1.5'
+                                    className='fp-surface-inset group flex items-center gap-2 rounded-lg border px-3 py-1.5'
                                 >
                                     <span className='text-foreground text-xs font-medium'>{pattern}</span>
                                     <button
@@ -142,7 +148,7 @@ export function IgnoredContentDialog({ open, onOpenChange, uuid, onSuccess }: Ig
                     <Button variant='ghost' onClick={() => onOpenChange(false)}>
                         {t('files.dialogs.ignored.cancel')}
                     </Button>
-                    <Button variant='default' onClick={handleSave} className='h-10 px-6' data-fp-save-shortcut>
+                    <Button variant='default' onClick={handleSave} className='px-6' data-fp-save-shortcut>
                         {t('files.dialogs.ignored.save')}
                     </Button>
                 </DialogFooter>

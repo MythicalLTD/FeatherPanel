@@ -232,11 +232,11 @@ class LoginController
                 );
             }
 
-            // Run a dummy password_verify against a fixed bcrypt hash so that the
+            // Run a dummy password check against a fixed hash so that the
             // response timing for "unknown user" is close to the "wrong password"
             // path below, and return the same generic error/code in both cases
             // to avoid leaking whether an account exists (account enumeration).
-            password_verify($data['password'], '$2y$12$hKs6swAiRf/kPjRDC6xEWun.GMew67fz3jytWTurlD/p4Ag7xyCf6');
+            \App\Helpers\PasswordHasher::verify((string) $data['password'], \App\Helpers\PasswordHasher::timingDummyHash());
 
             return ApiResponse::error('Invalid username, email address, or password', 'INVALID_CREDENTIALS');
         }
@@ -277,7 +277,7 @@ class LoginController
             }
         }
 
-        if (!password_verify($data['password'], $userInfo['password'])) {
+        if (!\App\Helpers\PasswordHasher::verify((string) $data['password'], (string) $userInfo['password'])) {
             // Emit login failed event
             global $eventManager;
             if (isset($eventManager) && $eventManager !== null) {
@@ -299,6 +299,11 @@ class LoginController
 
         // Successful password check: clear any prior failure count for this account.
         AccountLockoutHelper::clear($lockoutId);
+
+        // Older hashes (for example bcrypt) are upgraded to the current algorithm in place.
+        if (\App\Helpers\PasswordHasher::upgradeAfterLogin($userInfo, (string) $data['password'])) {
+            $userInfo = User::getUserByUuid((string) $userInfo['uuid']) ?? $userInfo;
+        }
 
         $requiresEmailVerification = $config->getSetting(ConfigInterface::REGISTRATION_REQUIRE_EMAIL_VERIFICATION, 'false') === 'true';
         $isEmailVerified = PasswordResetTokenHelper::isEmailVerified($userInfo['mail_verify'] ?? null);

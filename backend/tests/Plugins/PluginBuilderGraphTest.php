@@ -394,6 +394,45 @@ class PluginBuilderGraphTest extends TestCase
         $this->assertNotEmpty($errors);
     }
 
+    public function testDryRunKeepsQueryParametersForPostRequests(): void
+    {
+        $spec = $this->specWithGraph($this->branchGraph());
+        $post = PluginBuilderGraph::dryRun($spec, 'welcome', [
+            'method' => 'POST',
+            'path' => '/welcome',
+            'query' => ['flag' => 'yes'],
+            'body' => ['page' => 2],
+        ]);
+        $this->assertNull($post['error']);
+        $this->assertSame(['ok' => true], $post['result']);
+
+        $get = PluginBuilderGraph::dryRun($spec, 'welcome', ['method' => 'GET', 'path' => '/welcome', 'query' => ['flag' => 'no']]);
+        $this->assertSame(['ok' => false], $get['result']);
+    }
+
+    public function testSidebarRouteMapNamesTheGraphOfAGraphRoute(): void
+    {
+        $spec = $this->specWithGraph($this->branchGraph());
+        $spec['pages'] = [[
+            'id' => 'home',
+            'title' => 'Home',
+            'area' => 'admin',
+            'path' => '/home',
+            'blocks' => [
+                ['id' => 'rows', 'type' => 'data_table', 'props' => ['source' => 'graph', 'graph_id' => 'welcome', 'columns' => [['key' => 'name', 'label' => 'Name']]]],
+            ],
+        ]];
+        $spec = PluginBuilderSpec::normalize($spec);
+        $this->assertSame([], PluginBuilderSpec::validate($spec), implode('; ', PluginBuilderSpec::validate($spec)));
+        $generated = PluginBuilderGenerator::generate($spec);
+        $sidebar = json_decode($generated['files']['Frontend/sidebar.json'], true);
+        $routes = $sidebar['admin']['/home']['routes'] ?? [];
+        $this->assertSame('welcome', $routes['welcome']['graph_id'] ?? null);
+        $this->assertSame('welcome', $routes['welcome']['path'] ?? null);
+        // The declared route already serves the graph, so no second _graph route is added.
+        $this->assertArrayNotHasKey('ui_graph_admin_welcome', $routes);
+    }
+
     /**
      * @param array<string, mixed> $graph
      *

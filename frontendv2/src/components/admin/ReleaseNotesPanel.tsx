@@ -15,12 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Calendar, Cpu, ExternalLink, Package, ShieldAlert } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { ChangelogSection } from './ChangelogSection';
+
+// The markdown parser is ~110 KB; load it only when release notes actually render.
+const ReactMarkdown = lazy(() => import('react-markdown'));
 
 export interface ReleaseNotesVersion {
     version: string;
@@ -160,7 +162,7 @@ export function ReleaseNotesPanel({
                 <button
                     type='button'
                     onClick={() => setOpen((prev) => !prev)}
-                    className='fp-surface-inset hover:bg-muted/20 group flex w-full items-center justify-between rounded-xl border p-3 transition-colors'
+                    className='fp-surface-inset hover:bg-muted/20 group flex w-full items-center justify-between rounded-lg border p-3 transition-colors'
                 >
                     <div className='flex min-w-0 items-center gap-2'>
                         <Package className='text-primary h-4 w-4 shrink-0' />
@@ -181,8 +183,7 @@ export function ReleaseNotesPanel({
                 <div
                     className={cn(
                         'space-y-4 md:space-y-5',
-                        !embedded &&
-                            'fp-surface-inset animate-in fade-in slide-in-from-top-2 rounded-xl border p-4 duration-300 md:p-5',
+                        !embedded && 'fp-surface-inset rounded-lg border p-4 duration-300 md:p-5',
                     )}
                 >
                     {tabs.length > 1 ? (
@@ -219,7 +220,7 @@ export function ReleaseNotesPanel({
                                 </span>
                             ) : null}
                             {data?.is_security_release ? (
-                                <span className='inline-flex items-center gap-1 rounded-full border border-rose-500/25 bg-rose-500/[0.06] px-2 py-0.5 text-xs font-medium text-rose-500'>
+                                <span className='inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/[0.06] px-2 py-0.5 text-xs font-medium text-red-500'>
                                     <ShieldAlert className='h-3 w-3' />
                                     {t('admin.version.security_release')}
                                 </span>
@@ -258,12 +259,14 @@ export function ReleaseNotesPanel({
                     </div>
 
                     {description ? (
-                        <div className='fp-surface-inset rounded-xl border p-3 md:p-4'>
+                        <div className='fp-surface-inset rounded-lg border p-3 md:p-4'>
                             <p className='text-foreground mb-2 text-sm font-semibold'>
                                 {t('admin.version.release_summary')}
                             </p>
                             <div className='prose prose-sm dark:prose-invert text-muted-foreground max-w-none text-sm leading-relaxed'>
-                                <ReactMarkdown>{description}</ReactMarkdown>
+                                <Suspense fallback={<p className='whitespace-pre-line'>{description}</p>}>
+                                    <ReactMarkdown>{description}</ReactMarkdown>
+                                </Suspense>
                             </div>
                         </div>
                     ) : null}

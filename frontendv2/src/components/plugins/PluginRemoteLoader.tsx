@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getPluginIframeThemeOverrideCss } from '@/lib/pluginIframeThemeCss';
@@ -176,19 +176,4 @@ export function renderPluginReplace(
         );
     }
     return null;
-}
-
-/** Lazy wrapper used when we only know the URL string. */
-export function createLazyRemote(url: string) {
-    return lazy(async () => {
-        const Comp = await loadRemoteComponent(url);
-        return { default: Comp };
-    });
-}
-
-export function useStableReplaceKey(replace: PluginSlotReplace | null): string {
-    return useMemo(() => {
-        if (!replace) return '';
-        return `${replace.plugin}:${replace.slot}:${replace.remoteUrl ?? replace.componentUrl ?? 'hide'}`;
-    }, [replace]);
 }

@@ -57,7 +57,7 @@ test('admin creates a server through the wizard', async ({ page, api, signIn }) 
 
     // Step 1: name and owner.
     await page.getByPlaceholder('My Server').fill('E2E Created Server');
-    await page.getByText('Select owner...').first().click();
+    await page.getByText('Select owner…').first().click();
     await page.getByRole('dialog').getByText(adminUser.username).first().click();
     await expect(page.getByText(adminUser.email).first()).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();

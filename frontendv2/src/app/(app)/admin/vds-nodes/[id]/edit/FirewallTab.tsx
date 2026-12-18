@@ -37,7 +37,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { PageCard } from '@/components/featherui/PageCard';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Switch } from '@/components/ui/switch';
@@ -81,10 +81,10 @@ const EMPTY_RULE: {
     comment: '',
 };
 
-const ACTION_STYLE: Record<string, string> = {
-    ACCEPT: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    DROP: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    REJECT: 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+const ACTION_DOT: Record<string, string> = {
+    ACCEPT: 'bg-emerald-500',
+    DROP: 'bg-red-500',
+    REJECT: 'bg-amber-500',
 };
 
 function Segmented<T extends string>({
@@ -135,7 +135,7 @@ function Segmented<T extends string>({
 
 function OptionRow({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
             <div className='min-w-0 space-y-0.5'>
                 <p className='text-sm font-medium'>{title}</p>
                 <p className='text-muted-foreground text-sm'>{hint}</p>
@@ -279,15 +279,15 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                 }
             >
                 {state.cluster_enabled === false && (
-                    <div className='mb-4 flex gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm'>
+                    <div className='fp-surface-inset mb-4 flex gap-3 rounded-lg border p-3 text-sm'>
                         <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-600' />
-                        <p className='text-amber-900 dark:text-amber-100'>
+                        <p className='text-muted-foreground'>
                             {t('admin.vdsNodes.firewall_tab.cluster_disabled_hint')}
                         </p>
                     </div>
                 )}
 
-                <div className='border-border/40 bg-muted/20 mb-4 flex gap-3 rounded-xl border p-3 text-sm'>
+                <div className='fp-surface-inset mb-4 flex gap-3 rounded-lg border p-3 text-sm'>
                     <AlertTriangle className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                     <p className='text-muted-foreground'>{t('admin.vdsNodes.firewall_tab.host_warning')}</p>
                 </div>
@@ -347,7 +347,7 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                         description={t('admin.vdsNodes.firewall_tab.empty_description')}
                     />
                 ) : (
-                    <div className='grid grid-cols-1 gap-3'>
+                    <ResourceTable>
                         {state.rules.map((r) => (
                             <ResourceCard
                                 key={r.pos}
@@ -363,21 +363,22 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                                     </div>
                                 }
                                 badges={
-                                    <span
-                                        className={cn(
-                                            'rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide',
-                                            ACTION_STYLE[r.action],
-                                        )}
-                                    >
+                                    <span className='text-foreground/85 inline-flex items-center gap-1.5 text-xs font-medium'>
+                                        <span
+                                            className={cn(
+                                                'h-1.5 w-1.5 shrink-0 rounded-full',
+                                                ACTION_DOT[r.action] ?? 'bg-muted-foreground',
+                                            )}
+                                        />
                                         {t(`admin.vdsNodes.firewall_tab.actions.${r.action.toLowerCase()}`)}
                                     </span>
                                 }
                                 actions={
                                     <Button
-                                        variant='outline'
+                                        variant='ghost'
                                         size='sm'
                                         disabled={busy}
-                                        className='text-red-500 hover:bg-red-500/10'
+                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                         onClick={() => setRemove(r)}
                                         aria-label={t('admin.vdsNodes.firewall_tab.delete_rule')}
                                     >
@@ -386,7 +387,7 @@ export function FirewallTab({ nodeId }: { nodeId: string }) {
                                 }
                             />
                         ))}
-                    </div>
+                    </ResourceTable>
                 )}
             </PageCard>
 

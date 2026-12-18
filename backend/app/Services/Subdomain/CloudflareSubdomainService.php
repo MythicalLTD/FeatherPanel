@@ -81,6 +81,75 @@ class CloudflareSubdomainService
         return $this->available;
     }
 
+    /**
+     * @return array{type: string, name: string, content: string, ttl: int, proxied: bool}
+     */
+    public static function cnamePayload(string $fqdn, string $target, int $ttl = 120): array
+    {
+        return [
+            'type' => 'CNAME',
+            'name' => $fqdn,
+            'content' => $target,
+            'ttl' => $ttl,
+            'proxied' => false,
+        ];
+    }
+
+    /**
+     * @return array{type: string, name: string, content: string, ttl: int, proxied: bool}|null
+     */
+    public static function addressPayload(string $fqdn, string $ip, string $type = 'A', int $ttl = 120): ?array
+    {
+        $type = strtoupper($type);
+        if (!in_array($type, ['A', 'AAAA'], true)) {
+            return null;
+        }
+        if ($type === 'A' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return null;
+        }
+        if ($type === 'AAAA' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return null;
+        }
+
+        return [
+            'type' => $type,
+            'name' => $fqdn,
+            'content' => $ip,
+            'ttl' => $ttl,
+            'proxied' => false,
+        ];
+    }
+
+    /**
+     * @return array{type: string, name: string, ttl: int, data: array<string, int|string>}
+     */
+    public static function srvPayload(
+        string $service,
+        string $protocol,
+        string $subdomainLabel,
+        string $domain,
+        string $target,
+        int $port,
+        int $priority = 1,
+        int $weight = 1,
+        int $ttl = 120,
+    ): array {
+        return [
+            'type' => 'SRV',
+            'name' => $service . '._' . $protocol . '.' . $subdomainLabel . '.' . $domain,
+            'ttl' => $ttl,
+            'data' => [
+                'service' => $service,
+                'proto' => '_' . $protocol,
+                'name' => $subdomainLabel . '.' . $domain,
+                'priority' => $priority,
+                'weight' => $weight,
+                'port' => $port,
+                'target' => $target,
+            ],
+        ];
+    }
+
     public function resolveZoneId(string $domain): ?string
     {
         if (!$this->available || $this->httpClient === null || $this->accountId === null) {
@@ -148,13 +217,7 @@ class CloudflareSubdomainService
             return null;
         }
 
-        $payload = [
-            'type' => 'CNAME',
-            'name' => $fqdn,
-            'content' => $target,
-            'ttl' => $ttl,
-            'proxied' => false,
-        ];
+        $payload = self::cnamePayload($fqdn, $target, $ttl);
 
         $recordId = $this->createRecord($zoneId, $payload);
         if ($recordId !== null) {
@@ -179,13 +242,10 @@ class CloudflareSubdomainService
             return null;
         }
 
-        $payload = [
-            'type' => $type,
-            'name' => $fqdn,
-            'content' => $ip,
-            'ttl' => $ttl,
-            'proxied' => false,
-        ];
+        $payload = self::addressPayload($fqdn, $ip, $type, $ttl);
+        if ($payload === null) {
+            return null;
+        }
 
         $recordId = $this->createRecord($zoneId, $payload);
         if ($recordId !== null) {
@@ -193,7 +253,7 @@ class CloudflareSubdomainService
         }
 
         try {
-            $records = $this->dns->listRecords($zoneId, $type, $fqdn)->result;
+            $records = $this->dns->listRecords($zoneId, $payload['type'], $fqdn)->result;
             if (!empty($records)) {
                 return $records[0]->id;
             }
@@ -220,20 +280,7 @@ class CloudflareSubdomainService
             return null;
         }
 
-        $payload = [
-            'type' => 'SRV',
-            'name' => $service . '._' . $protocol . '.' . $subdomainLabel . '.' . $domain,
-            'ttl' => $ttl,
-            'data' => [
-                'service' => $service,
-                'proto' => '_' . $protocol,
-                'name' => $subdomainLabel . '.' . $domain,
-                'priority' => $priority,
-                'weight' => $weight,
-                'port' => $port,
-                'target' => $target,
-            ],
-        ];
+        $payload = self::srvPayload($service, $protocol, $subdomainLabel, $domain, $target, $port, $priority, $weight, $ttl);
 
         $recordId = $this->createRecord($zoneId, $payload);
         if ($recordId !== null) {

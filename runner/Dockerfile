@@ -3,53 +3,37 @@
 # Build + runtime both on Trixie so glibc matches (Bookworm is 2.36; Trixie is 2.41).
 # Unpinned `rust:slim` already builds against Trixie/newer — shipping that binary
 # into `debian:bookworm-slim` caused: version `GLIBC_2.38' not found.
-FROM rust:slim-trixie AS builder
+FROM --platform=$BUILDPLATFORM rust:slim-trixie AS dependencies
 
 WORKDIR /build
+ARG TARGETARCH
+ARG TARGETVARIANT
 
-# Install dependencies
-RUN apt-get update && apt-get install -y \
-    pkg-config \
-    libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
+COPY setup-target.sh /usr/local/bin/setup-rust-target
+RUN sh /usr/local/bin/setup-rust-target
 
 # Copy manifests
 COPY Cargo.toml Cargo.lock ./
 
-# Pre-build dependencies in a stable layer.
-# This keeps dependency compilation cached when only app source changes.
+# Keep compiled dependencies in a layer that registry and GitHub caches can export.
 RUN mkdir -p src && \
-    printf "fn main() {}\n" > src/main.rs
+    printf "fn main() {}\n" > src/main.rs && \
+    cargo build --release --locked && \
+    cargo clean --release -p async-runner && \
+    rm src/main.rs
 
-# Cache Cargo registry/git and target directory across builds.
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/build/target \
-    cargo build --release
-
-# Copy source
+FROM dependencies AS source
 COPY src ./src
 
-# Ensure copied sources are newer than the warm-up dummy file.
-# Cargo can rely on mtimes for local crate rebuild decisions.
-RUN find src -type f -exec touch {} +
+FROM source AS builder
+RUN cargo build --release --locked --bin async-runner && \
+    cp target/*/release/async-runner /build/async-runner
 
-# Build release binary
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/build/target \
-    set -eux; \
-    cargo build --release --locked --bin async-runner; \
-    set +e; \
-    /build/target/release/async-runner >/tmp/runner-smoke.log 2>&1; \
-    code=$?; \
-    set -e; \
-    if [ "$code" -eq 0 ]; then \
-      echo "async-runner smoke check failed: binary exited with code 0" >&2; \
-      cat /tmp/runner-smoke.log >&2 || true; \
-      exit 1; \
-    fi; \
-    cp /build/target/release/async-runner /build/async-runner
+FROM builder AS test
+RUN cargo test --release --locked
+
+FROM scratch AS ci
+COPY --from=test /build/async-runner /
 
 # Runtime stage
 FROM debian:trixie-slim
@@ -68,6 +52,9 @@ COPY --from=builder /build/async-runner /app/runner
 
 # Run as root so we can write to the shared `featherpanel_logs` volume (same path as PHP backend).
 RUN mkdir -p /tmp/runner-logs /var/www/html/storage/logs
+RUN ! LOG_DIR=/tmp/runner-logs /app/runner >/tmp/runner-smoke.log 2>&1 \
+    && grep -F 'DATABASE_URL must be set' /tmp/runner-smoke.log \
+    && rm -rf /tmp/runner-smoke.log /tmp/runner-logs/*
 ENV LOG_DIR=/var/www/html/storage/logs
 
 CMD ["/app/runner"]

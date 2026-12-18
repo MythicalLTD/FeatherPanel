@@ -29,6 +29,7 @@ import { PageHeader } from '@/components/featherui/PageHeader';
 import { DataTable, RowActionsMenu, StatusDot, TableIdentity } from '@/components/featherui/DataTable';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ListPagination } from '@/components/featherui/ListPagination';
@@ -45,6 +46,7 @@ import { useIpMask } from '@/hooks/useIpMask';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useSession } from '@/contexts/SessionContext';
 import Permissions from '@/lib/permissions';
+import { AdminUsersStatBand } from '@/components/admin/AdminUsersStatBand';
 
 interface UserRole {
     name: string;
@@ -231,11 +233,7 @@ function UserStatus({ user }: { user: ApiUser }) {
                 <StatusDot tone='success'>{t('admin.users.badges.active')}</StatusDot>
             )}
             {user.email_verified === false ? (
-                <span
-                    className={cn(PILL, 'border-yellow-500/25 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400')}
-                >
-                    {t('admin.users.badges.email_unverified')}
-                </span>
+                <StatusDot tone='warning'>{t('admin.users.badges.email_unverified')}</StatusDot>
             ) : null}
         </div>
     );
@@ -253,7 +251,7 @@ function UserAuthBadges({ user }: { user: ApiUser }) {
         <div className='flex flex-wrap items-center gap-1.5'>
             <span className={cn(PILL, 'text-muted-foreground border-[var(--fp-surface-border)]')}>{source}</span>
             {user.two_fa_enabled === 'true' ? (
-                <span className={cn(PILL, 'border-blue-500/25 bg-blue-500/10 text-blue-500')}>
+                <span className={cn(PILL, 'text-muted-foreground border-[var(--fp-surface-border)]')}>
                     {t('admin.users.badges.2fa')}
                 </span>
             ) : null}
@@ -280,6 +278,7 @@ export default function UsersPage() {
 
     const [users, setUsers] = useState<ApiUser[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const { filters, patchFilters, resetFilters, setFilters, hydrated, isFiltered } = usePersistedListFilters(
         USERS_LIST_FILTERS_KEY,
         USERS_LIST_FILTERS_DEFAULTS,
@@ -375,6 +374,7 @@ export default function UsersPage() {
         const fetchUsers = async () => {
             setLoading(true);
             try {
+                setLoadError(null);
                 const { data } = await axios.get('/api/admin/users', {
                     params: {
                         page,
@@ -419,7 +419,7 @@ export default function UsersPage() {
                 }
             } catch (error) {
                 if (!axios.isCancel(error)) {
-                    toast.error(getApiErrorMessage(error, t, 'admin.users.messages.fetch_failed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.users.messages.fetch_failed'));
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -542,17 +542,24 @@ export default function UsersPage() {
                 description={t('admin.users.subtitle')}
                 icon={UsersIcon}
                 actions={
-                    <div className='flex flex-wrap gap-2'>
-                        <Button variant='outline' onClick={handleClearAllDevices} loading={clearingAllDevices}>
-                            <Trash2 className='mr-2 h-4 w-4' />
-                            {t('admin.users.clear_all_devices')}
-                        </Button>
-                        {canManageUsers && (
-                            <Button variant='destructive' onClick={() => setAltResetOpen(true)}>
-                                <Trash2 className='mr-2 h-4 w-4' />
-                                {t('admin.users.reset_alt_detection')}
-                            </Button>
-                        )}
+                    <div className='flex items-center gap-1.5'>
+                        <RowActionsMenu
+                            items={[
+                                {
+                                    label: t('admin.users.clear_all_devices'),
+                                    icon: Trash2,
+                                    disabled: clearingAllDevices,
+                                    onClick: handleClearAllDevices,
+                                },
+                                {
+                                    label: t('admin.users.reset_alt_detection'),
+                                    icon: Trash2,
+                                    destructive: true,
+                                    hidden: !canManageUsers,
+                                    onClick: () => setAltResetOpen(true),
+                                },
+                            ]}
+                        />
                         <Button onClick={() => router.push('/admin/users/create')}>
                             <UserPlus className='mr-2 h-4 w-4' />
                             {t('admin.users.create.title')}
@@ -563,6 +570,13 @@ export default function UsersPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-users', 'after-header')} />
 
+            <AdminUsersStatBand
+                refreshKey={refreshKey}
+                bannedFilter={bannedFilter}
+                emailVerifiedFilter={emailVerifiedFilter}
+                onFilter={(patch) => patchFilters({ ...patch, page: 1 })}
+            />
+
             <AdminListToolbar
                 stacked
                 searchPlaceholder={t('admin.users.search_placeholder')}
@@ -572,7 +586,7 @@ export default function UsersPage() {
                 <div className='grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5'>
                     <Input
                         placeholder={t('admin.users.filters.ip_placeholder')}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full'
                         value={ipFilter}
                         onChange={(e) => patchFilters({ ipFilter: e.target.value })}
                     />
@@ -582,7 +596,7 @@ export default function UsersPage() {
                             onChange={(e) => {
                                 patchFilters({ roleFilter: e.target.value, page: 1 });
                             }}
-                            className='h-11 w-full rounded-xl'
+                            className='h-9 w-full rounded-md'
                         >
                             <option value=''>{t('admin.users.filters.all_roles')}</option>
                             {availableRoles.map((role) => (
@@ -597,7 +611,7 @@ export default function UsersPage() {
                         onChange={(e) => {
                             patchFilters({ bannedFilter: e.target.value, page: 1 });
                         }}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                     >
                         <option value=''>{t('admin.users.filters.any_status')}</option>
                         <option value='false'>{t('admin.users.filters.status_active')}</option>
@@ -611,7 +625,7 @@ export default function UsersPage() {
                                 page: 1,
                             });
                         }}
-                        className='h-11 w-full rounded-xl'
+                        className='h-9 w-full rounded-md'
                     >
                         <option value=''>{t('admin.users.filters.any_email_status')}</option>
                         <option value='true'>{t('admin.users.filters.email_verified')}</option>
@@ -619,6 +633,7 @@ export default function UsersPage() {
                     </Select>
                     <div className='col-span-2 sm:col-span-1'>
                         <Select
+                            aria-label={t('admin.users.sort.label')}
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -627,7 +642,7 @@ export default function UsersPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='h-11 w-full rounded-xl'
+                            className='h-9 w-full rounded-md'
                         >
                             <option value='created_at-DESC'>{t('admin.users.sort.created_desc')}</option>
                             <option value='created_at-ASC'>{t('admin.users.sort.created_asc')}</option>
@@ -657,6 +672,8 @@ export default function UsersPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && users.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : users.length === 0 ? (
                 <ListEmptyState
                     icon={UsersIcon}
@@ -720,7 +737,7 @@ export default function UsersPage() {
                                         t('common.nA')
                                     )}
                                     {user.last_ip ? (
-                                        <div className='font-mono text-[11px] opacity-70'>
+                                        <div className='font-mono text-xs opacity-70'>
                                             <Sensitive>{user.last_ip}</Sensitive>
                                         </div>
                                     ) : null}

@@ -136,7 +136,7 @@ export const IP_RE = /^[0-9a-fA-F:.]{2,45}(\/\d{1,3})?$/;
 
 export function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
     return (
-        <section className='border-border/50 bg-card/50 rounded-xl border p-5 backdrop-blur-xl'>
+        <section className='fp-surface rounded-lg border p-5'>
             <h3 className='text-sm font-medium'>{title}</h3>
             {hint ? <p className='text-muted-foreground mt-1 mb-4 text-xs'>{hint}</p> : <div className='mb-4' />}
             {children}
@@ -246,7 +246,7 @@ export function ListEditor({
                     placeholder={placeholder}
                     maxLength={200}
                     className={cn(
-                        'bg-secondary/40 focus:border-primary min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none',
+                        'fp-surface-inset focus:border-primary min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none',
                         mono && 'font-mono',
                         error ? 'border-red-500/60' : 'border-border/50',
                     )}
@@ -362,7 +362,7 @@ export function NumberField({
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') commit();
                 }}
-                className='bg-secondary/40 border-border/50 focus:border-primary w-full rounded-lg border px-3 py-2 outline-none'
+                className='fp-surface-inset focus:border-primary w-full rounded-lg border px-3 py-2 outline-none'
             />
         </label>
     );
@@ -373,7 +373,7 @@ export function BlockOnlyNote({ mode }: { mode: WafMode }) {
     const { t } = useTranslation();
     if (mode === 'block') return null;
     return (
-        <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+        <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
             {t('webSpaces.wafDashboard.blockOnlyNote')}
         </p>
     );
@@ -500,9 +500,9 @@ export function ModeView({
                             type='button'
                             onClick={() => void setMode(m.id)}
                             className={cn(
-                                'rounded-xl border p-5 text-left transition duration-300 hover:-translate-y-0.5',
+                                'rounded-lg border p-5 text-left transition duration-300',
                                 active
-                                    ? 'border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_hsl(var(--primary))]'
+                                    ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',
                             )}
                         >

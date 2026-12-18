@@ -29,6 +29,7 @@ import { PageCard } from '@/components/featherui/PageCard';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/featherui/Textarea';
 import { Switch } from '@/components/ui/switch';
@@ -123,6 +124,7 @@ export default function AdminMountsPage() {
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-mounts');
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [mounts, setMounts] = useState<AdminMount[]>([]);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         MOUNTS_LIST_FILTERS_KEY,
@@ -197,6 +199,7 @@ export default function AdminMountsPage() {
 
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/mounts', {
                 params: {
                     page,
@@ -223,7 +226,7 @@ export default function AdminMountsPage() {
             }
         } catch (e) {
             console.error(e);
-            toast.error(getApiErrorMessage(e, t, 'admin.mounts.fetch_failed'));
+            setLoadError(getApiErrorMessage(e, t, 'admin.mounts.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -437,6 +440,8 @@ export default function AdminMountsPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && mounts.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void loadMounts()} />
             ) : mounts.length === 0 ? (
                 <ListEmptyState
                     icon={HardDrive}
@@ -466,8 +471,8 @@ export default function AdminMountsPage() {
                             {
                                 label: m.read_only ? t('admin.mounts.read_only') : t('admin.mounts.read_write'),
                                 className: m.read_only
-                                    ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                                    : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+                                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400'
+                                    : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
                             },
                             { label: nodeTag, className: 'bg-muted text-muted-foreground' },
                             { label: spellTag, className: 'bg-muted text-muted-foreground' },
@@ -524,7 +529,7 @@ export default function AdminMountsPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 onClick={() => setConfirmDeleteId(m.id)}
                                                 title={t('common.delete')}
                                                 aria-label={t('common.delete')}

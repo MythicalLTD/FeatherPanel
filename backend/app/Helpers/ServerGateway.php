@@ -20,7 +20,6 @@ namespace App\Helpers;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Permissions;
-use App\Chat\Subuser;
 
 class ServerGateway
 {
@@ -40,7 +39,7 @@ class ServerGateway
         }
 
         // One permission-node fetch covers all three admin checks
-        $nodes = PermissionHelper::getPermissionNodesForRole((int) ($user['role_id'] ?? 0));
+        $nodes = PermissionHelper::effectiveNodesForUser($user);
         if (
             in_array('admin.root', $nodes, true)
             || in_array(Permissions::ADMIN_SERVERS_VIEW, $nodes, true)
@@ -55,14 +54,17 @@ class ServerGateway
             return false;
         }
 
+        // System servers belong to the panel: only staff with server permissions (checked above) may use them.
+        if (Server::isSystem($server)) {
+            return false;
+        }
+
         // Owner check
         if ((int) $server['owner_id'] === (int) $user['id']) {
             return true;
         }
 
-        // Subuser membership check
-        $subuser = Subuser::getSubuserByUserAndServer((int) $user['id'], (int) $server['id']);
-
-        return $subuser !== null;
+        // Subuser membership, or access through a team the server is shared with
+        return TeamAccess::effectiveSubuserRow((int) $user['id'], (int) $server['id']) !== null;
     }
 }

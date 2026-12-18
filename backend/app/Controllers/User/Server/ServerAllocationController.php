@@ -27,6 +27,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Plugins\Events\Events\ServerEvent;
+use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Helpers\ServerSubdomainRequirementHelper;
@@ -524,15 +525,16 @@ class ServerAllocationController
             return ApiResponse::error('Allocation does not belong to this server', 'ALLOCATION_MISMATCH', 400);
         }
 
-        $body = json_decode($request->getContent(), true);
-        if (!is_array($body) || !array_key_exists('notes', $body)) {
-            return ApiResponse::error('Field "notes" is required (use null or an empty string to clear it)', 'MISSING_NOTES', 400);
+        // The raw cap is looser than SERVER_NOTES_MAX_LENGTH: line breaks are folded and
+        // control characters dropped below, then the final length is checked.
+        $body = RequestValidator::json($request, [
+            'notes' => 'present|nullable|string|max:1024',
+        ]);
+        if ($body instanceof Response) {
+            return $body;
         }
 
         $notes = $body['notes'];
-        if ($notes !== null && !is_string($notes)) {
-            return ApiResponse::error('Notes must be a string or null', 'INVALID_NOTES', 400);
-        }
         if ($notes !== null) {
             if (!mb_check_encoding($notes, 'UTF-8')) {
                 return ApiResponse::error('Notes must be valid UTF-8 text', 'INVALID_NOTES', 400);
@@ -643,10 +645,19 @@ class ServerAllocationController
             return $permissionCheck;
         }
 
+        $query = RequestValidator::query($request, [
+            'page' => 'sometimes|nullable|integer',
+            'limit' => 'sometimes|nullable|integer',
+            'search' => 'sometimes|nullable|string|max:255|single_line',
+        ]);
+        if ($query instanceof Response) {
+            return $query;
+        }
+
         // Get pagination parameters
-        $page = (int) $request->query->get('page', 1);
-        $limit = (int) $request->query->get('limit', 20);
-        $search = $request->query->get('search', '');
+        $page = (int) ($query['page'] ?? 1);
+        $limit = (int) ($query['limit'] ?? 20);
+        $search = (string) ($query['search'] ?? '');
 
         // Validate pagination parameters
         if ($page < 1) {
@@ -771,7 +782,12 @@ class ServerAllocationController
         }
 
         // Get request body to check for optional allocation_id
-        $requestData = json_decode($request->getContent(), true) ?? [];
+        $requestData = RequestValidator::json($request, [
+            'allocation_id' => 'sometimes|nullable|integer|min:1',
+        ], allowEmpty: true);
+        if ($requestData instanceof Response) {
+            return $requestData;
+        }
         $requestedAllocationId = isset($requestData['allocation_id']) ? (int) $requestData['allocation_id'] : null;
 
         $selectedAllocation = null;

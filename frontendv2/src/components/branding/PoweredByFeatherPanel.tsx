@@ -40,20 +40,20 @@ export function PoweredByFeatherPanel({ variant = 'footer', className }: Powered
     const linkClassName = cn(
         'transition-colors hover:underline underline-offset-4',
         variant === 'menu' &&
-            'text-muted-foreground/80 hover:text-primary text-[10px] font-normal tracking-wide lowercase underline-offset-2',
-        variant === 'footer' && 'text-muted-foreground hover:text-primary text-xs font-medium',
-        variant === 'inline' && 'text-muted-foreground/70 hover:text-primary text-[11px] font-medium',
+            'text-muted-foreground/80 hover:text-foreground text-[11px] font-normal tracking-wide lowercase underline-offset-2',
+        variant === 'footer' && 'text-muted-foreground hover:text-foreground text-xs',
+        variant === 'inline' && 'text-muted-foreground hover:text-foreground text-xs',
         variant === 'sidebar' &&
-            'text-muted-foreground/60 hover:text-primary mx-auto block text-center text-[10px] font-normal tracking-wide lowercase',
+            'text-muted-foreground hover:text-foreground mx-auto block text-center text-[11px] font-normal tracking-wide lowercase',
         variant === 'badge' &&
-            'border-primary/20 bg-primary/10 text-primary inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase hover:no-underline',
+            'inline-flex h-6 items-center border-primary/20 bg-primary/10 text-muted-foreground rounded-md border px-2 text-xs font-medium hover:no-underline',
     );
 
     return (
-        <p className={cn(variant === 'menu' && 'text-center', className)}>
+        <span className={cn(variant === 'menu' ? 'block text-center' : 'block', className)}>
             <a href={FEATHERPANEL_MARKETING_URL} target='_blank' rel='noopener noreferrer' className={linkClassName}>
                 {label}
             </a>
-        </p>
+        </span>
     );
 }

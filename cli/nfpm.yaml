@@ -12,12 +12,9 @@ homepage: https://github.com/mythicalltd/featherpanel
 license: MIT
 depends:
   - ca-certificates
+  - libicu78 | libicu77 | libicu76 | libicu75 | libicu74 | libicu73 | libicu72 | libicu71 | libicu70 | libicu69 | libicu68 | libicu67 | libicu66
 recommends:
   - curl
-conflicts:
-  - "${NFPM_CONFLICT}"
-replaces:
-  - "${NFPM_CONFLICT}"
 provides:
   - feathercli-agent
 
@@ -28,18 +25,27 @@ deb:
     Vcs-Git: https://github.com/mythicalltd/featherpanel.git
 
 contents:
-  - src: dist/feathercli
-    dst: /usr/local/bin/feathercli
+  - src: "${NFPM_BINARY}"
+    dst: "/usr/local/bin/${NFPM_NAME}"
+    expand: true
     file_info:
       mode: 0755
+  - src: packaging/feathercli.bash
+    dst: "/usr/share/bash-completion/completions/${NFPM_NAME}"
+    expand: true
+    file_info:
+      mode: 0644
   - src: packaging/copyright
-    dst: /usr/share/doc/feathercli/copyright
+    dst: "/usr/share/doc/${NFPM_NAME}/copyright"
+    expand: true
     file_info:
       mode: 0644
   - src: packaging/README.Debian
-    dst: /usr/share/doc/feathercli/README.Debian
+    dst: "/usr/share/doc/${NFPM_NAME}/README.Debian"
+    expand: true
     file_info:
       mode: 0644
 
 scripts:
   postinstall: packaging/postinstall.sh
+  postremove: packaging/postremove.sh

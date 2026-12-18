@@ -15,6 +15,9 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
+import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import * as React from 'react';
 import axios, { AxiosError } from 'axios';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -29,8 +32,6 @@ import {
     ChevronUp,
     ChevronDown,
     Power,
-    Lock,
-    Loader2,
     RefreshCw,
     Settings2,
     Download,
@@ -108,6 +109,8 @@ export default function ServerLifecycleHooksPage() {
 
     const [loading, setLoading] = React.useState(true);
     const [hasLoaded, setHasLoaded] = React.useState(false);
+    const [dataLoaded, setDataLoaded] = React.useState(false);
+    const [loadError, setLoadError] = React.useState<string | null>(null);
     const [deleting, setDeleting] = React.useState(false);
     const [togglingHookType, setTogglingHookType] = React.useState<LifecycleHookType | null>(null);
     const [hooks, setHooks] = React.useState<Record<LifecycleHookType, LifecycleHook>>(EMPTY_HOOKS);
@@ -165,10 +168,15 @@ export default function ServerLifecycleHooksPage() {
                         data.data.hooks.find((hook) => hook.hook_type === hookType) || EMPTY_HOOKS[hookType];
                 }
                 setHooks(nextMap);
+                setDataLoaded(true);
+                setLoadError(null);
             }
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed'));
+            const message = getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed');
+            // Before the first good load, show the error in place of a misleading "turned off" or empty page.
+            setLoadError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
             setHasLoaded(true);
@@ -509,24 +517,24 @@ export default function ServerLifecycleHooksPage() {
     const mutationsAllowed = featureEnabled && canUpdate;
 
     if (permissionsLoading || (!hasLoaded && loading)) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
+        );
+    }
+
+    if (!dataLoaded && loadError) {
+        return (
+            <div className='space-y-6'>
+                <ServerPageHeader title={t('lifecycleHooks.title')} description={t('lifecycleHooks.description')} />
+                <ErrorState message={loadError} onRetry={() => void fetchHooks()} />
             </div>
         );
     }
@@ -540,7 +548,7 @@ export default function ServerLifecycleHooksPage() {
                     description={t('lifecycleHooks.description')}
                     className='gap-4'
                     actions={
-                        <div className='flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:flex-wrap sm:items-center sm:gap-3'>
+                        <div className='flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:items-center sm:gap-3'>
                             <Button variant='glass' size='sm' onClick={fetchHooks} disabled={loading}>
                                 <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                                 {t('common.refresh')}
@@ -585,7 +593,7 @@ export default function ServerLifecycleHooksPage() {
                     </PageCard>
                 ) : null}
 
-                <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
+                <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'>
                     {LIFECYCLE_HOOK_TYPES.map((hookType) => (
                         <LifecycleHookCard
                             key={hookType}
@@ -610,10 +618,10 @@ export default function ServerLifecycleHooksPage() {
                     ))}
                 </div>
 
-                <div className='fp-surface rounded-xl border p-4 sm:p-5'>
+                <div className='fp-surface rounded-lg border p-4 sm:p-5'>
                     <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                         <div className='min-w-0 space-y-1'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('lifecycleHooks.pipelineLabel')}
                             </p>
                             <p className='text-base font-semibold sm:text-lg'>{hookLabels[selectedHookType]}</p>
@@ -672,7 +680,8 @@ export default function ServerLifecycleHooksPage() {
                                         ? [
                                               {
                                                   label: t('lifecycleHooks.continueOnFailure'),
-                                                  className: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+                                                  className:
+                                                      'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                               },
                                           ]
                                         : []),

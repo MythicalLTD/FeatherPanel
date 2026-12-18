@@ -115,7 +115,7 @@ test('admin creates a server from a kept backup', async ({ page, api, signIn }) 
 
     await expect(page).toHaveURL(new RegExp(`/admin/servers/create\\?from_backup=${backupUuid}`));
     await expect(page.getByText('Creating a server from backup "Nightly" of Old SMP')).toBeVisible();
-    await expect(page.getByText('The variable OLD_VAR is not part of the spell anymore')).toBeVisible();
+    await expect(page.getByText("The variable OLD_VAR isn't part of the spell anymore")).toBeVisible();
     await expect(page.getByPlaceholder('My Server')).toHaveValue('Old SMP');
 
     // Step 1 -> 2: the node that holds the backup is already chosen; the first free allocation is picked.
@@ -180,13 +180,13 @@ test('admin keeps backups when deleting a server', async ({ page, api, signIn })
     await page.getByRole('menuitem', { name: 'Delete server' }).click();
     await page.getByText('Keep backups', { exact: true }).click();
     // The node cannot keep its local backups: the dialog says so before the delete.
-    await expect(page.getByText(/Its 3 backup\(s\) stored on the node will be deleted/)).toBeVisible();
+    await expect(page.getByText(/Backups stored on the node \(3\) will be deleted/)).toBeVisible();
     await page.getByRole('button', { name: 'Confirm Delete' }).click();
 
     await expect.poll(() => api.callsTo('DELETE', `/api/admin/servers/${server.id}`).length).toBe(1);
     const [call] = api.callsTo('DELETE', `/api/admin/servers/${server.id}`);
     expect(call.query.get('keep_backups')).toBe('1');
-    await expect(page.getByText('2 backup(s) kept')).toBeVisible();
+    await expect(page.getByText('2 backups kept')).toBeVisible();
 });
 
 test('the keep backups option is off when there is nothing to keep', async ({ page, api, signIn }) => {

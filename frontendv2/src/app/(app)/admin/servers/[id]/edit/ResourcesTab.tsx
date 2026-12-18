@@ -45,7 +45,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.memory === 0 ? 'default' : 'outline'}
+                                variant={form.memory === 0 ? 'selected' : 'outline'}
                                 className={form.memory === 0 ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}
                                 onClick={() => {
                                     setForm((prev) => ({ ...prev, memory: 0 }));
@@ -57,7 +57,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.memory !== 0 ? 'default' : 'outline'}
+                                variant={form.memory !== 0 ? 'selected' : 'outline'}
                                 className={form.memory !== 0 ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}
                                 onClick={() => {
                                     if (form.memory === 0) setForm((prev) => ({ ...prev, memory: 1024 }));
@@ -85,7 +85,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.swap === 0 ? 'default' : 'outline'}
+                                variant={form.swap === 0 ? 'selected' : 'outline'}
                                 className={form.swap === 0 ? 'bg-red-600 text-white hover:bg-red-700' : ''}
                                 onClick={() => {
                                     setForm((prev) => ({ ...prev, swap: 0 }));
@@ -97,7 +97,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.swap !== 0 && form.swap !== -1 ? 'default' : 'outline'}
+                                variant={form.swap !== 0 && form.swap !== -1 ? 'selected' : 'outline'}
                                 className={
                                     form.swap !== 0 && form.swap !== -1
                                         ? 'bg-amber-600 text-white hover:bg-amber-700'
@@ -113,7 +113,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.swap === -1 ? 'default' : 'outline'}
+                                variant={form.swap === -1 ? 'selected' : 'outline'}
                                 className={form.swap === -1 ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}
                                 onClick={() => {
                                     setForm((prev) => ({ ...prev, swap: -1 }));
@@ -142,7 +142,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.disk === 0 ? 'default' : 'outline'}
+                                variant={form.disk === 0 ? 'selected' : 'outline'}
                                 className={form.disk === 0 ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}
                                 onClick={() => {
                                     setForm((prev) => ({ ...prev, disk: 0 }));
@@ -154,7 +154,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.disk !== 0 ? 'default' : 'outline'}
+                                variant={form.disk !== 0 ? 'selected' : 'outline'}
                                 className={form.disk !== 0 ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}
                                 onClick={() => {
                                     if (form.disk === 0) setForm((prev) => ({ ...prev, disk: 1024 }));
@@ -182,7 +182,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.cpu === 0 ? 'default' : 'outline'}
+                                variant={form.cpu === 0 ? 'selected' : 'outline'}
                                 className={form.cpu === 0 ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}
                                 onClick={() => setForm((prev) => ({ ...prev, cpu: 0 }))}
                             >
@@ -191,7 +191,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.cpu !== 0 ? 'default' : 'outline'}
+                                variant={form.cpu !== 0 ? 'selected' : 'outline'}
                                 className={form.cpu !== 0 ? 'bg-amber-600 text-white hover:bg-amber-700' : ''}
                                 onClick={() => {
                                     if (form.cpu === 0) setForm((prev) => ({ ...prev, cpu: 100 }));
@@ -231,7 +231,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={form.oom_killer ? 'default' : 'outline'}
+                                variant={form.oom_killer ? 'selected' : 'outline'}
                                 className={form.oom_killer ? 'bg-red-600 text-white hover:bg-red-700' : ''}
                                 onClick={() => setForm((prev) => ({ ...prev, oom_killer: true }))}
                             >
@@ -240,7 +240,7 @@ export function ResourcesTab({
                             <Button
                                 type='button'
                                 size='sm'
-                                variant={!form.oom_killer ? 'default' : 'outline'}
+                                variant={!form.oom_killer ? 'selected' : 'outline'}
                                 className={!form.oom_killer ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}
                                 onClick={() => setForm((prev) => ({ ...prev, oom_killer: false }))}
                             >
@@ -257,7 +257,7 @@ export function ResourcesTab({
                         value={form.threads}
                         onChange={(e) => setForm((prev) => ({ ...prev, threads: e.target.value }))}
                         placeholder={t('admin.servers.form.threads_placeholder')}
-                        className='bg-muted/30 h-11'
+                        className='bg-muted/30'
                     />
                     <p className='text-muted-foreground text-xs'>{t('admin.servers.form.threads_help')}</p>
                 </div>

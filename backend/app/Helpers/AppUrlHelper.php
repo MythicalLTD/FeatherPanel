@@ -101,11 +101,19 @@ class AppUrlHelper
 
     public static function apiUrl(string $path): string
     {
+        return self::baseUrl() . self::normalizeApiPath($path);
+    }
+
+    /**
+     * Ensure a relative panel API path always starts with /api/.
+     */
+    public static function normalizeApiPath(string $path): string
+    {
         $path = '/' . ltrim($path, '/');
         if (!str_starts_with($path, '/api/')) {
             $path = '/api' . $path;
         }
 
-        return self::baseUrl() . $path;
+        return $path;
     }
 }

@@ -245,6 +245,39 @@ class Configuration
     }
 
     /**
+     * Encode a config value for storage (arrays → JSON, bools → true/false strings).
+     */
+    public static function encodeSettingValue(mixed $value): string
+    {
+        if (is_array($value)) {
+            return (string) json_encode($value);
+        }
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * Decode a JSON setting string, falling back when null/invalid.
+     *
+     * @param array<mixed> $default
+     *
+     * @return array<mixed>
+     */
+    public static function decodeJsonSetting(?string $value, array $default): array
+    {
+        if ($value === null) {
+            return $default;
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) ? $decoded : $default;
+    }
+
+    /**
      * Update configuration.
      *
      * @param array<string, mixed> $config Configuration to update
@@ -258,16 +291,7 @@ class Configuration
         try {
             foreach ($config as $key => $value) {
                 $settingKey = 'featherzerotrust.' . $key;
-
-                if (is_array($value)) {
-                    $value = json_encode($value);
-                } elseif (is_bool($value)) {
-                    $value = $value ? 'true' : 'false';
-                } else {
-                    $value = (string) $value;
-                }
-
-                $configManager->setSetting($settingKey, $value);
+                $configManager->setSetting($settingKey, self::encodeSettingValue($value));
             }
 
             // Clear cache
@@ -293,12 +317,6 @@ class Configuration
     {
         $value = $this->app->getConfig()->getSetting($key, null);
 
-        if ($value === null) {
-            return $default;
-        }
-
-        $decoded = json_decode($value, true);
-
-        return is_array($decoded) ? $decoded : $default;
+        return self::decodeJsonSetting($value, $default);
     }
 }

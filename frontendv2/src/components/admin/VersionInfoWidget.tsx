@@ -28,6 +28,8 @@ import {
     X,
     AlertTriangle,
     RefreshCcw,
+    GitBranch,
+    type LucideIcon,
 } from 'lucide-react';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
@@ -40,9 +42,12 @@ import { adminSettingsApi } from '@/lib/admin-settings-api';
 import { isDockerUpdateTriggerLikelyStartedError } from '@/lib/is-docker-update-connection-loss';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { toast } from 'sonner';
+import { formatApiDate } from '@/lib/dateUtils';
+import type { PanelBuildInfo } from '@/hooks/useAdminDashboard';
 
 const UPDATE_PROGRESS_STORAGE_KEY = 'featherpanel:update_in_progress';
 const UPDATE_PROGRESS_TTL_MS = 10 * 60 * 1000;
+const REPOSITORY_URL = 'https://github.com/MythicalLTD/FeatherPanel';
 
 interface VersionDetails {
     version: string;
@@ -80,6 +85,7 @@ interface VersionInfoWidgetProps {
             min_supported_php?: string | null;
             max_supported_php?: string | null;
         } | null;
+        build?: PanelBuildInfo;
     };
     loading?: boolean;
 }
@@ -133,12 +139,23 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
     const normalizedCurrentVersion = (current?.version || '').trim().toLowerCase();
     const isCurrentVersionUnknown =
         !loading && (normalizedCurrentVersion === '' || normalizedCurrentVersion === 'unknown');
-    const isDevelopmentChannel = (current?.type || '').toLowerCase() === 'development';
-    const isUnlistedOnUpdateServer = version?.current_listed_on_update_server === false;
     const hasLatestKnown = Boolean((latest?.version || '').trim());
-    // Dev / custom / unlisted builds often report "no update" from the catalog but can still docker pull newer images.
-    const canOfferManualDockerPull =
-        hasLatestKnown && (isCurrentVersionUnknown || isDevelopmentChannel || isUnlistedOnUpdateServer);
+
+    // Development builds carry the next version number before it is released, so they are compared
+    // with the latest nightly by commit instead of with the latest release by version.
+    const build = version?.build;
+    const isDevelopmentBuild =
+        build?.channel === 'development' || (current?.type || '').toLowerCase() === 'development';
+    const nightly = isDevelopmentBuild ? (build?.nightly ?? null) : null;
+    const shortCommit = build?.commit ? build.commit.slice(0, 7) : null;
+    // GitHub has no page for a commit it could not compare (local or forked work).
+    const commitUrl =
+        build?.commit && nightly?.status !== 'unknown' ? `${REPOSITORY_URL}/commit/${build.commit}` : null;
+    // Only a CI-built image can be replaced by pulling: a nightly zip or a git checkout updates outside the panel.
+    const nightlyPullAvailable = nightly?.status === 'behind' && build?.source === 'image';
+
+    // Releases update when the catalog says so; a build of unknown version may still pull a newer image.
+    const canOfferManualDockerPull = (isCurrentVersionUnknown && hasLatestKnown) || nightlyPullAvailable;
     const showUpdateSection = !isLatest || canOfferManualDockerPull;
     const useManualPullMessaging = isLatest && canOfferManualDockerPull;
 
@@ -194,18 +211,36 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
             icon={Package}
             className='space-y-4 p-4 sm:p-5 [&>div:first-child]:flex-wrap [&>div:first-child]:gap-3 [&>div:first-child]:pb-4'
         >
-            <div className='space-y-4 md:space-y-6'>
+            <div className='space-y-4'>
                 <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='bg-muted/40 rounded-lg p-4'>
                         <p className='text-muted-foreground relative text-xs font-medium'>
                             {t('admin.version.current_build')}
                         </p>
-                        <h4 className='mt-1 text-xl font-semibold wrap-break-word'>
+                        <h4 className='mt-1 text-base font-semibold wrap-break-word'>
                             {loading ? '…' : current?.version || 'unknown'}
                         </h4>
-                        {current?.release_name ? (
-                            <p className='text-muted-foreground mt-1 truncate text-[10px] font-medium md:text-xs'>
+                        {/* A development build's type below already says what it is. */}
+                        {current?.release_name && !isDevelopmentBuild ? (
+                            <p className='text-muted-foreground mt-1 truncate text-xs font-medium md:text-xs'>
                                 {current.release_name}
+                            </p>
+                        ) : null}
+                        {shortCommit ? (
+                            <p className='text-muted-foreground mt-1 text-xs font-medium'>
+                                {t('admin.version.commit')}{' '}
+                                {commitUrl ? (
+                                    <a
+                                        href={commitUrl}
+                                        target='_blank'
+                                        rel='noopener noreferrer'
+                                        className='text-foreground font-mono hover:underline'
+                                    >
+                                        {shortCommit}
+                                    </a>
+                                ) : (
+                                    <span className='text-foreground font-mono'>{shortCommit}</span>
+                                )}
                             </p>
                         ) : null}
                         {current?.published_at ? (
@@ -219,25 +254,28 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 })}
                             </p>
                         ) : null}
-                        <div className='mt-3 flex flex-wrap items-center gap-2'>
+                        <div className='mt-2 flex flex-wrap items-center gap-2'>
                             <span className='text-muted-foreground text-xs'>{current?.type || 'Stable'}</span>
                             {current?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-1 text-xs font-medium text-rose-500 md:px-3'>
+                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium md:px-3'>
+                                    <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
                         </div>
                     </div>
 
-                    <div className={`rounded-lg p-4 ${!isLatest ? 'bg-amber-500/10' : 'bg-muted/40'}`}>
+                    <div className='bg-muted/40 rounded-lg p-4'>
                         <p className='text-muted-foreground relative text-xs font-medium'>
                             {t('admin.version.latest_build')}
                         </p>
-                        <h4 className='mt-1 text-xl font-semibold wrap-break-word'>
+                        <h4 className='mt-1 text-base font-semibold wrap-break-word'>
                             {loading ? '…' : latest?.version || current?.version || t('admin.version.no_releases_yet')}
                         </h4>
-                        {latest?.release_name ? (
-                            <p className='text-muted-foreground mt-1 truncate text-[10px] font-medium md:text-xs'>
+                        {/* Releases are often named after their tag ("v1.5.7"), which repeats the version. */}
+                        {latest?.release_name &&
+                        latest.release_name.replace(/^v/i, '') !== latest.version.replace(/^v/i, '') ? (
+                            <p className='text-muted-foreground mt-1 truncate text-xs font-medium md:text-xs'>
                                 {latest.release_name}
                             </p>
                         ) : null}
@@ -252,10 +290,11 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 })}
                             </p>
                         ) : null}
-                        <div className='mt-3 flex flex-wrap items-center gap-2'>
+                        <div className='mt-2 flex flex-wrap items-center gap-2'>
                             {latest?.type ? <span className='text-muted-foreground text-xs'>{latest.type}</span> : null}
                             {latest?.is_security_release ? (
-                                <span className='inline-block rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-1 text-xs font-medium text-rose-500 md:px-3'>
+                                <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium md:px-3'>
+                                    <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' />
                                     {t('admin.version.security_release')}
                                 </span>
                             ) : null}
@@ -263,15 +302,21 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                     </div>
                 </div>
 
-                {version?.current_listed_on_update_server === false && Boolean(current?.version) ? (
+                {isDevelopmentBuild && version ? (
+                    <NightlyStatus nightly={nightly} source={build?.source ?? null} />
+                ) : null}
+
+                {!isDevelopmentBuild &&
+                version?.current_listed_on_update_server === false &&
+                Boolean(current?.version) ? (
                     <div
-                        className='flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-amber-600 md:rounded-2xl md:p-4 dark:text-amber-400'
+                        className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border p-3 md:rounded-lg md:p-4 [&_svg]:text-amber-500'
                         role='status'
                     >
                         <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0' aria-hidden />
                         <div className='min-w-0 space-y-1'>
                             <p className='text-xs font-medium'>{t('admin.version.unlisted_update_server_badge')}</p>
-                            <p className='text-[10px] leading-relaxed font-medium opacity-90 md:text-xs'>
+                            <p className='text-xs leading-relaxed font-medium opacity-90 md:text-xs'>
                                 {t('admin.version.unlisted_update_server_hint')}
                             </p>
                         </div>
@@ -284,33 +329,38 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             {loading ? t('common.loading') : t('admin.system_health.status.unavailable')}
                         </p>
                     ) : !showUpdateSection ? (
-                        <div className='flex items-center justify-between gap-3 rounded-lg bg-emerald-500/5 p-3 text-emerald-700 dark:text-emerald-400'>
-                            <div className='flex items-center gap-3'>
-                                <CheckCircle2 className='h-5 w-5' />
-                                <p className='text-sm font-bold'>{t('admin.version.up_to_date')}</p>
+                        // Development builds already say where they stand in the nightly status above.
+                        isDevelopmentBuild ? null : (
+                            <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
+                                <div className='flex items-center gap-2'>
+                                    <CheckCircle2 className='h-4 w-4 text-emerald-500' />
+                                    <p className='text-sm'>{t('admin.version.up_to_date')}</p>
+                                </div>
+                                <Button variant='ghost' size='sm' asChild>
+                                    <Link href='/admin/updates'>{t('common.view')}</Link>
+                                </Button>
                             </div>
-                            <Button variant='ghost' size='sm' asChild>
-                                <Link href='/admin/updates'>{t('common.view')}</Link>
-                            </Button>
-                        </div>
+                        )
                     ) : (
-                        <div className='flex flex-col gap-4 rounded-lg bg-amber-500/10 p-4 text-amber-800 dark:text-amber-400'>
+                        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-3'>
                             <div className='flex items-center justify-between gap-3'>
                                 <div className='flex items-center gap-3'>
-                                    <Download className='h-5 w-5 shrink-0' />
+                                    <Download className='h-4 w-4 shrink-0 text-amber-500' />
                                     <div className='space-y-0.5'>
                                         <p className='text-sm font-medium'>
-                                            {useManualPullMessaging
-                                                ? t('admin.version.docker_pull_offer_title')
-                                                : isCurrentVersionUnknown
-                                                  ? t('admin.version.current_version_unknown')
-                                                  : t('admin.version.update_available', {
-                                                        version: latest?.version || t('common.unknown'),
-                                                    })}
+                                            {useManualPullMessaging && nightlyPullAvailable
+                                                ? t('admin.version.nightly.pull_title')
+                                                : useManualPullMessaging
+                                                  ? t('admin.version.docker_pull_offer_title')
+                                                  : isCurrentVersionUnknown
+                                                    ? t('admin.version.current_version_unknown')
+                                                    : t('admin.version.update_available', {
+                                                          version: latest?.version || t('common.unknown'),
+                                                      })}
                                         </p>
                                     </div>
                                 </div>
-                                <Button size='sm' className='bg-amber-500 text-amber-950 hover:bg-amber-400' asChild>
+                                <Button size='sm' variant='outline' asChild>
                                     <Link href='/admin/updates'>{t('admin_updates.title')}</Link>
                                 </Button>
                             </div>
@@ -329,10 +379,10 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                     )}
 
                     {(current?.php_version || version?.project?.min_supported_php || version?.runtime_php) && (
-                        <div className='bg-primary/5 border-primary/10 flex flex-col gap-1.5 rounded-xl border p-3 md:rounded-2xl md:p-4'>
+                        <div className='flex flex-col gap-1.5 rounded-lg border p-3'>
                             <div className='flex items-center gap-2 md:gap-3'>
-                                <Cpu className='text-primary h-4 w-4 shrink-0' />
-                                <p className='text-muted-foreground text-[10px] font-bold wrap-break-word md:text-xs'>
+                                <Cpu className='text-muted-foreground h-4 w-4 shrink-0' />
+                                <p className='text-muted-foreground text-xs font-medium wrap-break-word md:text-xs'>
                                     {t('admin.version.recommended_php')}{' '}
                                     <span className='text-foreground'>
                                         {current?.php_version ||
@@ -344,7 +394,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 </p>
                             </div>
                             {version?.runtime_php ? (
-                                <p className='text-muted-foreground pl-6 text-[10px] font-bold md:text-xs'>
+                                <p className='text-muted-foreground pl-6 text-xs font-medium md:text-xs'>
                                     {t('admin.version.running_php')}{' '}
                                     <span className='text-foreground'>{version.runtime_php}</span>
                                 </p>
@@ -353,7 +403,7 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                     )}
 
                     {version?.project?.description ? (
-                        <p className='text-muted-foreground text-[10px] leading-relaxed md:text-xs'>
+                        <p className='text-muted-foreground text-xs leading-relaxed md:text-xs'>
                             {version.project.description}
                         </p>
                     ) : null}
@@ -365,21 +415,21 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                         defaultOpen={Boolean(version?.update_available)}
                     />
 
-                    <div className='mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3'>
+                    <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4'>
                         <Link
                             href='/admin/updates'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                            className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                         >
-                            <RefreshCcw className='text-primary h-3.5 w-3.5 shrink-0 transition-transform duration-500 group-hover:rotate-180 md:h-4 md:w-4' />
+                            <RefreshCcw className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin_updates.title')}</span>
                         </Link>
                         <Button
                             type='button'
                             variant='outline'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group h-auto justify-center gap-2 rounded-xl p-2.5 text-xs font-medium md:p-3'
+                            className='h-8 justify-center gap-2 text-xs'
                             onClick={() => setIntegrityOpen(true)}
                         >
-                            <ShieldCheck className='text-primary h-3.5 w-3.5 shrink-0 md:h-4 md:w-4' />
+                            <ShieldCheck className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin.version.verify_integrity')}</span>
                         </Button>
                         {(latest?.github_html_url || current?.github_html_url || version?.project?.github_url) && (
@@ -391,9 +441,9 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                                 }
                                 target='_blank'
                                 rel='noopener noreferrer'
-                                className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                                className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                             >
-                                <ExternalLink className='text-primary h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110 md:h-4 md:w-4' />
+                                <ExternalLink className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                                 <span className='truncate'>{t('admin.version.view_on_github')}</span>
                             </a>
                         )}
@@ -401,16 +451,16 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                             href='https://featherpanel.com'
                             target='_blank'
                             rel='noopener noreferrer'
-                            className='bg-muted/20 border-border/50 hover:bg-muted/30 group flex items-center justify-center gap-2 rounded-xl border p-2.5 text-xs font-medium transition-all md:p-3'
+                            className='border-border hover:bg-foreground/[0.04] flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors'
                         >
-                            <ExternalLink className='text-primary h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110 md:h-4 md:w-4' />
+                            <ExternalLink className='text-muted-foreground h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{t('admin.version.official_site')}</span>
                         </a>
                     </div>
 
                     {version?.last_checked && (
                         <p className='text-muted-foreground text-xs'>
-                            {t('admin.version.last_checked', { date: new Date(version.last_checked).toLocaleString() })}
+                            {t('admin.version.last_checked', { date: formatApiDate(version.last_checked, 'datetime') })}
                         </p>
                     )}
                 </div>
@@ -419,10 +469,10 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
             <IntegrityCheckDialog open={integrityOpen} onOpenChange={setIntegrityOpen} />
 
             {showUpdateModal && !updateInProgress && (
-                <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm'>
-                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-2xl border shadow-2xl duration-300 md:rounded-2xl'>
+                <div className='fp-scrim fixed inset-0 z-50 flex items-center justify-center p-4'>
+                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-lg border shadow-sm duration-300 md:rounded-lg'>
                         <div className='fp-surface border border-b p-4 md:p-6'>
-                            <h2 className='text-lg font-black md:text-2xl'>
+                            <h2 className='text-lg font-semibold md:text-2xl'>
                                 {t('admin.settings.docker_update.confirm_modal.title')}
                             </h2>
                             <p className='text-muted-foreground mt-2 text-sm leading-relaxed md:text-base'>
@@ -444,11 +494,11 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
             )}
 
             {showUpdateModal && updateInProgress && (
-                <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm'>
-                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-2xl border shadow-2xl duration-300 md:rounded-2xl'>
+                <div className='fp-scrim fixed inset-0 z-50 flex items-center justify-center p-4'>
+                    <div className='bg-background border-border animate-in fade-in zoom-in-95 w-full max-w-xl rounded-lg border shadow-sm duration-300 md:rounded-lg'>
                         <div className='fp-surface flex items-center justify-between border border-b p-4 md:p-6'>
                             <div>
-                                <h2 className='text-lg font-black md:text-2xl'>
+                                <h2 className='text-lg font-semibold md:text-2xl'>
                                     {t('admin.settings.docker_update.progress_modal.title')}
                                 </h2>
                             </div>
@@ -463,5 +513,84 @@ export function VersionInfoWidget({ version, loading }: VersionInfoWidgetProps) 
                 </div>
             )}
         </PageCard>
+    );
+}
+
+type NightlyStatusProps = {
+    nightly: PanelBuildInfo['nightly'];
+    source: PanelBuildInfo['source'];
+};
+
+/** Where a development build stands against the latest nightly, and how to catch up when it is behind. */
+function NightlyStatus({ nightly, source }: NightlyStatusProps) {
+    const { t } = useTranslation();
+
+    let Icon: LucideIcon = AlertTriangle;
+    let iconClass = 'text-amber-500';
+    let title: string;
+    let hint: string;
+
+    switch (nightly?.status) {
+        case 'latest':
+            Icon = CheckCircle2;
+            iconClass = 'text-emerald-500';
+            title = t('admin.version.nightly.latest_title');
+            hint = t('admin.version.nightly.latest_hint');
+            break;
+        case 'behind':
+            Icon = Download;
+            title = t('admin.version.nightly.behind_title', { count: String(nightly.behind_by) });
+            hint =
+                source === 'image'
+                    ? t('admin.version.nightly.behind_hint_image')
+                    : source === 'archive'
+                      ? t('admin.version.nightly.behind_hint_archive')
+                      : t('admin.version.nightly.behind_hint_git');
+            break;
+        case 'ahead':
+            Icon = GitBranch;
+            iconClass = 'text-sky-500';
+            title = t('admin.version.nightly.ahead_title', { count: String(nightly.ahead_by) });
+            hint = t('admin.version.nightly.ahead_hint');
+            break;
+        case 'diverged':
+            Icon = GitBranch;
+            title = t('admin.version.nightly.diverged_title');
+            hint = t('admin.version.nightly.diverged_hint', {
+                behind: String(nightly.behind_by),
+                ahead: String(nightly.ahead_by),
+            });
+            break;
+        case 'unknown':
+            title = t('admin.version.nightly.unknown_title');
+            hint = t('admin.version.nightly.unknown_hint');
+            break;
+        default:
+            title = t('admin.version.nightly.no_commit_title');
+            hint = t('admin.version.nightly.no_commit_hint');
+    }
+
+    const compareUrl =
+        nightly && nightly.status !== 'latest' && nightly.status !== 'unknown' ? nightly.compare_url : null;
+
+    return (
+        <div className='fp-surface-inset flex items-start gap-3 rounded-lg border p-3' role='status'>
+            <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} aria-hidden />
+            <div className='min-w-0 space-y-1'>
+                <p className='text-xs font-medium'>{title}</p>
+                <p className='text-muted-foreground text-xs leading-relaxed'>{hint}</p>
+                {compareUrl ? (
+                    <a
+                        href={compareUrl}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className='text-foreground inline-flex items-center gap-1 text-xs font-medium hover:underline'
+                    >
+                        {t('admin.version.nightly.view_compare')}
+                        <ExternalLink className='h-3 w-3' aria-hidden />
+                    </a>
+                ) : null}
+            </div>
+        </div>
     );
 }

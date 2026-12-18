@@ -281,11 +281,11 @@ export function MailComponentsPanel({
 
     return (
         <div className='space-y-4'>
-            <div className='fp-surface flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center'>
+            <div className='fp-surface flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center'>
                 <div className='group relative w-full'>
                     <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                     <Input
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                         placeholder={t('admin.mail_templates.components.search')}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
@@ -357,7 +357,7 @@ export function MailComponentsPanel({
                                             variant='ghost'
                                             size='sm'
                                             title={t('common.delete')}
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => void handleDelete(item)}
                                         >
                                             <Trash2 className='h-4 w-4' />

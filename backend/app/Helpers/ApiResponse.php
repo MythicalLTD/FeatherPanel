@@ -21,7 +21,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ApiResponse
 {
-    public const PRETTYPRINT = true;
+    /**
+     * Compact JSON: pretty printing roughly doubled every response body (whitespace
+     * on each nested level), which costs encode time on the panel, transfer time on
+     * installs without compression, and parse time in the browser.
+     */
+    public const PRETTYPRINT = false;
+
+    /**
+     * Flags passed to json_encode for every response. Set to JSON_PRETTY_PRINT
+     * (together with PRETTYPRINT) only when debugging response bodies by hand.
+     */
+    private const JSON_FLAGS = 0;
 
     private const SECURITY_HEADERS = [
         'X-Content-Type-Options' => 'nosniff',
@@ -41,7 +52,7 @@ class ApiResponse
             'error' => false,
             'error_message' => null,
             'error_code' => null,
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        ], self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -69,7 +80,7 @@ class ApiResponse
                     'status' => $status,
                 ],
             ],
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        ], self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -100,7 +111,7 @@ class ApiResponse
                 ],
             ],
             'trace' => $trace,
-        ], self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), 500, [
+        ], self::JSON_FLAGS), 500, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
@@ -109,11 +120,58 @@ class ApiResponse
         ]);
     }
 
+    /**
+     * Validation failure in the standard error envelope, Laravel style.
+     *
+     * Keeps the usual error_message / error_code fields (the first failure) so existing
+     * clients keep working, and adds every failure per field:
+     *  - data.errors: { field: [message, ...] }
+     *  - errors: [{ code, detail, status, field }, ...]
+     *
+     * @param array<string, list<string>> $fieldErrors messages keyed by field name
+     * @param array<string, string> $fieldCodes error code per field (falls back to $errorCode)
+     */
+    public static function validationError(array $fieldErrors, string $errorCode = 'VALIDATION_FAILED', int $status = 422, array $fieldCodes = []): Response
+    {
+        $status = self::normalizeStatusForCdnSafeJson($status);
+        $firstField = array_key_first($fieldErrors);
+        $firstMessage = $firstField !== null ? (string) ($fieldErrors[$firstField][0] ?? 'The given data was invalid.') : 'The given data was invalid.';
+
+        $errors = [];
+        foreach ($fieldErrors as $field => $messages) {
+            foreach ($messages as $message) {
+                $errors[] = [
+                    'code' => $fieldCodes[$field] ?? $errorCode,
+                    'detail' => $message,
+                    'status' => $status,
+                    'field' => (string) $field,
+                ];
+            }
+        }
+
+        return new Response(json_encode([
+            'success' => false,
+            'message' => $firstMessage,
+            'data' => ['errors' => $fieldErrors],
+            'error' => true,
+            'error_message' => $firstMessage,
+            'error_code' => $errorCode,
+            'errors' => $errors,
+        ], self::JSON_FLAGS), $status, [
+            'Content-Type' => 'application/json',
+            'Access-Control-Allow-Origin' => '*',
+            'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers' => 'Content-Type, Authorization, X-Requested-With, X-Panel-Public-Key, X-Panel-Private-Key, X-Api-Key, X-Api-Secret, X-Panel-User-Uuid',
+            'Access-Control-Allow-Credentials' => 'true',
+            ...self::SECURITY_HEADERS,
+        ]);
+    }
+
     public static function sendManualResponse(array $data, int $status = 200): Response
     {
         $status = self::normalizeStatusForCdnSafeJson($status);
 
-        return new Response(json_encode($data, self::PRETTYPRINT ? JSON_PRETTY_PRINT : 0), $status, [
+        return new Response(json_encode($data, self::JSON_FLAGS), $status, [
             'Content-Type' => 'application/json',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',

@@ -54,7 +54,7 @@ interface CommandBlockProps {
 
 function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlockProps) {
     return (
-        <div className='overflow-hidden rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950'>
+        <div className='overflow-hidden rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950'>
             <div className='flex justify-end border-b border-[var(--fp-surface-border)] bg-zinc-900 px-3 py-2'>
                 <Button
                     type='button'
@@ -69,7 +69,7 @@ function CommandBlock({ command, copyLabel, onCopy, preClassName }: CommandBlock
             </div>
             <pre
                 className={
-                    preClassName ?? 'overflow-x-auto p-4 font-mono text-xs break-all whitespace-pre-wrap text-zinc-300'
+                    preClassName ?? 'p-4 font-mono text-xs break-words break-all whitespace-pre-wrap text-zinc-300'
                 }
             >
                 <Sensitive>{command}</Sensitive>
@@ -121,7 +121,7 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                         </p>
                     ) : null}
                     {setupLoading ? (
-                        <div className='text-muted-foreground rounded-xl border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
+                        <div className='text-muted-foreground rounded-lg border border-[var(--fp-surface-border)] bg-zinc-950/50 p-4 text-sm'>
                             {t('common.loading')}...
                         </div>
                     ) : setupData ? (
@@ -182,13 +182,15 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                         command={configYaml}
                         copyLabel={t('admin.node.wings.copy_config')}
                         onCopy={() => copyToClipboard(configYaml, t)}
-                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent overflow-x-auto p-6 font-mono text-xs whitespace-pre text-zinc-300'
+                        preClassName='scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent whitespace-pre-wrap break-words p-6 font-mono text-xs text-zinc-300'
                     />
 
                     <div className='space-y-4 border-t border-[var(--fp-surface-border)] pt-6'>
                         <div className='flex items-center justify-between'>
                             <div>
-                                <h4 className='text-foreground text-sm font-bold'>{t('admin.node.wings.reset_key')}</h4>
+                                <h4 className='text-foreground text-sm font-semibold'>
+                                    {t('admin.node.wings.reset_key')}
+                                </h4>
                                 <p className='text-muted-foreground mt-1 text-xs'>
                                     {t('admin.node.wings.reset_key_help')}
                                 </p>
@@ -208,7 +210,6 @@ export function WingsTab({ nodeId, wingsConfigYaml, handleResetKey, resetting, c
                                 variant='destructive'
                                 onClick={() => handleResetKey(canPropagate === true && propagate)}
                                 loading={resetting}
-                                className='h-11 px-6'
                             >
                                 <RefreshCw className='mr-2 h-4 w-4' />
                                 {t('admin.node.wings.reset_key')}

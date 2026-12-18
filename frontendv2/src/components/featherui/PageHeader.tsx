@@ -20,50 +20,45 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { LucideIcon } from 'lucide-react';
 import { AdminBreadcrumbs } from '@/components/admin/AdminBreadcrumbs';
+import { NavigationHubTabs } from '@/components/layout/NavigationHubTabs';
 
 interface PageHeaderProps {
     title: string;
     description?: React.ReactNode;
+    /** Accepted for compatibility; headers no longer draw an icon tile. */
     icon?: LucideIcon | ComponentType<{ className?: string }>;
     actions?: React.ReactNode;
     className?: string;
 }
 
-export function PageHeader({ title, description, icon: Icon, actions, className }: PageHeaderProps) {
-    // Every page header sits on the same glass card (admin, account, server, WebSpace...), so the
-    // top of a page looks the same wherever you are.
+export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
+    // The header is plain text on the page (no card): breadcrumbs, title, one line of context,
+    // actions on the right and, when the page is part of a hub, its tabs underneath.
     const pathname = usePathname() ?? '';
     const withCrumbs = pathname.startsWith('/admin/');
-    const row = (
-        <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
-            <div className='flex max-w-full min-w-0 items-center gap-3 sm:gap-4'>
-                {Icon && (
-                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12'>
-                        <Icon className='h-5 w-5 sm:h-6 sm:w-6' />
-                    </div>
-                )}
-                <div className='min-w-0 space-y-1'>
-                    <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>{title}</h1>
+    // Server, VDS and WebSpace pages draw their hub tabs in their own header.
+    const withHubTabs = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/dashboard');
+    return (
+        <header data-fp-page-header className={cn('w-full min-w-0', className)}>
+            {withCrumbs ? <AdminBreadcrumbs className='mb-2' /> : null}
+            <div className='flex flex-wrap items-end justify-between gap-x-6 gap-y-3'>
+                <div className='max-w-full min-w-0 space-y-1'>
+                    <h1 className='text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-[1.375rem] sm:leading-8'>
+                        {title}
+                    </h1>
                     {description && (
-                        <div className='text-muted-foreground max-w-3xl text-sm [overflow-wrap:anywhere]'>
+                        <div className='text-muted-foreground max-w-2xl text-sm [overflow-wrap:anywhere]'>
                             {description}
                         </div>
                     )}
                 </div>
+                {actions && (
+                    <div className='fp-page-header-actions flex max-w-full flex-wrap items-center gap-2 [&>div]:max-w-full [&>div]:flex-wrap'>
+                        {actions}
+                    </div>
+                )}
             </div>
-            {actions && (
-                <div className='fp-page-header-actions flex max-w-full flex-wrap items-center gap-2 [&>div]:max-w-full [&>div]:flex-wrap'>
-                    {actions}
-                </div>
-            )}
-        </div>
-    );
-    return (
-        <div data-fp-page-header className={cn('fp-surface w-full rounded-2xl border p-4 sm:p-5', className)}>
-            {withCrumbs ? (
-                <AdminBreadcrumbs className='mb-3 border-b border-[var(--fp-surface-border)] pb-2.5' />
-            ) : null}
-            {row}
-        </div>
+            {withHubTabs ? <NavigationHubTabs className='mt-4' /> : null}
+        </header>
     );
 }

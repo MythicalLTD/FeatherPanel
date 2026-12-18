@@ -146,12 +146,12 @@ export default function CloudManagementFinishPage() {
             <div className='w-full max-w-md space-y-6 text-center'>
                 <div className='flex justify-center'>
                     {phase === 'loading' && <Loader2 className='text-primary h-16 w-16 animate-spin' />}
-                    {phase === 'success' && <CheckCircle2 className='h-16 w-16 text-green-500' />}
+                    {phase === 'success' && <CheckCircle2 className='h-16 w-16 text-emerald-500' />}
                     {(phase === 'error' || phase === 'cancelled') && <AlertCircle className='h-16 w-16 text-red-500' />}
                 </div>
 
                 <div className='space-y-2'>
-                    <h1 className='text-foreground text-2xl font-bold'>
+                    <h1 className='text-foreground text-2xl font-semibold'>
                         {phase === 'loading' && t('admin.cloud_management.finish.processing')}
                         {phase === 'success' && t('admin.cloud_management.finish.success')}
                         {phase === 'error' && t('admin.cloud_management.finish.failed')}

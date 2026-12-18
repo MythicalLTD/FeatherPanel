@@ -86,7 +86,7 @@ class WebSpaceLogsController
             return ApiResponse::error('WebSpace not found', 'WEBSPACE_NOT_FOUND', 404);
         }
 
-        $denied = CheckWebSpacePermission::require($request, $space, WebSpaceSubuserPermissions::ACTIVITY_READ);
+        $denied = CheckWebSpacePermission::require($request, $space, WebSpaceSubuserPermissions::SETTINGS_UPDATE);
         if ($denied instanceof Response) {
             return $denied;
         }

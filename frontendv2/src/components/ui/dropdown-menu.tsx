@@ -36,7 +36,7 @@ export function DropdownMenuContent({
             transition
             anchor={align === 'end' ? 'bottom end' : 'bottom start'}
             className={cn(
-                'fp-menu-surface fp-menu-anim z-50 min-w-32 overflow-hidden rounded-xl border p-1 focus:outline-none',
+                'fp-menu-surface fp-menu-anim z-50 min-w-32 overflow-hidden rounded-lg border p-1 focus:outline-none',
                 className,
             )}
         >

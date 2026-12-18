@@ -157,6 +157,64 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function globToRegexSource(pattern) {
+  let regexPattern = "";
+
+  for (let index = 0; index < pattern.length; index += 1) {
+    const character = pattern[index];
+
+    // In .gitignore, a backslash escapes the following character.
+    if (character === "\\" && index + 1 < pattern.length) {
+      regexPattern += escapeRegExp(pattern[index + 1]);
+      index += 1;
+    } else if (character === "*" && pattern[index + 1] === "*") {
+      regexPattern += ".*";
+      index += 1;
+    } else if (character === "*") {
+      regexPattern += "[^/]*";
+    } else if (character === "?") {
+      regexPattern += "[^/]";
+    } else if (character === "[") {
+      // Preserve valid .gitignore bracket classes (for example [Oo]bj).
+      // An escaped '[' was consumed by the branch above and remains literal.
+      let close = -1;
+      for (let cursor = index + 1; cursor < pattern.length; cursor += 1) {
+        if (pattern[cursor] === "\\") {
+          cursor += 1;
+          continue;
+        }
+        if (pattern[cursor] === "]") {
+          close = cursor;
+          break;
+        }
+      }
+      if (close > index + 1) {
+        let characterClass = pattern.slice(index + 1, close);
+        if (characterClass.startsWith("!")) {
+          const members = characterClass.slice(1);
+          if (members.length === 0) {
+            // An empty negated class must not become a wildcard.
+            regexPattern += "\\[!\\]";
+          } else {
+            // Preserve the original class members and exclude path separators
+            // separately so adding "/" cannot alter a valid character range.
+            regexPattern += "(?!/)[^" + members + "]";
+          }
+        } else {
+          regexPattern += "[" + characterClass + "]";
+        }
+        index = close;
+      } else {
+        regexPattern += "\\[";
+      }
+    } else {
+      regexPattern += escapeRegExp(character);
+    }
+  }
+
+  return regexPattern;
+}
+
 function buildReadmeTable(sortedResults, totalFiles, totalLines) {
   const header = "| Extension | Files | Lines |\n| --- | ---: | ---: |";
 
@@ -262,18 +320,16 @@ function parseGitignore(gitignorePath, baseDir) {
       pattern = pattern.slice(0, -1);
     }
 
-    // Convert glob patterns to regex
-    let regexPattern = pattern
-      .replace(/\./g, "\\.")
-      .replace(/\*\*/g, ".*")
-      .replace(/\*/g, "[^/]*")
-      .replace(/\?/g, ".");
+    // Convert glob patterns to regex, escaping every literal regex metacharacter.
+    const isRooted = pattern.startsWith("/");
+    if (isRooted) {
+      pattern = pattern.slice(1);
+    }
+    let regexPattern = globToRegexSource(pattern);
 
     // If pattern doesn't start with /, it matches anywhere
-    if (!pattern.startsWith("/")) {
+    if (!isRooted) {
       regexPattern = `.*${regexPattern}`;
-    } else {
-      regexPattern = regexPattern.substring(1);
     }
 
     // Add directory match if needed

@@ -36,6 +36,7 @@ use App\Helpers\UploadedFileType;
 use App\Middleware\AuthMiddleware;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\TicketEvent;
+use App\Helpers\Validation\RequestValidator;
 use App\Services\Tickets\TicketAdminNotifier;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -311,16 +312,15 @@ class TicketsController
             return ApiResponse::error('User not authenticated', 'UNAUTHORIZED', 401);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!$data) {
-            return ApiResponse::error('Invalid request data', 'INVALID_REQUEST_DATA', 400);
-        }
-
-        $requiredFields = ['title', 'description', 'category_id', 'priority_id'];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || (is_string($data[$field]) && trim($data[$field]) === '')) {
-                return ApiResponse::error("Missing required field: {$field}", 'MISSING_REQUIRED_FIELD', 400);
-            }
+        $data = RequestValidator::json($request, [
+            'title' => 'required|string|max:255|single_line',
+            'description' => 'required|string|max_bytes:65535|no_control_chars',
+            'category_id' => 'required|integer|min:1',
+            'priority_id' => 'required|integer|min:1',
+            'server_id' => 'nullable|integer|min:1',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Validate category exists
@@ -350,9 +350,6 @@ class TicketsController
         }
 
         // Validate server if provided
-        if (isset($data['server_id']) && $data['server_id'] !== '' && !is_numeric($data['server_id'])) {
-            return ApiResponse::error('Invalid server', 'INVALID_SERVER', 400);
-        }
         $serverId = isset($data['server_id']) && $data['server_id'] !== '' ? (int) $data['server_id'] : null;
         if ($serverId !== null) {
             $server = Server::getServerById($serverId);
@@ -491,9 +488,11 @@ class TicketsController
             return ApiResponse::error('Access denied', 'ACCESS_DENIED', 403);
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!$data || !isset($data['message']) || !is_scalar($data['message']) || trim((string) $data['message']) === '') {
-            return ApiResponse::error('Message is required', 'MISSING_MESSAGE', 400);
+        $data = RequestValidator::json($request, [
+            'message' => 'required|string|max_bytes:65535|no_control_chars',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
 
         // Get message content

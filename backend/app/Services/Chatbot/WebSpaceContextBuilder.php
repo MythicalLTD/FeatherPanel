@@ -20,6 +20,7 @@ namespace App\Services\Chatbot;
 use App\App;
 use App\Permissions;
 use App\Chat\WebSpace;
+use App\Helpers\TeamAccess;
 use App\Chat\WebSpaceDomain;
 use App\Chat\WebSpaceSubuser;
 use App\Helpers\WebSpaceGateway;
@@ -116,7 +117,9 @@ class WebSpaceContextBuilder
         try {
             $userId = (int) ($user['id'] ?? 0);
             $owned = $userId > 0 ? WebSpace::listByOwnerId($userId) : [];
-            $subIds = $userId > 0 ? WebSpaceSubuser::listWebSpaceIdsByUserId($userId) : [];
+            $subIds = $userId > 0
+                ? array_values(array_unique(array_merge(WebSpaceSubuser::listWebSpaceIdsByUserId($userId), array_keys(TeamAccess::webspaceGrantsForUser($userId)))))
+                : [];
             $fromSub = $subIds !== [] ? WebSpace::listByIds($subIds) : [];
             $byId = [];
             foreach (array_merge($owned, $fromSub) as $space) {

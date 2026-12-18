@@ -46,7 +46,7 @@ export function ImpersonationBanner() {
     };
 
     return (
-        <div className='mb-5 flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm'>
+        <div className='mb-5 flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm'>
             <Eye className='h-4 w-4 shrink-0 text-red-500' />
             <div className='min-w-0 flex-1'>
                 <p className='font-semibold text-red-600 dark:text-red-400'>

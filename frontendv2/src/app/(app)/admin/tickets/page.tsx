@@ -21,12 +21,17 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateInTz } from '@/lib/dateUtils';
-import { Ticket, Trash2, Eye, RefreshCw, Filter } from 'lucide-react';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { TicketPriorityTag, TicketStatusPill } from '@/components/tickets/TicketBits';
+import { Ticket, Trash2, RefreshCw, CalendarDays, Sun, MessagesSquare, Server, X } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { PageHeader } from '@/components/featherui/PageHeader';
-import { DataTable, ColorPill } from '@/components/featherui/DataTable';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { getApiErrorMessage } from '@/lib/api-errors';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { Button } from '@/components/featherui/Button';
 import { toast } from 'sonner';
@@ -35,13 +40,13 @@ import { Select } from '@/components/ui/select-native';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
-import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
 
 interface User {
     id: number;
     username: string;
     email: string;
+    avatar?: string;
 }
 
 interface Meta {
@@ -65,6 +70,7 @@ interface ApiTicket {
     category: Meta;
     priority: Meta;
     status: Meta;
+    server?: { id: number; name: string } | null;
 }
 
 interface Pagination {
@@ -85,15 +91,27 @@ const TICKETS_LIST_FILTERS_DEFAULTS = {
     pageSize: 10,
 };
 
+interface TicketVelocity {
+    total: number;
+    messages: number;
+    today: number;
+    thisWeek: number;
+    lastWeek: number;
+}
+
 export default function TicketsPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const userUuidFilter = searchParams.get('user_uuid');
     const { t } = useTranslation();
     const dateOpts = useDateFormatOptions();
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-tickets');
     const [tickets, setTickets] = useState<ApiTicket[]>([]);
+    const [velocity, setVelocity] = useState<TicketVelocity | null>(null);
     const [categories, setCategories] = useState<Meta[]>([]);
     const [statuses, setStatuses] = useState<Meta[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const { filters, patchFilters, hydrated, resetFilters, isFiltered } = usePersistedListFilters(
         TICKETS_LIST_FILTERS_KEY,
         TICKETS_LIST_FILTERS_DEFAULTS,
@@ -154,11 +172,13 @@ export default function TicketsPage() {
                         search: debouncedSearchQuery || undefined,
                         status_id: statusFilter !== 'all' ? statusFilter : undefined,
                         category_id: categoryFilter !== 'all' ? categoryFilter : undefined,
+                        user_uuid: userUuidFilter || undefined,
                     },
                     signal: controller.signal,
                 });
 
                 setTickets(data.data.tickets || []);
+                setLoadError(null);
                 const apiPagination = data.data.pagination;
                 if (apiPagination) {
                     setPagination({
@@ -171,7 +191,7 @@ export default function TicketsPage() {
             } catch (error) {
                 if (!axios.isCancel(error)) {
                     console.error('Error fetching tickets:', error);
-                    toast.error(t('admin.tickets.messages.fetch_failed'));
+                    setLoadError(getApiErrorMessage(error, t, 'admin.tickets.messages.fetch_failed'));
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -185,7 +205,82 @@ export default function TicketsPage() {
         return () => {
             controller.abort();
         };
-    }, [page, pageSize, debouncedSearchQuery, statusFilter, categoryFilter, refreshKey, t, fetchWidgets, hydrated]);
+    }, [
+        page,
+        pageSize,
+        debouncedSearchQuery,
+        statusFilter,
+        categoryFilter,
+        refreshKey,
+        t,
+        fetchWidgets,
+        hydrated,
+        userUuidFilter,
+    ]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        axios
+            .get('/api/admin/analytics/tickets/dashboard', { signal: controller.signal })
+            .then(({ data }) => {
+                const d = data?.data;
+                if (!data?.success || !d) return;
+                setVelocity({
+                    total: Number(d.tickets?.tickets) || 0,
+                    messages: Number(d.tickets?.messages) || 0,
+                    today: Number(d.velocity?.today) || 0,
+                    thisWeek: Number(d.velocity?.this_week) || 0,
+                    lastWeek: Number(d.velocity?.last_week) || 0,
+                });
+            })
+            // Needs the dashboard permission; without it the list stands alone.
+            .catch(() => undefined);
+        return () => controller.abort();
+    }, [refreshKey]);
+
+    const weekDelta = velocity ? velocity.thisWeek - velocity.lastWeek : 0;
+    const velocityBand: StatBandItem[] =
+        !velocity || velocity.total === 0
+            ? []
+            : [
+                  {
+                      key: 'total',
+                      label: t('admin.tickets.stats.total'),
+                      icon: Ticket,
+                      value: velocity.total.toLocaleString(),
+                      sub: t('admin.tickets.stats.total_hint'),
+                  },
+                  {
+                      key: 'today',
+                      label: t('admin.tickets.stats.today'),
+                      icon: Sun,
+                      value: velocity.today.toLocaleString(),
+                      sub:
+                          velocity.today > 0
+                              ? t('admin.tickets.stats.today_hint')
+                              : t('admin.tickets.stats.today_none'),
+                  },
+                  {
+                      key: 'week',
+                      label: t('admin.tickets.stats.week'),
+                      icon: CalendarDays,
+                      value: velocity.thisWeek.toLocaleString(),
+                      tone: velocity.lastWeek > 0 && velocity.thisWeek >= velocity.lastWeek * 2 ? 'warning' : 'default',
+                      sub:
+                          weekDelta === 0
+                              ? t('admin.tickets.stats.week_same')
+                              : weekDelta > 0
+                                ? t('admin.tickets.stats.week_more', { count: String(weekDelta) })
+                                : t('admin.tickets.stats.week_fewer', { count: String(-weekDelta) }),
+                  },
+                  {
+                      key: 'messages',
+                      label: t('admin.tickets.stats.replies'),
+                      icon: MessagesSquare,
+                      value: (velocity.messages / velocity.total).toFixed(1),
+                      sub: t('admin.tickets.stats.replies_hint', { count: velocity.messages.toLocaleString() }),
+                  },
+              ];
 
     const handleDelete = async (uuid: string, id: number) => {
         if (!confirm(t('admin.tickets.messages.delete_confirm'))) return;
@@ -208,167 +303,182 @@ export default function TicketsPage() {
             <WidgetRenderer widgets={getWidgets('admin-tickets', 'top-of-page')} />
             <PageHeader title={t('admin.tickets.title')} description={t('admin.tickets.viewAndManage')} icon={Ticket} />
 
+            {velocityBand.length > 0 && <StatBand items={velocityBand} />}
+
+            {statuses.length > 0 && (
+                <div
+                    role='tablist'
+                    aria-label={t('admin.tickets.table.status')}
+                    className='custom-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1'
+                >
+                    {[{ id: 'all', name: t('admin.tickets.filters.all_statuses'), color: '' }, ...statuses].map(
+                        (status) => {
+                            const value = String(status.id);
+                            const active = statusFilter === value;
+                            return (
+                                <button
+                                    key={value}
+                                    type='button'
+                                    role='tab'
+                                    aria-selected={active}
+                                    onClick={() => patchFilters({ statusFilter: value, page: 1 })}
+                                    className={cn(
+                                        'focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                        active
+                                            ? 'border-foreground/20 bg-foreground/[0.08] text-foreground'
+                                            : 'text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04] border-transparent',
+                                    )}
+                                >
+                                    {status.color && (
+                                        <span
+                                            aria-hidden
+                                            className='h-1.5 w-1.5 rounded-full'
+                                            style={{ backgroundColor: status.color }}
+                                        />
+                                    )}
+                                    {status.name}
+                                </button>
+                            );
+                        },
+                    )}
+                </div>
+            )}
+
             <AdminListToolbar
                 searchPlaceholder={t('admin.tickets.search_placeholder')}
                 searchValue={searchQuery}
                 onSearchChange={(value) => patchFilters({ searchQuery: value })}
             >
-                <div className='flex w-full items-center gap-2 overflow-x-auto pb-2 sm:w-auto sm:pb-0'>
-                    <div className='flex items-center gap-2'>
-                        <Filter className='text-muted-foreground h-4 w-4' />
-                        <Select
-                            value={statusFilter}
-                            onChange={(e) => {
-                                patchFilters({ statusFilter: e.target.value, page: 1 });
-                            }}
-                            className='bg-background/50 border-border/50 h-11 w-[160px] rounded-xl'
-                        >
-                            <option value='all'>{t('admin.tickets.filters.all_statuses')}</option>
-                            {statuses.map((status) => (
-                                <option key={status.id} value={status.id.toString()}>
-                                    {status.name}
-                                </option>
-                            ))}
-                        </Select>
-                    </div>
-                    <Select
-                        value={categoryFilter}
-                        onChange={(e) => {
-                            patchFilters({ categoryFilter: e.target.value, page: 1 });
-                        }}
-                        className='bg-background/50 border-border/50 h-11 w-[160px] rounded-xl'
-                    >
-                        <option value='all'>{t('admin.tickets.filters.all_categories')}</option>
-                        {categories.map((category) => (
-                            <option key={category.id} value={category.id.toString()}>
-                                {category.name}
-                            </option>
-                        ))}
-                    </Select>
-                </div>
+                <Select
+                    value={categoryFilter}
+                    onChange={(e) => {
+                        patchFilters({ categoryFilter: e.target.value, page: 1 });
+                    }}
+                    aria-label={t('admin.tickets.table.category')}
+                    className='h-9 w-full rounded-md sm:w-[180px]'
+                >
+                    <option value='all'>{t('admin.tickets.filters.all_categories')}</option>
+                    {categories.map((category) => (
+                        <option key={category.id} value={category.id.toString()}>
+                            {category.name}
+                        </option>
+                    ))}
+                </Select>
             </AdminListToolbar>
+
+            {userUuidFilter && (
+                <div className='flex items-center gap-2 text-sm'>
+                    <span className='text-muted-foreground'>
+                        {t('admin.tickets.filters.from_user', {
+                            user: tickets[0]?.user?.username ?? userUuidFilter.slice(0, 8),
+                        })}
+                    </span>
+                    <Button variant='ghost' size='sm' onClick={() => router.replace('/admin/tickets')}>
+                        <X className='mr-1 h-3.5 w-3.5' />
+                        {t('admin.tickets.filters.clear_user')}
+                    </Button>
+                </div>
+            )}
 
             <WidgetRenderer widgets={getWidgets('admin-tickets', 'after-header')} />
 
             {loading ? (
                 <TableSkeleton count={3} />
+            ) : loadError && tickets.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => setRefreshKey((k) => k + 1)} />
             ) : tickets.length === 0 ? (
                 <ListEmptyState
                     icon={Ticket}
                     title={t('emptyStates.tickets.title')}
                     description={t('emptyStates.tickets.description')}
-                    filtered={isFiltered}
-                    onClearFilters={resetFilters}
+                    filtered={isFiltered || Boolean(userUuidFilter)}
+                    onClearFilters={() => {
+                        resetFilters();
+                        if (userUuidFilter) router.replace('/admin/tickets');
+                    }}
                 />
             ) : (
                 <div className='space-y-4'>
                     <WidgetRenderer widgets={getWidgets('admin-tickets', 'before-list')} />
-                    <DataTable
-                        rows={tickets}
-                        rowKey={(ticket) => ticket.id}
-                        onRowClick={(ticket) => router.push(`/admin/tickets/${ticket.uuid}`)}
-                        columns={[
-                            {
-                                key: 'subject',
-                                header: t('admin.tickets.table.subject'),
-                                className: 'w-[36%]',
-                                cell: (ticket) => (
-                                    <div className='min-w-0'>
-                                        <p className='truncate font-medium'>{ticket.title}</p>
-                                        <p className='text-muted-foreground font-mono text-xs'>#{ticket.id}</p>
-                                    </div>
-                                ),
-                            },
-                            {
-                                key: 'user',
-                                header: t('admin.tickets.table.user'),
-                                cell: (ticket) => (
-                                    <div className='min-w-0'>
-                                        <p className='truncate'>{ticket.user?.username ?? t('common.unknown')}</p>
-                                        <p className='text-muted-foreground truncate text-xs'>
-                                            <Sensitive>{ticket.user?.email}</Sensitive>
-                                        </p>
-                                    </div>
-                                ),
-                            },
-                            {
-                                key: 'status',
-                                header: t('admin.tickets.table.status'),
-                                cell: (ticket) => (
-                                    <ColorPill color={ticket.status?.color}>
-                                        {ticket.status?.name || t('common.unknown')}
-                                    </ColorPill>
-                                ),
-                            },
-                            {
-                                key: 'priority',
-                                header: t('admin.tickets.table.priority'),
-                                cell: (ticket) => (
-                                    <ColorPill color={ticket.priority?.color}>
-                                        {ticket.priority?.name || t('common.normal')}
-                                    </ColorPill>
-                                ),
-                            },
-                            {
-                                key: 'category',
-                                header: t('admin.tickets.table.category'),
-                                className: 'text-muted-foreground',
-                                cell: (ticket) => ticket.category?.name ?? t('common.unknown'),
-                            },
-                            {
-                                key: 'created',
-                                header: t('admin.tickets.table.created'),
-                                className: 'text-muted-foreground whitespace-nowrap',
-                                cell: (ticket) => formatDateInTz(ticket.created_at, dateOpts),
-                            },
-                        ]}
-                        mobileCard={(ticket) => (
-                            <div className='min-w-0 space-y-2'>
-                                <div className='flex items-start justify-between gap-2'>
-                                    <p className='min-w-0 font-medium'>{ticket.title}</p>
-                                    <span className='text-muted-foreground shrink-0 font-mono text-xs'>
-                                        #{ticket.id}
-                                    </span>
-                                </div>
-                                <div className='flex flex-wrap items-center gap-1.5'>
-                                    <ColorPill color={ticket.status?.color}>
-                                        {ticket.status?.name || t('common.unknown')}
-                                    </ColorPill>
-                                    <ColorPill color={ticket.priority?.color}>
-                                        {ticket.priority?.name || t('common.normal')}
-                                    </ColorPill>
-                                </div>
-                                <p className='text-muted-foreground text-xs'>
-                                    {ticket.user?.username} · {ticket.category?.name} ·{' '}
-                                    {formatDateInTz(ticket.created_at, dateOpts)}
-                                </p>
-                            </div>
-                        )}
-                        actions={(ticket) => (
-                            <>
-                                <Button asChild size='sm' variant='ghost' className='gap-1.5'>
-                                    <Link href={`/admin/tickets/${ticket.uuid}`}>
-                                        <Eye className='h-4 w-4' />
-                                        {t('common.view')}
+                    <ul className='fp-surface divide-border/50 divide-y overflow-hidden rounded-lg border'>
+                        {tickets.map((ticket) => {
+                            const activityAt = ticket.updated_at || ticket.created_at;
+                            return (
+                                <li key={ticket.id} className='group hover:bg-muted/40 relative transition-colors'>
+                                    <Link
+                                        href={`/admin/tickets/${ticket.uuid}`}
+                                        className='focus-visible:ring-ring flex items-center gap-3 py-3 pr-12 pl-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:gap-4 sm:pr-16'
+                                    >
+                                        <Avatar className='h-9 w-9 shrink-0'>
+                                            <AvatarFallback name={ticket.user?.username} />
+                                            {ticket.user?.avatar ? <AvatarImage src={ticket.user.avatar} /> : null}
+                                        </Avatar>
+                                        <div className='min-w-0 flex-1'>
+                                            <p className='truncate text-sm font-medium'>{ticket.title}</p>
+                                            <div className='text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs'>
+                                                <span className='text-foreground/80'>
+                                                    {ticket.user?.username ?? t('common.unknown')}
+                                                </span>
+                                                <span aria-hidden>·</span>
+                                                <span className='font-mono'>#{ticket.id}</span>
+                                                {ticket.category && (
+                                                    <>
+                                                        <span aria-hidden>·</span>
+                                                        <span>{ticket.category.name}</span>
+                                                    </>
+                                                )}
+                                                {ticket.server && (
+                                                    <>
+                                                        <span aria-hidden>·</span>
+                                                        <span className='inline-flex min-w-0 items-center gap-1'>
+                                                            <Server className='h-3 w-3 shrink-0' />
+                                                            <span className='truncate'>{ticket.server.name}</span>
+                                                        </span>
+                                                    </>
+                                                )}
+                                                <span className='sm:hidden'>
+                                                    {formatRelativeTime(activityAt, dateOpts)}
+                                                </span>
+                                                <span className='sm:hidden'>
+                                                    <TicketStatusPill status={ticket.status} className='h-5 px-2' />
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className='hidden shrink-0 items-center gap-4 sm:flex'>
+                                            <span className='hidden w-20 md:block'>
+                                                <TicketPriorityTag priority={ticket.priority} />
+                                            </span>
+                                            <span className='flex w-32'>
+                                                <TicketStatusPill status={ticket.status} />
+                                            </span>
+                                        </div>
+                                        <time
+                                            dateTime={activityAt}
+                                            title={formatDateTimeInTz(activityAt, dateOpts)}
+                                            className='text-muted-foreground hidden w-20 shrink-0 text-right text-xs sm:block'
+                                        >
+                                            {formatRelativeTime(activityAt, dateOpts)}
+                                        </time>
                                     </Link>
-                                </Button>
-                                <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    className='text-destructive hover:text-destructive hover:bg-destructive/10'
-                                    onClick={() => handleDelete(ticket.uuid, ticket.id)}
-                                    disabled={isDeleting === ticket.id}
-                                    aria-label={t('common.delete')}
-                                >
-                                    {isDeleting === ticket.id ? (
-                                        <RefreshCw className='h-4 w-4 animate-spin' />
-                                    ) : (
-                                        <Trash2 className='h-4 w-4' />
-                                    )}
-                                </Button>
-                            </>
-                        )}
-                    />
+                                    <Button
+                                        size='icon'
+                                        variant='ghost'
+                                        className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 absolute top-1/2 right-3 h-8 w-8 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
+                                        onClick={() => handleDelete(ticket.uuid, ticket.id)}
+                                        disabled={isDeleting === ticket.id}
+                                        aria-label={t('common.delete')}
+                                        title={t('common.delete')}
+                                    >
+                                        {isDeleting === ticket.id ? (
+                                            <RefreshCw className='h-4 w-4 animate-spin' />
+                                        ) : (
+                                            <Trash2 className='h-4 w-4' />
+                                        )}
+                                    </Button>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
             )}
 

@@ -13,9 +13,14 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-/** Innocuous storage keys looks like UI preference sync, not tracking. */
-export const CLIENT_SYNC_STORAGE_KEY = 'fp:ui:pref:sync';
-export const CLIENT_SYNC_COOKIE_NAME = '_fp_ui_sid';
+import { DEVICE_ID_COOKIE_NAME, DEVICE_ID_STORAGE_KEY, hasOptionalCookieConsent } from '@/lib/analytics-cookie';
+
+/**
+ * Device recognition: a random browser ID plus coarse display signals, stored per user by UserDeviceTracker
+ * (Admin → Devices, duplicate-account limit). Optional: nothing is created or sent without the visitor's consent.
+ */
+export const CLIENT_SYNC_STORAGE_KEY = DEVICE_ID_STORAGE_KEY;
+export const CLIENT_SYNC_COOKIE_NAME = DEVICE_ID_COOKIE_NAME;
 export const CLIENT_SYNC_HEADER = 'X-FP-UI-Sync';
 export const CLIENT_META_HEADER = 'X-FP-UI-Meta';
 
@@ -33,7 +38,7 @@ function generateClientToken(): string {
 }
 
 export function getOrCreateClientToken(): string | null {
-    if (typeof window === 'undefined') {
+    if (typeof window === 'undefined' || !hasOptionalCookieConsent()) {
         return null;
     }
 
@@ -110,8 +115,4 @@ export function getClientSyncHeaders(): Record<string, string> | null {
     }
 
     return headers;
-}
-
-export function initClientSyncEarly(): void {
-    getOrCreateClientToken();
 }

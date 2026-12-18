@@ -20,6 +20,7 @@ import { Plus, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import {
     BlockOnlyNote,
     Card,
@@ -43,7 +44,7 @@ const HEADER_PERMISSIONS = 'Permissions-Policy';
 type Save = (p: SettingsPatch) => Promise<void>;
 
 const inputCls =
-    'bg-secondary/40 border-border/50 focus:border-primary min-w-0 rounded-lg border px-3 py-2 text-sm outline-none dark:scheme-dark';
+    'fp-surface-inset focus:border-primary min-w-0 rounded-lg border px-3 py-2 text-sm outline-none dark:scheme-dark';
 
 function SaveBar({ onSave, disabled }: { onSave: () => Promise<void>; disabled?: boolean }) {
     const { t } = useTranslation();
@@ -108,9 +109,9 @@ export function EngineView({ s, save }: { s: WafSettings; save: Save }) {
                             onClick={() => void save({ engine: { ...e, sensitivity: l } })}
                             aria-pressed={e.sensitivity === l}
                             className={cn(
-                                'rounded-xl border p-4 text-left transition duration-300',
+                                'rounded-lg border p-4 text-left transition duration-300',
                                 e.sensitivity === l
-                                    ? 'border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_hsl(var(--primary))]'
+                                    ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',
                             )}
                         >
@@ -124,7 +125,7 @@ export function EngineView({ s, save }: { s: WafSettings; save: Save }) {
                     ))}
                 </div>
                 {e.sensitivity >= 2 ? (
-                    <p className='mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+                    <p className='text-foreground fp-surface-inset mt-4 rounded-lg border p-3 text-sm'>
                         {t('webSpaces.wafDashboard.sensitivityWarn')}
                     </p>
                 ) : null}
@@ -288,16 +289,15 @@ export function CustomRulesView({ s, save }: { s: WafSettings; save: Save }) {
                                         <span className='text-foreground'>{r.value}</span>
                                     </p>
                                 </div>
-                                <span
+                                <Badge
                                     className={cn(
-                                        'rounded-md px-2 py-0.5 text-xs font-medium',
-                                        r.action === 'block' && 'bg-red-500/15 text-red-400',
+                                        r.action === 'block' && 'bg-red-500/10 text-red-700 dark:text-red-400',
                                         r.action === 'allow' && 'bg-primary/15 text-primary',
-                                        r.action === 'log' && 'bg-amber-400/15 text-amber-300',
+                                        r.action === 'log' && 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                     )}
                                 >
                                     {t(`webSpaces.wafDashboard.action_${r.action}`)}
-                                </span>
+                                </Badge>
                                 <button
                                     type='button'
                                     aria-label={t('webSpaces.wafDashboard.remove')}
@@ -409,9 +409,9 @@ export function GeoView({ s, save }: { s: WafSettings; save: Save }) {
                             aria-pressed={g.mode === m.id}
                             onClick={() => void save({ geo: { ...g, mode: m.id } })}
                             className={cn(
-                                'rounded-xl border p-4 text-left transition duration-300',
+                                'rounded-lg border p-4 text-left transition duration-300',
                                 g.mode === m.id
-                                    ? 'border-primary/70 bg-primary/10 shadow-[0_0_24px_-8px_hsl(var(--primary))]'
+                                    ? 'border-primary/70 bg-primary/[0.06]'
                                     : 'border-border/50 bg-card/50 hover:border-primary/40',
                             )}
                         >
@@ -421,7 +421,7 @@ export function GeoView({ s, save }: { s: WafSettings; save: Save }) {
                     ))}
                 </div>
                 {g.mode === 'allow' && g.countries.length === 0 ? (
-                    <p className='mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300'>
+                    <p className='text-foreground fp-surface-inset mt-3 rounded-lg border p-3 text-xs'>
                         {t('webSpaces.wafDashboard.geoAllowEmpty')}
                     </p>
                 ) : null}

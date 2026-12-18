@@ -15,11 +15,14 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams, usePathname, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs';
@@ -83,6 +86,7 @@ export default function VmInstanceEditPage() {
     const [notes, setNotes] = useState('');
     const [expiresAt, setExpiresAt] = useState<string | null>(null);
     const [selectedOwner, setSelectedOwner] = useState<OwnerUser | null>(null);
+    const [isSystem, setIsSystem] = useState(false);
     const [vmIpId, setVmIpId] = useState<number | null>(null);
     const [memory, setMemory] = useState(512);
     const [memorySizeValid, setMemorySizeValid] = useState(true);
@@ -90,6 +94,8 @@ export default function VmInstanceEditPage() {
     const [cores, setCores] = useState(1);
     const [onBoot, setOnBoot] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [ownerModalOpen, setOwnerModalOpen] = useState(false);
     const [owners, setOwners] = useState<OwnerUser[]>([]);
     const [ownerSearch, setOwnerSearch] = useState('');
@@ -161,6 +167,7 @@ export default function VmInstanceEditPage() {
                 br === 'fifo_rolling' || br === 'hard_limit' ? (br as 'fifo_rolling' | 'hard_limit') : 'inherit',
             );
             setVmIpId(inst.vm_ip_id != null ? Number(inst.vm_ip_id) : null);
+            setIsSystem(Number(inst.is_system ?? 0) === 1);
             const uuid = (inst.user_uuid as string) ?? '';
             if (uuid) {
                 setSelectedOwner({
@@ -234,7 +241,11 @@ export default function VmInstanceEditPage() {
             .get(`/api/admin/vm-instances/${id}`)
             .then((res) => {
                 const inst = res.data.data?.instance as Record<string, unknown>;
+                if (!inst) {
+                    setLoadError(t('admin.vmInstances.errors.fetch_failed'));
+                }
                 if (inst) {
+                    setLoadError(null);
                     setInstance(inst);
                     setHostname((inst.hostname as string) ?? '');
                     setNotes((inst.notes as string) ?? '');
@@ -250,6 +261,7 @@ export default function VmInstanceEditPage() {
                             : 'inherit',
                     );
                     setVmIpId(inst.vm_ip_id != null ? Number(inst.vm_ip_id) : null);
+                    setIsSystem(Number(inst.is_system ?? 0) === 1);
                     const uuid = (inst.user_uuid as string) ?? '';
                     if (uuid) {
                         setSelectedOwner({
@@ -263,9 +275,9 @@ export default function VmInstanceEditPage() {
                     }
                 }
             })
-            .catch((error) => toast.error(getApiErrorMessage(error, t, 'admin.vmInstances.errors.fetch_failed')))
+            .catch((error) => setLoadError(getApiErrorMessage(error, t, 'admin.vmInstances.errors.fetch_failed')))
             .finally(() => setLoading(false));
-    }, [id, router, t]);
+    }, [id, router, t, reloadKey]);
 
     useEffect(() => {
         if (!id || !instance) return;
@@ -418,7 +430,8 @@ export default function VmInstanceEditPage() {
                 hostname: hostname || null,
                 notes: notes || null,
                 expires_at: expiresAt || null,
-                user_uuid: selectedOwner?.uuid ?? null,
+                is_system: isSystem,
+                user_uuid: isSystem ? null : (selectedOwner?.uuid ?? null),
             };
             if (isLxc) {
                 payload.nameserver = dnsNameserver.trim() || undefined;
@@ -654,6 +667,18 @@ export default function VmInstanceEditPage() {
         router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     }, [searchParams, pathname, router]);
 
+    if (!loading && !instance && loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    setReloadKey((k) => k + 1);
+                }}
+            />
+        );
+    }
+
     if (loading || !instance) {
         return (
             <div className='flex min-h-50 items-center justify-center'>
@@ -678,7 +703,7 @@ export default function VmInstanceEditPage() {
                                 size='sm'
                                 onClick={handleUnsuspend}
                                 disabled={suspending}
-                                className='border-green-500/20 text-green-600 hover:bg-green-500/10 hover:text-green-700'
+                                className='border-emerald-500/20 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700'
                             >
                                 {suspending ? (
                                     <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -730,16 +755,12 @@ export default function VmInstanceEditPage() {
                 className='flex w-full flex-col gap-6 md:flex-row'
             >
                 <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                    <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                    <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                         {editTabs.map((tab) => {
                             const Icon = tab.icon;
                             return (
-                                <TabsTrigger
-                                    key={tab.id}
-                                    value={tab.id}
-                                    className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                >
-                                    <Icon className='mr-3 h-4 w-4 shrink-0' />
+                                <TabsTrigger key={tab.id} value={tab.id} className={cn(SIDE_TAB_TRIGGER)}>
+                                    <Icon className='h-4 w-4 shrink-0' />
                                     {tab.label}
                                 </TabsTrigger>
                             );
@@ -758,6 +779,8 @@ export default function VmInstanceEditPage() {
                             setExpiresAt={setExpiresAt}
                             selectedOwner={selectedOwner}
                             setSelectedOwner={setSelectedOwner}
+                            isSystem={isSystem}
+                            setIsSystem={setIsSystem}
                             onOpenOwnerModal={() => {
                                 setOwnerSearch('');
                                 setOwnerPagination((p) => ({ ...p, current_page: 1 }));
@@ -896,7 +919,7 @@ export default function VmInstanceEditPage() {
                                     setOwnerSearch(e.target.value);
                                     setOwnerPagination((p) => ({ ...p, current_page: 1 }));
                                 }}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
                         <div className='max-h-[60vh] space-y-2 overflow-y-auto'>
@@ -911,7 +934,7 @@ export default function VmInstanceEditPage() {
                                             setSelectedOwner(user);
                                             setOwnerModalOpen(false);
                                         }}
-                                        className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-xl border p-3 text-left'
+                                        className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-lg border p-3 text-left'
                                     >
                                         <div className='flex flex-col'>
                                             <span className='font-semibold'>{user.username}</span>

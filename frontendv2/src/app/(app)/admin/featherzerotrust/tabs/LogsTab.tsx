@@ -23,12 +23,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Clock, Server, AlertTriangle, CheckCircle, XCircle, Eye, FileText, RefreshCw } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface CronLog {
     id: number;
@@ -74,6 +76,7 @@ interface ScanLog {
 const LogsTab = () => {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [logs, setLogs] = useState<CronLog[]>([]);
     const [pagination, setPagination] = useState({
         page: 1,
@@ -90,6 +93,7 @@ const LogsTab = () => {
     const fetchLogs = useCallback(async () => {
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/featherzerotrust/logs', {
                 params: {
                     page: pagination.page,
@@ -109,7 +113,7 @@ const LogsTab = () => {
             }
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            toast.error(getApiErrorMessage(err, t, 'admin.featherzerotrust.logs.messages.fetchFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.featherzerotrust.logs.messages.fetchFailed'));
         } finally {
             setLoading(false);
         }
@@ -171,13 +175,15 @@ const LogsTab = () => {
 
     const formatDate = (dateString: string | null) => {
         if (!dateString) return 'N/A';
-        return new Date(dateString).toLocaleString();
+        return formatApiDate(dateString, 'datetime');
     };
 
     return (
         <div className='space-y-6'>
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && logs.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchLogs()} />
             ) : logs.length === 0 ? (
                 <EmptyState
                     title={t('admin.featherzerotrust.logs.noLogs')}
@@ -284,13 +290,13 @@ const LogsTab = () => {
                         executionLog && (
                             <div className='mt-6 space-y-6'>
                                 <div className='grid grid-cols-2 gap-3'>
-                                    <div className='fp-surface-solid rounded-xl border px-4 py-3'>
+                                    <div className='fp-surface-solid rounded-lg border px-4 py-3'>
                                         <p className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.logs.totalServers')}
                                         </p>
                                         <p className='mt-1 text-sm font-medium'>{executionLog.total_servers_scanned}</p>
                                     </div>
-                                    <div className='fp-surface-solid rounded-xl border px-4 py-3'>
+                                    <div className='fp-surface-solid rounded-lg border px-4 py-3'>
                                         <p className='text-muted-foreground text-xs'>
                                             {t('admin.featherzerotrust.logs.totalDetections')}
                                         </p>
@@ -317,14 +323,14 @@ const LogsTab = () => {
                                     ) : (
                                         <div className='space-y-2'>
                                             {scanLogs.map((log) => (
-                                                <div key={log.id} className='fp-surface-solid rounded-xl border p-4'>
+                                                <div key={log.id} className='fp-surface-solid rounded-lg border p-4'>
                                                     <div className='flex items-start justify-between gap-3'>
                                                         <div className='min-w-0'>
                                                             <div className='truncate text-sm font-medium'>
                                                                 {log.server_name ||
                                                                     t('admin.featherzerotrust.logs.unknownServer')}
                                                             </div>
-                                                            <div className='text-muted-foreground truncate font-mono text-[10px]'>
+                                                            <div className='text-muted-foreground truncate font-mono text-xs'>
                                                                 {log.server_uuid}
                                                             </div>
                                                         </div>
@@ -332,14 +338,14 @@ const LogsTab = () => {
                                                             variant={
                                                                 log.status === 'completed' ? 'secondary' : 'destructive'
                                                             }
-                                                            className='shrink-0 text-[10px]'
+                                                            className='shrink-0 text-xs'
                                                         >
                                                             {log.status.toUpperCase()}
                                                         </Badge>
                                                     </div>
                                                     <div className='border-border mt-3 grid grid-cols-3 gap-2 border-t pt-3'>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t(
                                                                     'ui.admin.featherzerotrust.tabs.logsTab.filesScanned',
                                                                 )}
@@ -349,7 +355,7 @@ const LogsTab = () => {
                                                             </div>
                                                         </div>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('ui.admin.featherzerotrust.tabs.logsTab.detections')}
                                                             </div>
                                                             <div
@@ -362,7 +368,7 @@ const LogsTab = () => {
                                                             </div>
                                                         </div>
                                                         <div>
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('ui.admin.featherzerotrust.tabs.logsTab.duration')}
                                                             </div>
                                                             <div className='text-xs font-medium'>

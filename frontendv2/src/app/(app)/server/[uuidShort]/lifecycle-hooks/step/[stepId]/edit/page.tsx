@@ -15,11 +15,13 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import * as React from 'react';
 import axios, { AxiosError } from 'axios';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, Lock, Loader2, Power } from 'lucide-react';
+import { ArrowLeft, Lock, Power } from 'lucide-react';
 
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
@@ -73,6 +75,8 @@ export default function EditLifecycleHookStepPage() {
     const stepId = Number.parseInt(stepIdParam, 10);
 
     const [loading, setLoading] = React.useState(true);
+    const [loadError, setLoadError] = React.useState<string | null>(null);
+    const [reloadKey, setReloadKey] = React.useState(0);
     const [featureEnabled, setFeatureEnabled] = React.useState(false);
     const [containerShellEnabled, setContainerShellEnabled] = React.useState(false);
     const [form, setForm] = React.useState<StepFormState | null>(null);
@@ -109,6 +113,7 @@ export default function EditLifecycleHookStepPage() {
             try {
                 const { data } = await axios.get<HooksApi>(`/api/user/servers/${uuidShort}/lifecycle-hooks`);
                 if (!cancelled && data.success) {
+                    setLoadError(null);
                     setFeatureEnabled(Boolean(data.data.feature_enabled));
                     setContainerShellEnabled(Boolean(data.data.container_shell_enabled));
                     const hook = data.data.hooks.find((h) => h.hook_type === hookType);
@@ -120,7 +125,7 @@ export default function EditLifecycleHookStepPage() {
                     }
                 }
             } catch (error) {
-                if (!cancelled) toast.error(getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed'));
+                if (!cancelled) setLoadError(getApiErrorMessage(error, t, 'lifecycleHooks.messages.fetchFailed'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -134,7 +139,7 @@ export default function EditLifecycleHookStepPage() {
         return () => {
             cancelled = true;
         };
-    }, [uuidShort, hookType, stepId, t]);
+    }, [uuidShort, hookType, stepId, t, reloadKey]);
 
     React.useEffect(() => {
         fetchWidgets();
@@ -221,12 +226,7 @@ export default function EditLifecycleHookStepPage() {
     };
 
     if (permissionsLoading || loading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     if (!canRead) {
@@ -237,6 +237,15 @@ export default function EditLifecycleHookStepPage() {
                 <Button variant='outline' className='mt-6' type='button' onClick={() => safeBack(router)}>
                     {t('common.goBack')}
                 </Button>
+            </div>
+        );
+    }
+
+    if (loadError && !form) {
+        return (
+            <div className='space-y-6 pb-12'>
+                <ServerPageHeader title={t('lifecycleHooks.title')} description={stepDescription} />
+                <ErrorState message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />
             </div>
         );
     }

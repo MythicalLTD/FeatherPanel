@@ -44,12 +44,14 @@ ADMIN_NODES_VIEW=admin.nodes.view | Admin Nodes | View Wings/game nodes
 ADMIN_NODES_CREATE=admin.nodes.create | Admin Nodes | Create new Wings/game nodes
 ADMIN_NODES_EDIT=admin.nodes.edit | Admin Nodes | Edit existing Wings/game nodes
 ADMIN_NODES_DELETE=admin.nodes.delete | Admin Nodes | Delete Wings/game nodes
+ADMIN_NODES_RESTRICT=admin.nodes.restrict | Admin Nodes | Configure Wings/game node visibility restrictions for users and roles
 
 # Web Nodes Permissions (Quilld / web hosting - separate from Wings admin.nodes.*)
 ADMIN_WEB_NODES_VIEW=admin.web_nodes.view | Admin Web Nodes | View web hosting nodes
 ADMIN_WEB_NODES_CREATE=admin.web_nodes.create | Admin Web Nodes | Create web hosting nodes
 ADMIN_WEB_NODES_EDIT=admin.web_nodes.edit | Admin Web Nodes | Edit web hosting nodes (token, packages, self-update)
 ADMIN_WEB_NODES_DELETE=admin.web_nodes.delete | Admin Web Nodes | Delete web hosting nodes
+ADMIN_WEB_NODES_RESTRICT=admin.web_nodes.restrict | Admin Web Nodes | Configure web hosting node visibility restrictions for users and roles
 
 # Roles Permissions
 ADMIN_ROLES_VIEW=admin.roles.view | Admin Roles | View roles
@@ -200,6 +202,7 @@ ADMIN_VM_NODES_VIEW=admin.vm_nodes.view | Admin VM Nodes | View VDS/Proxmox node
 ADMIN_VM_NODES_CREATE=admin.vm_nodes.create | Admin VM Nodes | Create VDS/Proxmox nodes
 ADMIN_VM_NODES_EDIT=admin.vm_nodes.edit | Admin VM Nodes | Edit VDS/Proxmox nodes (storage, firewall, ISOs, templates)
 ADMIN_VM_NODES_DELETE=admin.vm_nodes.delete | Admin VM Nodes | Delete VDS/Proxmox nodes
+ADMIN_VM_NODES_RESTRICT=admin.vm_nodes.restrict | Admin VM Nodes | Configure VDS/Proxmox node visibility restrictions for users and roles
 
 # VM Instances Permissions
 ADMIN_VM_INSTANCES_VIEW=admin.vm_instances.view | Admin VM Instances | View VM instances

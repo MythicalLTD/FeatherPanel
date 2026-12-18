@@ -43,6 +43,7 @@ class DatabaseInstance
         'database_password',
         'database_host',
         'database_subdomain',
+        'feathernest_settings',
     ];
 
     /**
@@ -91,7 +92,7 @@ class DatabaseInstance
                     return false;
                 }
             } elseif ($field === 'database_type') {
-                $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+                $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest'];
                 if (!in_array($data[$field], $allowedTypes)) {
                     $sanitizedData = self::sanitizeDataForLogging($data);
                     App::getInstance(true)->getLogger()->error('Invalid database_type: ' . $data[$field] . ' for database: ' . $data['name'] . ' with data: ' . json_encode($sanitizedData));
@@ -150,6 +151,12 @@ class DatabaseInstance
         $insert = [];
         foreach ($fields as $field) {
             $insert[$field] = $data[$field] ?? null;
+        }
+
+        // FeatherNest node settings (JSON)
+        if (array_key_exists('feathernest_settings', $data)) {
+            $fields[] = 'feathernest_settings';
+            $insert['feathernest_settings'] = self::encodeSettings($data['feathernest_settings']);
         }
 
         // Add optional custom database subdomain (display hostname)
@@ -281,6 +288,8 @@ class DatabaseInstance
         string $sortBy = 'name',
         string $sortOrder = 'ASC',
         ?int $nodeId = null,
+        ?array $allowedNodeIds = null,
+        ?array $allowedWebNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $offset = ($page - 1) * $limit;
@@ -299,6 +308,7 @@ class DatabaseInstance
             $sql .= ' AND d.node_id = :node_id';
             $params['node_id'] = $nodeId;
         }
+        $sql .= self::nodeScopeSql('d', $allowedNodeIds, $allowedWebNodeIds);
 
         // Security: only known columns may reach the ORDER BY clause.
         if (!in_array($sortBy, ['id', 'name', 'node_id', 'database_type', 'database_port', 'database_username', 'database_host', 'database_subdomain', 'created_at', 'updated_at'], true)) {
@@ -331,21 +341,24 @@ class DatabaseInstance
     public static function getDatabasesCount(
         string $search = '',
         ?int $nodeId = null,
+        ?array $allowedNodeIds = null,
+        ?array $allowedWebNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $params = [];
 
-        $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' WHERE 1=1';
+        $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' d WHERE 1=1';
 
         if (!empty($search)) {
-            $sql .= ' AND (name LIKE :search OR database_host LIKE :search)';
+            $sql .= ' AND (d.name LIKE :search OR d.database_host LIKE :search)';
             $params['search'] = '%' . $search . '%';
         }
 
         if ($nodeId !== null) {
-            $sql .= ' AND node_id = :node_id';
+            $sql .= ' AND d.node_id = :node_id';
             $params['node_id'] = $nodeId;
         }
+        $sql .= self::nodeScopeSql('d', $allowedNodeIds, $allowedWebNodeIds);
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -391,7 +404,7 @@ class DatabaseInstance
 
         // Validate database_type if provided
         if (isset($data['database_type'])) {
-            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse'];
+            $allowedTypes = ['mysql', 'postgresql', 'mariadb', 'mongodb', 'redis', 'clickhouse', 'feathernest'];
             if (!in_array($data['database_type'], $allowedTypes)) {
                 App::getInstance(true)->getLogger()->error('Invalid database_type: ' . $data['database_type'] . ' for database update with data: ' . \App\Helpers\LogRedactor::json($data));
 
@@ -417,6 +430,10 @@ class DatabaseInstance
             App::getInstance(true)->getLogger()->error('Invalid database_subdomain: ' . $data['database_subdomain'] . ' for database update with data: ' . json_encode(self::sanitizeDataForLogging($data)));
 
             return false;
+        }
+
+        if (array_key_exists('feathernest_settings', $data)) {
+            $data['feathernest_settings'] = self::encodeSettings($data['feathernest_settings']);
         }
 
         // Filter data to only include allowed fields
@@ -456,11 +473,7 @@ class DatabaseInstance
      */
     public static function getColumns(): array
     {
-        $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('DESCRIBE ' . self::$table);
-        $stmt->execute();
-
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return Database::getTableColumnDefinitions(self::$table);
     }
 
     /**
@@ -553,7 +566,8 @@ class DatabaseInstance
             SELECT d.*, wn.name as web_node_name
             FROM ' . self::$table . ' d
             LEFT JOIN featherpanel_web_nodes wn ON d.web_node_id = wn.id
-            WHERE d.web_node_id IS NULL OR d.web_node_id = :web_node_id
+            WHERE (d.web_node_id IS NULL OR d.web_node_id = :web_node_id)
+              AND d.database_type <> \'feathernest\'
             ORDER BY d.name ASC
         ');
         $stmt->execute(['web_node_id' => $webNodeId]);
@@ -631,6 +645,29 @@ class DatabaseInstance
     }
 
     /**
+     * SQL fragment that hides hosts bound to a node outside the allowed lists.
+     * Hosts that are not bound to a node stay visible. A null list means no limit.
+     *
+     * @param list<int>|null $allowedNodeIds
+     * @param list<int>|null $allowedWebNodeIds
+     */
+    private static function nodeScopeSql(string $alias, ?array $allowedNodeIds, ?array $allowedWebNodeIds): string
+    {
+        $sql = '';
+        foreach ([['node_id', $allowedNodeIds], ['web_node_id', $allowedWebNodeIds]] as [$column, $allowed]) {
+            if ($allowed === null) {
+                continue;
+            }
+            $ids = array_values(array_unique(array_filter(array_map('intval', $allowed), static fn (int $id): bool => $id > 0)));
+            $sql .= ' AND (' . $alias . '.' . $column . ' IS NULL'
+                . ($ids === [] ? '' : ' OR ' . $alias . '.' . $column . ' IN (' . implode(',', $ids) . ')')
+                . ')';
+        }
+
+        return $sql;
+    }
+
+    /**
      * Sanitize data for logging by excluding sensitive fields.
      */
     private static function sanitizeDataForLogging(array $data): array
@@ -652,6 +689,21 @@ class DatabaseInstance
     /**
      * Decrypt sensitive fields for application usage.
      */
+    /**
+     * Store FeatherNest settings as JSON (accepts an array or a JSON string).
+     */
+    private static function encodeSettings(mixed $settings): ?string
+    {
+        if ($settings === null || $settings === '') {
+            return null;
+        }
+        if (is_string($settings)) {
+            $settings = json_decode($settings, true);
+        }
+
+        return is_array($settings) ? (string) json_encode(\App\Services\FeatherNest\FeatherNestHost::normalizeSettings($settings)) : null;
+    }
+
     private static function decryptSensitiveFields(array $row): array
     {
         try {

@@ -21,12 +21,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useSettings } from '@/contexts/SettingsContext';
+import { isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -91,6 +94,7 @@ const WEB_NODES_LIST_FILTERS_DEFAULTS = {
 
 export default function WebNodesPage() {
     const { t } = useTranslation();
+    const { settings } = useSettings();
     const privacyMask = useIpMask();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -104,6 +108,7 @@ export default function WebNodesPage() {
     const locationIdFilter = urlLocationId;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [webNodes, setWebNodes] = useState<WebNode[]>([]);
     const [locations, setLocations] = useState<Location[]>([]);
     const [searchQueryDebounced, setDebouncedSearchQuery] = useState('');
@@ -115,6 +120,7 @@ export default function WebNodesPage() {
     const { summaries: daemonHealth } = useDaemonHealthSummaries(
         'web',
         webNodes.map((node) => node.id),
+        isEnabledUnlessExplicitlyFalse(settings?.node_daemon_health_enabled),
     );
 
     const [pagination, setPagination] = useState<Omit<Pagination, 'page' | 'pageSize'>>({
@@ -194,6 +200,7 @@ export default function WebNodesPage() {
                 },
             });
 
+            setLoadError(null);
             const fetched = (data.data.web_nodes || []) as WebNode[];
             setWebNodes(fetched);
             const apiPagination = data.data.pagination;
@@ -209,7 +216,7 @@ export default function WebNodesPage() {
             }
         } catch (error) {
             console.error('Error fetching web nodes:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.webNodes.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.webNodes.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -292,6 +299,8 @@ export default function WebNodesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && webNodes.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchWebNodes()} />
             ) : webNodes.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -320,9 +329,9 @@ export default function WebNodesPage() {
                                           : t('admin.webNodes.status.checking'),
                                 className:
                                     health === 'online'
-                                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
                                         : health === 'offline'
-                                          ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                                          ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                           : 'bg-muted text-muted-foreground border-border',
                             },
                             ...(daemonHealth[node.id]
@@ -341,7 +350,8 @@ export default function WebNodesPage() {
                                 ? [
                                       {
                                           label: t('admin.webNodes.form.maintenance_enabled'),
-                                          className: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+                                          className:
+                                              'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                       },
                                   ]
                                 : []),
@@ -392,7 +402,7 @@ export default function WebNodesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={() => setConfirmDeleteId(node.id)}
                                                 title={t('admin.webNodes.actions.delete')}
                                             >
@@ -410,6 +420,7 @@ export default function WebNodesPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === 1}
@@ -421,6 +432,7 @@ export default function WebNodesPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={page === pagination.totalPages}

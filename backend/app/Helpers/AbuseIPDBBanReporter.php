@@ -33,8 +33,7 @@ class AbuseIPDBBanReporter
      */
     public static function maybeReport(array $user, array $body, string $banReason = ''): array
     {
-        $wantsReport = filter_var($body['report_to_abuseipdb'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        if (!$wantsReport) {
+        if (!self::wantsReport($body)) {
             return ['attempted' => false, 'reported' => []];
         }
 
@@ -68,21 +67,10 @@ class AbuseIPDBBanReporter
 
         $comment = trim((string) ($body['abuseipdb_comment'] ?? ''));
         if ($comment === '') {
-            $username = (string) ($user['username'] ?? 'unknown');
-            $comment = 'User "' . $username . '" banned on FeatherPanel.';
-            if (trim($banReason) !== '') {
-                $comment .= ' Reason: ' . trim($banReason);
-            }
+            $comment = self::buildDefaultComment($user, $banReason);
         }
 
-        $ips = [];
-        foreach (['last_ip', 'first_ip'] as $field) {
-            $candidate = trim((string) ($user[$field] ?? ''));
-            if ($candidate !== '' && AbuseIPDBService::isPublicIp($candidate)) {
-                $ips[$candidate] = $candidate;
-            }
-        }
-        $ips = array_values($ips);
+        $ips = self::collectPublicIps($user);
 
         if ($ips === []) {
             return [
@@ -118,5 +106,47 @@ class AbuseIPDBBanReporter
         }
 
         return ['attempted' => true, 'reported' => $reported];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    public static function wantsReport(array $body): bool
+    {
+        return (bool) filter_var($body['report_to_abuseipdb'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    public static function buildDefaultComment(array $user, string $banReason = ''): string
+    {
+        $username = (string) ($user['username'] ?? 'unknown');
+        $comment = 'User "' . $username . '" banned on FeatherPanel.';
+        if (trim($banReason) !== '') {
+            $comment .= ' Reason: ' . trim($banReason);
+        }
+
+        return $comment;
+    }
+
+    /**
+     * Deduplicated public IPs from last_ip / first_ip (no HTTP).
+     *
+     * @param array<string, mixed> $user
+     *
+     * @return list<string>
+     */
+    public static function collectPublicIps(array $user): array
+    {
+        $ips = [];
+        foreach (['last_ip', 'first_ip'] as $field) {
+            $candidate = trim((string) ($user[$field] ?? ''));
+            if ($candidate !== '' && AbuseIPDBService::isPublicIp($candidate)) {
+                $ips[$candidate] = $candidate;
+            }
+        }
+
+        return array_values($ips);
     }
 }

@@ -23,6 +23,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\NodeStatusHelper;
 use App\Helpers\ServerResourcesHelper;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -73,6 +74,14 @@ class NodeStatusController
     public function getGlobalStatus(Request $request): Response
     {
         $allNodes = Node::getAllNodes();
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
+        if ($allowedNodeIds !== null) {
+            $allowedLookup = array_fill_keys($allowedNodeIds, true);
+            $allNodes = array_values(array_filter(
+                $allNodes,
+                static fn (array $node): bool => isset($allowedLookup[(int) ($node['id'] ?? 0)])
+            ));
+        }
         $probes = NodeStatusHelper::probeNodesUtilization($allNodes);
         // Per-server usage, one /api/servers call per node that answered the utilization probe
         // (offline nodes are skipped so they do not cost a second timeout).

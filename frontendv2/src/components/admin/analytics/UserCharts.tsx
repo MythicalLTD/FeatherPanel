@@ -15,94 +15,55 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import React from 'react';
-import {
-    AreaChart,
-    Area,
-    PieChart,
-    Pie,
-    Cell,
-    Tooltip,
-    ResponsiveContainer,
-    Legend,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-} from 'recharts';
+import React, { useId } from 'react';
+import { AreaChart, Area, Tooltip, ResponsiveContainer, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useTranslation } from '@/contexts/TranslationContext';
+import { formatBucketLabel } from '@/lib/kpi-overview';
+import { cn } from '@/lib/utils';
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
+export { SimplePieChart } from './SharedCharts';
 
-interface SimplePieChartProps {
-    title: string;
-    description: string;
-    data: { name: string; value: number }[];
-}
-
-export function SimplePieChart({ title, description, data }: SimplePieChartProps) {
-    return (
-        <Card className='fp-surface col-span-1 border'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-[300px]'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <PieChart>
-                        <Pie
-                            data={data}
-                            cx='50%'
-                            cy='50%'
-                            innerRadius={60}
-                            outerRadius={80}
-                            paddingAngle={5}
-                            dataKey='value'
-                            nameKey='name'
-                        >
-                            {data.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Legend layout='horizontal' verticalAlign='bottom' align='center' />
-                    </PieChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
+const axisTick = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' } as const;
 
 interface TrendChartProps {
     title: string;
     description: string;
     data: { date: string; count: number }[];
+    color?: string;
+    className?: string;
 }
 
-export function TrendChart({ title, description, data }: TrendChartProps) {
+export function TrendChart({ title, description, data, color = '#8b5cf6', className }: TrendChartProps) {
+    const gradientId = `trend-${useId().replace(/:/g, '')}`;
+    const points = data.map((d) => ({ date: d.date, count: Number(d.count) || 0 }));
+
     return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
+        <Card className={cn('fp-surface col-span-1 min-w-0 border', className)}>
             <CardHeader>
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent className='h-[300px]'>
                 <ResponsiveContainer width='100%' height='100%'>
-                    <AreaChart data={data}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='date' className='text-xs' />
-                        <YAxis className='text-xs' />
+                    <AreaChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
+                        <defs>
+                            <linearGradient id={gradientId} x1='0' y1='0' x2='0' y2='1'>
+                                <stop offset='0%' stopColor={color} stopOpacity={0.35} />
+                                <stop offset='100%' stopColor={color} stopOpacity={0} />
+                            </linearGradient>
+                        </defs>
+                        <CartesianGrid vertical={false} stroke='hsl(var(--border))' strokeOpacity={0.5} />
+                        <XAxis
+                            dataKey='date'
+                            tick={axisTick}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={24}
+                            tickFormatter={(v: string) => formatBucketLabel(v, 'day')}
+                        />
+                        <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={44} />
                         <Tooltip
+                            labelFormatter={(v) => formatBucketLabel(String(v), 'day', true)}
                             contentStyle={{
                                 backgroundColor: 'hsl(var(--card))',
                                 borderColor: 'hsl(var(--border))',
@@ -111,71 +72,15 @@ export function TrendChart({ title, description, data }: TrendChartProps) {
                             }}
                             itemStyle={{ color: 'hsl(var(--foreground))' }}
                         />
-                        <defs>
-                            <linearGradient id='user-trend' x1='0' y1='0' x2='0' y2='1'>
-                                <stop offset='0%' stopColor='#8b5cf6' stopOpacity={0.35} />
-                                <stop offset='100%' stopColor='#8b5cf6' stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
                         <Area
                             type='monotone'
                             dataKey='count'
-                            stroke='#8b5cf6'
+                            stroke={color}
                             strokeWidth={2}
-                            fill='url(#user-trend)'
+                            fill={`url(#${gradientId})`}
                             activeDot={{ r: 5 }}
                         />
                     </AreaChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
-    );
-}
-
-interface GrowthBarChartProps {
-    title: string;
-    description: string;
-    data: { name: string; current: number; previous: number }[];
-}
-
-export function GrowthBarChart({ title, description, data }: GrowthBarChartProps) {
-    const { t } = useTranslation();
-    return (
-        <Card className='fp-surface col-span-1 border lg:col-span-2'>
-            <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-            </CardHeader>
-            <CardContent className='h-[300px]'>
-                <ResponsiveContainer width='100%' height='100%'>
-                    <BarChart data={data}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-muted' />
-                        <XAxis dataKey='name' className='text-xs' />
-                        <YAxis className='text-xs' />
-                        <Tooltip
-                            cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }}
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--card))',
-                                borderColor: 'hsl(var(--border))',
-                                borderRadius: '0.5rem',
-                                color: 'hsl(var(--foreground))',
-                            }}
-                            itemStyle={{ color: 'hsl(var(--foreground))' }}
-                        />
-                        <Legend />
-                        <Bar
-                            dataKey='current'
-                            name={t('admin.analytics.users.activity.current')}
-                            fill='#3b82f6'
-                            radius={[4, 4, 0, 0]}
-                        />
-                        <Bar
-                            dataKey='previous'
-                            name={t('admin.analytics.users.activity.previous')}
-                            fill='#94a3b8'
-                            radius={[4, 4, 0, 0]}
-                        />
-                    </BarChart>
                 </ResponsiveContainer>
             </CardContent>
         </Card>

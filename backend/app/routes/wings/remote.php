@@ -32,6 +32,7 @@ use App\Controllers\Wings\Server\WingsServersResetController;
 use App\Controllers\Wings\Server\WingsServerStatusController;
 use App\Controllers\Wings\Server\WingsServerInstallController;
 use App\Controllers\Wings\Transfer\WingsTransferStatusController;
+use App\Controllers\Wings\FeatherProxy\WingsFeatherProxyController;
 
 return function (RouteCollection $routes): void {
     // Config endpoint: Wings (or setup script) fetches full config.yml from panel
@@ -51,6 +52,16 @@ return function (RouteCollection $routes): void {
         '/api/remote/health',
         function (Request $request) {
             return (new WingsHealthController())->getHealth($request);
+        },
+        ['GET']
+    );
+
+    App::getInstance(true)->registerWingsRoute(
+        $routes,
+        'wings-remote-featherproxy-topology',
+        '/api/remote/featherproxy/topology',
+        function (Request $request) {
+            return (new WingsFeatherProxyController())->topology($request);
         },
         ['GET']
     );

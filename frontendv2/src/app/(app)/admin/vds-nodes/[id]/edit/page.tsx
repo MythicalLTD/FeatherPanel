@@ -15,6 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { cn } from '@/lib/utils';
+import { SIDE_TAB_TRIGGER, SIDE_TABS_LIST_MD } from '@/components/ui/side-tabs';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import axios, { isAxiosError } from 'axios';
@@ -410,26 +412,28 @@ export default function EditVdsNodePage() {
 
             {connectionResult && (
                 <div
-                    className={`space-y-3 rounded-xl border-2 px-5 py-4 ${
-                        connectionResult.ok ? 'border-green-500/40 bg-green-500/5' : 'border-red-500/40 bg-red-500/5'
+                    className={`space-y-3 rounded-lg border-2 px-5 py-4 ${
+                        connectionResult.ok
+                            ? 'border-emerald-500/40 bg-emerald-500/5'
+                            : 'border-red-500/40 bg-red-500/5'
                     }`}
                 >
                     <div className='flex items-center gap-3'>
                         {connectionResult.ok ? (
-                            <Wifi className='h-5 w-5 shrink-0 text-green-500' />
+                            <Wifi className='h-5 w-5 shrink-0 text-emerald-500' />
                         ) : (
                             <WifiOff className='h-5 w-5 shrink-0 text-red-500' />
                         )}
                         <p
                             className={`text-sm font-semibold ${
-                                connectionResult.ok ? 'text-green-600' : 'text-red-600'
+                                connectionResult.ok ? 'text-emerald-600' : 'text-red-600'
                             }`}
                         >
                             {connectionResult.message}
                         </p>
                     </div>
                     {connectionResult.payload !== undefined && connectionResult.payload !== null && (
-                        <pre className='text-muted-foreground bg-background/60 border-border/50 max-h-64 overflow-auto rounded-xl border p-3 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap'>
+                        <pre className='text-muted-foreground bg-background/60 border-border/50 max-h-64 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap'>
                             {JSON.stringify(connectionResult.payload, null, 2)}
                         </pre>
                     )}
@@ -441,17 +445,13 @@ export default function EditVdsNodePage() {
             <div className='block'>
                 <Tabs defaultValue='details' orientation='vertical' className='flex w-full flex-col gap-6 md:flex-row'>
                     <aside className='w-full shrink-0 md:sticky md:top-24 md:w-64 md:self-start'>
-                        <ScrollableTabsList className='fp-surface flex h-auto w-full flex-row gap-2 rounded-xl border p-2 md:flex-col md:gap-1 md:overflow-visible'>
+                        <ScrollableTabsList className={cn(SIDE_TABS_LIST_MD)}>
                             {tabs.map((tab) => {
                                 const Icon = tab.icon;
 
                                 return (
-                                    <TabsTrigger
-                                        key={tab.value}
-                                        value={tab.value}
-                                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 h-auto w-auto justify-start rounded-xl border border-transparent px-4 py-3 text-sm font-normal whitespace-nowrap transition-all data-[state=active]:font-medium md:w-full md:text-base'
-                                    >
-                                        <Icon className='mr-3 h-4 w-4' />
+                                    <TabsTrigger key={tab.value} value={tab.value} className={cn(SIDE_TAB_TRIGGER)}>
+                                        <Icon className='h-4 w-4' />
                                         {tab.label}
                                     </TabsTrigger>
                                 );
@@ -537,7 +537,7 @@ export default function EditVdsNodePage() {
                                 placeholder={t('admin.vdsNodes.form.search_location')}
                                 value={locationSearch}
                                 onChange={(e) => setLocationSearch(e.target.value)}
-                                className='pl-10'
+                                className='pl-9'
                             />
                         </div>
                         <div className='max-h-[60vh] space-y-2 overflow-y-auto'>
@@ -555,7 +555,7 @@ export default function EditVdsNodePage() {
                                             setSelectedLocationName(loc.name);
                                             setLocationModalOpen(false);
                                         }}
-                                        className='border-border/50 hover:bg-muted/40 w-full rounded-xl border px-4 py-3 text-left transition-colors'
+                                        className='border-border/50 hover:bg-muted/40 w-full rounded-lg border px-4 py-3 text-left transition-colors'
                                     >
                                         <div className='text-sm font-medium'>{loc.name}</div>
                                         {loc.description && (

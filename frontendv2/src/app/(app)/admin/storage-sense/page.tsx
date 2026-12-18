@@ -300,12 +300,12 @@ export default function StorageSensePage() {
         sub?: string;
         icon: LucideIcon;
     }) => (
-        <div className='fp-surface flex gap-3 rounded-xl border p-4'>
+        <div className='fp-surface flex gap-3 rounded-lg border p-4'>
             <div className='bg-primary/10 text-primary h-fit rounded-lg p-2.5'>
                 <Icon className='h-5 w-5' />
             </div>
             <div className='min-w-0'>
-                <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>{label}</p>
+                <p className='text-muted-foreground text-xs font-medium'>{label}</p>
                 <p className='truncate text-xl font-semibold tabular-nums'>{value}</p>
                 {sub ? <p className='text-muted-foreground mt-0.5 text-xs'>{sub}</p> : null}
             </div>
@@ -319,17 +319,30 @@ export default function StorageSensePage() {
                 title={t('admin.storage_sense.title')}
                 description={t('admin.storage_sense.subtitle')}
                 icon={BrushCleaning}
+                actions={
+                    <div className='flex items-center gap-2'>
+                        <Button
+                            type='button'
+                            variant='outline'
+                            onClick={() => void copyJsonSummary()}
+                            disabled={loading || !categories.length}
+                        >
+                            <Copy className='mr-2 h-4 w-4' />
+                            {t('admin.storage_sense.copy_summary')}
+                        </Button>
+                        <Button type='button' variant='outline' onClick={() => void fetchSummary()} disabled={loading}>
+                            <RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />
+                            {t('admin.storage_sense.refresh')}
+                        </Button>
+                    </div>
+                }
             />
 
-            <div className='border-border relative overflow-hidden rounded-2xl border p-4 sm:p-5'>
-                <div className='relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
-                    <TriangleAlert className='h-10 w-10 shrink-0 text-amber-600 dark:text-amber-400' />
-                    <div>
-                        <p className='text-foreground font-semibold'>{t('common.warning')}</p>
-                        <p className='text-muted-foreground mt-1 max-w-3xl text-sm'>
-                            {t('admin.storage_sense.warning')}
-                        </p>
-                    </div>
+            <div className='fp-surface flex gap-3 rounded-lg border px-4 py-3'>
+                <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400' />
+                <div className='min-w-0'>
+                    <p className='text-foreground text-sm font-medium'>{t('common.warning')}</p>
+                    <p className='text-muted-foreground mt-0.5 max-w-3xl text-sm'>{t('admin.storage_sense.warning')}</p>
                 </div>
             </div>
 
@@ -387,108 +400,88 @@ export default function StorageSensePage() {
             ) : null}
 
             <PageCard className='space-y-4'>
-                <div className='flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end'>
-                    <div className='min-w-[12rem] flex-1 space-y-2'>
-                        <Label>{t('admin.storage_sense.retention_label')}</Label>
-                        <p className='text-muted-foreground text-xs'>{t('admin.storage_sense.retention_presets')}</p>
-                        <div className='flex flex-wrap gap-2'>
-                            {PRESETS.map((d) => (
-                                <Button
-                                    key={d}
-                                    type='button'
-                                    size='sm'
-                                    variant={daysOld === d ? 'default' : 'outline'}
-                                    onClick={() => void fetchSummary(d)}
-                                >
-                                    {d}d
-                                </Button>
-                            ))}
-                        </div>
-                        <Input
-                            id='kwd-retention'
-                            type='number'
-                            min={MIN_DAYS}
-                            max={MAX_DAYS}
-                            value={daysInput}
-                            onChange={(e) => setDaysInput(e.target.value)}
-                            className='max-w-[11rem]'
-                        />
-                        <p className='text-muted-foreground text-xs'>{t('admin.storage_sense.retention_hint')}</p>
-                    </div>
-                    <div className='flex min-w-48 flex-1 flex-wrap items-center gap-2'>
-                        <div className='relative min-w-40 flex-1'>
-                            <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
+                <div className='space-y-2'>
+                    <Label htmlFor='kwd-retention'>{t('admin.storage_sense.retention_label')}</Label>
+                    <div className='flex flex-wrap items-center gap-2'>
+                        {PRESETS.map((d) => (
+                            <Button
+                                key={d}
+                                type='button'
+                                size='sm'
+                                variant={daysOld === d ? 'selected' : 'outline'}
+                                onClick={() => void fetchSummary(d)}
+                            >
+                                {d}d
+                            </Button>
+                        ))}
+                        <div className='w-28'>
                             <Input
-                                placeholder={t('admin.storage_sense.search_placeholder')}
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                variant='surface'
-                                className='h-11 pl-9'
+                                id='kwd-retention'
+                                type='number'
+                                min={MIN_DAYS}
+                                max={MAX_DAYS}
+                                value={daysInput}
+                                onChange={(e) => setDaysInput(e.target.value)}
+                                aria-label={t('admin.storage_sense.retention_label')}
+                                className='h-9'
                             />
                         </div>
-                        <Button
-                            type='button'
-                            variant='outline'
-                            onClick={() => void fetchSummary()}
-                            disabled={loading}
-                            className='h-11'
-                        >
-                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
-                            <span className='hidden sm:inline'>{t('admin.storage_sense.refresh')}</span>
-                        </Button>
-                        <Button
-                            type='button'
-                            variant='outline'
-                            onClick={() => void copyJsonSummary()}
-                            disabled={loading || !categories.length}
-                            className='h-11'
-                        >
-                            <Copy className='h-4 w-4 sm:mr-2' />
-                            <span className='hidden sm:inline'>{t('admin.storage_sense.copy_summary')}</span>
-                        </Button>
                     </div>
+                    <p className='text-muted-foreground text-xs'>{t('admin.storage_sense.retention_hint')}</p>
                 </div>
 
-                {!canPurge ? (
-                    <p className='text-sm text-amber-700 dark:text-amber-300'>
-                        {t('admin.storage_sense.no_edit_permission')}
-                    </p>
-                ) : (
-                    <div className='border-border/50 flex flex-wrap items-center gap-2 border-t pt-2'>
-                        <Button
-                            type='button'
-                            variant='secondary'
-                            size='sm'
-                            onClick={selectAllEligible}
-                            disabled={loading}
-                        >
-                            <CheckSquare className='mr-2 h-4 w-4' />
-                            {t('admin.storage_sense.select_visible')}
-                        </Button>
-                        <Button
-                            type='button'
-                            variant='ghost'
-                            size='sm'
-                            onClick={() => setSelected(new Set())}
-                            disabled={loading || selected.size === 0}
-                        >
-                            {t('admin.storage_sense.clear_selection')}
-                        </Button>
-                        <span className='text-muted-foreground mx-1 text-sm'>
-                            {t('admin.storage_sense.batch_selected', { count: String(selected.size) })}
-                        </span>
-                        <Button
-                            type='button'
-                            variant='destructive'
-                            size='sm'
-                            disabled={loading || selected.size === 0}
-                            onClick={() => setBatchOpen(true)}
-                        >
-                            <Trash2 className='mr-2 h-4 w-4' />
-                            {t('admin.storage_sense.batch_purge')}
-                        </Button>
+                <div className='border-border/50 flex flex-col gap-2 border-t pt-4 lg:flex-row lg:items-center'>
+                    <div className='relative min-w-0 lg:w-72'>
+                        <Search className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
+                        <Input
+                            placeholder={t('admin.storage_sense.search_placeholder')}
+                            aria-label={t('admin.storage_sense.search_placeholder')}
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className='h-9 pl-9'
+                        />
                     </div>
-                )}
+                    {!canPurge ? (
+                        <p className='text-muted-foreground text-sm lg:ml-auto'>
+                            {t('admin.storage_sense.no_edit_permission')}
+                        </p>
+                    ) : (
+                        <div className='flex flex-wrap items-center gap-2 lg:ml-auto'>
+                            <Button
+                                type='button'
+                                variant='secondary'
+                                size='sm'
+                                onClick={selectAllEligible}
+                                disabled={loading}
+                            >
+                                <CheckSquare className='mr-2 h-4 w-4' />
+                                {t('admin.storage_sense.select_visible')}
+                            </Button>
+                            <Button
+                                type='button'
+                                variant='ghost'
+                                size='sm'
+                                onClick={() => setSelected(new Set())}
+                                disabled={loading || selected.size === 0}
+                            >
+                                {t('admin.storage_sense.clear_selection')}
+                            </Button>
+                            <span className='text-muted-foreground mx-1 text-sm'>
+                                {t('admin.storage_sense.batch_selected', { count: String(selected.size) })}
+                            </span>
+                            <Button
+                                type='button'
+                                variant='destructive'
+                                size='sm'
+                                disabled={loading || selected.size === 0}
+                                onClick={() => setBatchOpen(true)}
+                            >
+                                <Trash2 className='mr-2 h-4 w-4' />
+                                {t('admin.storage_sense.batch_purge')}
+                            </Button>
+                        </div>
+                    )}
+                </div>
             </PageCard>
 
             <PageCard className='overflow-hidden p-0'>
@@ -558,11 +551,11 @@ export default function StorageSensePage() {
                                                         <div className='text-muted-foreground line-clamp-2 text-xs'>
                                                             {categoryDesc(row.id)}
                                                         </div>
-                                                        <div className='text-muted-foreground/90 mt-1 truncate font-mono text-[10px]'>
+                                                        <div className='text-muted-foreground/90 mt-1 truncate font-mono text-xs'>
                                                             {row.table}
                                                         </div>
                                                         {!row.uses_retention_days ? (
-                                                            <span className='text-primary mt-1 inline-flex text-[10px] font-semibold tracking-wide uppercase'>
+                                                            <span className='text-muted-foreground mt-1 inline-flex text-xs font-medium'>
                                                                 {t('admin.storage_sense.retention_na')}
                                                             </span>
                                                         ) : null}
@@ -582,7 +575,7 @@ export default function StorageSensePage() {
                                                     <div>
                                                         <div>{formatFileSize(row.approx_data_bytes)}</div>
                                                         {totals && totals.approx_data_bytes > 0 ? (
-                                                            <div className='text-muted-foreground text-[10px]'>
+                                                            <div className='text-muted-foreground text-xs'>
                                                                 {t('admin.storage_sense.tracked_percent', {
                                                                     percent: String(shareDb),
                                                                 })}
@@ -602,7 +595,7 @@ export default function StorageSensePage() {
                                                                 style={{ width: `${ratio}%` }}
                                                             />
                                                         </div>
-                                                        <span className='text-muted-foreground text-[10px]'>
+                                                        <span className='text-muted-foreground text-xs'>
                                                             {t('admin.storage_sense.eligible_percent', {
                                                                 percent: String(ratio),
                                                             })}

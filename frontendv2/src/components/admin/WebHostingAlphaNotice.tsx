@@ -31,13 +31,13 @@ export function WebHostingAlphaNotice({ accepted, onAcceptedChange }: WebHosting
     const checkboxId = useId();
 
     return (
-        <div role='note' className='flex gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4'>
+        <div role='note' className='fp-surface-inset flex gap-3 rounded-lg border p-4'>
             <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400' aria-hidden='true' />
             <div className='min-w-0 space-y-1'>
-                <p className='text-sm font-bold text-amber-900 dark:text-amber-200'>
+                <p className='text-foreground text-sm font-semibold'>
                     {t('admin.locations.form.webhosting_alpha_title')}
                 </p>
-                <p className='text-sm leading-relaxed text-amber-900/85 dark:text-amber-100/85'>
+                <p className='text-muted-foreground text-sm leading-relaxed'>
                     {t('admin.locations.form.webhosting_alpha_description')}
                 </p>
                 <div className='mt-3 flex items-start gap-2.5 border-t border-amber-500/20 pt-3'>

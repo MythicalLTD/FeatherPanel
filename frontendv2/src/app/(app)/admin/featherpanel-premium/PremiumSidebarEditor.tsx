@@ -212,7 +212,7 @@ export function PremiumSidebarEditor({ config, onConfigChange }: Props) {
                     <Button
                         key={key}
                         size='sm'
-                        variant={scope === key ? 'default' : 'outline'}
+                        variant={scope === key ? 'selected' : 'outline'}
                         onClick={() => setScope(key)}
                     >
                         {t(`admin.featherpanel_premium.sidebar.scopes.${key}`)}
@@ -262,12 +262,12 @@ export function PremiumSidebarEditor({ config, onConfigChange }: Props) {
                                     <p className='truncate text-sm font-medium'>
                                         {row.name}
                                         {isPlugin && (
-                                            <span className='text-muted-foreground ml-2 text-[11px] font-normal'>
+                                            <span className='text-muted-foreground ml-2 text-xs font-normal'>
                                                 plugin
                                             </span>
                                         )}
                                     </p>
-                                    <p className='text-muted-foreground truncate font-mono text-[11px]'>{row.id}</p>
+                                    <p className='text-muted-foreground truncate font-mono text-xs'>{row.id}</p>
                                 </div>
                                 <Switch checked={visible} onCheckedChange={(checked) => setHidden(row.id, checked)} />
                             </div>

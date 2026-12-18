@@ -113,7 +113,9 @@ export function SidebarBottomDock({
     );
 
     const renderDockEntry = (item: NavigationItem) => {
-        const active = isActive(item.pluginRedirect || item.url);
+        const active = item.hubItems?.length
+            ? item.hubItems.some((page) => isActive(page.url))
+            : isActive(item.pluginRedirect || item.url);
         const hasChildren = Boolean(item.children?.length);
         const isSubmenuOpen = openSubmenuId === item.id;
 
@@ -132,7 +134,7 @@ export function SidebarBottomDock({
                         </button>
                     </MacDockItem>
                     {isSubmenuOpen && (
-                        <div className='border-primary/20 bg-popover absolute bottom-[calc(100%+0.5rem)] left-1/2 z-[120] min-w-44 -translate-x-1/2 space-y-0.5 rounded-xl border p-1.5 shadow-lg'>
+                        <div className='border-primary/20 bg-popover absolute bottom-[calc(100%+0.5rem)] left-1/2 z-[120] min-w-44 -translate-x-1/2 space-y-0.5 rounded-lg border p-1.5 shadow-lg'>
                             {item.children?.map((child) => (
                                 <Link
                                     key={child.id}
@@ -241,10 +243,7 @@ export function SidebarBottomDock({
                 </Link>
             </MacDockItem>
 
-            <div
-                className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                aria-hidden
-            />
+            <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
 
             <MacDockTrack>
                 {sortedGroups.flatMap((group) => {
@@ -260,10 +259,7 @@ export function SidebarBottomDock({
 
             {gameEnabled && (
                 <>
-                    <div
-                        className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                        aria-hidden
-                    />
+                    <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
                     <MacDockItem label={`${appName} OS`}>
                         <a
                             href='/os'
@@ -280,10 +276,7 @@ export function SidebarBottomDock({
 
             {showCollapseToggle && (
                 <>
-                    <div
-                        className='from-primary/25 mx-0.5 h-6 w-px shrink-0 self-center bg-gradient-to-b to-transparent'
-                        aria-hidden
-                    />
+                    <div className='bg-border mx-0.5 h-6 w-px shrink-0 self-center' aria-hidden />
                     <button
                         type='button'
                         className='text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-lg transition-colors outline-none focus-visible:ring-2'

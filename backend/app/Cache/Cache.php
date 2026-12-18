@@ -43,7 +43,7 @@ class Cache
      *
      * @param string $key the cache key used to reference the data
      * @param mixed $value the data to be cached
-     * @param int $minutes number of minutes before the data expires
+     * @param int|float $minutes number of minutes before the data expires (fractions allowed)
      *
      * @return void
      */
@@ -236,7 +236,7 @@ class Cache
         }
         $filename = self::$cacheDir . '/' . md5($key) . self::$cacheExt;
         $data = [
-            'expires' => time() + ($minutes * 60),
+            'expires' => time() + max(1, (int) round($minutes * 60)),
             'value' => $value,
         ];
         file_put_contents($filename, serialize($data));
@@ -256,7 +256,8 @@ class Cache
         try {
             $redis = self::$redisInstance->getRedis();
             $serialized = serialize($value);
-            $ttl = $minutes * 60; // Convert minutes to seconds
+            // Fractions of a minute are allowed (5 / 60 = five seconds); SETEX needs a whole number.
+            $ttl = max(1, (int) round($minutes * 60));
             $redis->setex('cache:' . $key, $ttl, $serialized);
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to store cache in Redis: ' . $e->getMessage());

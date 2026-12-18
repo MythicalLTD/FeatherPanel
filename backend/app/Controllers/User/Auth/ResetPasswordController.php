@@ -154,7 +154,7 @@ class ResetPasswordController
             if ($policyError !== null) {
                 return ApiResponse::error($policyError, 'PASSWORD_POLICY_VIOLATION', 422);
             }
-            $credentialsUpdated = User::updateUser($userInfo['uuid'], ['password' => password_hash($data['password'], PASSWORD_BCRYPT), 'remember_token' => User::generateAccountToken()]);
+            $credentialsUpdated = User::updateUser($userInfo['uuid'], ['password' => \App\Helpers\PasswordHasher::hash($data['password']), 'remember_token' => User::generateAccountToken()]);
             if ($credentialsUpdated) {
                 // The old password no longer works, so open console/SFTP sessions end too, even if the
                 // token cleanup below fails.

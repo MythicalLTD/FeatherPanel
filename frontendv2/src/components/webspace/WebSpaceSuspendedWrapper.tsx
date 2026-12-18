@@ -47,8 +47,3 @@ export function WebSpaceSuspendedWrapper({ children }: WebSpaceSuspendedWrapperP
 
     return <>{children}</>;
 }
-
-/** @deprecated Use WebSpaceSuspendedWrapper */
-export function WebSpaceSuspendedBanner({ children }: { children: ReactNode }) {
-    return <WebSpaceSuspendedWrapper>{children}</WebSpaceSuspendedWrapper>;
-}

@@ -61,11 +61,11 @@ export function SuspendedState({
 
     return (
         <div className={cn('flex min-h-[60vh] items-center justify-center px-4 py-10', className)}>
-            <section className='border-border bg-card text-card-foreground w-full max-w-lg overflow-hidden rounded-xl border'>
+            <section className='border-border bg-card text-card-foreground w-full max-w-lg overflow-hidden rounded-lg border'>
                 <div className='p-6 sm:p-8'>
                     <div className='flex min-w-0 items-center gap-2.5'>
-                        <span className='inline-flex shrink-0 items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600 dark:text-red-400'>
-                            <span className='h-1.5 w-1.5 rounded-full bg-red-500' aria-hidden='true' />
+                        <span className='border-border text-foreground/80 inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium'>
+                            <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-red-500' aria-hidden='true' />
                             {statusLabel}
                         </span>
                         {resourceName && (

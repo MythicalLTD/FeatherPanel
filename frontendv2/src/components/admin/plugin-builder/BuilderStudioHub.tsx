@@ -21,7 +21,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { Download, FolderOpen, LayoutGrid, LayoutTemplate, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { PageHeader } from '@/components/featherui/PageHeader';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDeveloperMode } from '@/hooks/useDeveloperMode';
@@ -29,6 +28,7 @@ import { getApiErrorMessage } from '@/lib/api-errors';
 import type { CatalogItem } from '@/lib/plugin-builder';
 import { StudioTemplateBrowser } from './StudioTemplateBrowser';
 import './builder-studio.css';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface ProjectSummary {
     id: string;
@@ -225,15 +225,15 @@ export function BuilderStudioHub() {
 
     if (isDeveloperModeEnabled === false) {
         return (
-            <div className='space-y-6'>
-                <PageHeader
-                    title={t('admin.dev.developerModeRequired')}
-                    description={t('admin.dev.developerModeDescription')}
-                    icon={LayoutTemplate}
-                    actions={
-                        <Button onClick={() => router.push('/admin/settings')}>{t('admin.dev.goToSettings')}</Button>
-                    }
-                />
+            <div className='flex min-h-[60svh] items-center justify-center p-6'>
+                <div className='max-w-sm text-center'>
+                    <LayoutTemplate className='text-muted-foreground mx-auto mb-3 h-5 w-5' aria-hidden />
+                    <h1 className='text-foreground text-base font-semibold'>{t('admin.dev.developerModeRequired')}</h1>
+                    <p className='text-muted-foreground mt-1 text-sm'>{t('admin.dev.developerModeDescription')}</p>
+                    <Button variant='outline' size='sm' className='mt-4' onClick={() => router.push('/admin/settings')}>
+                        {t('admin.dev.goToSettings')}
+                    </Button>
+                </div>
             </div>
         );
     }
@@ -405,7 +405,7 @@ export function BuilderStudioHub() {
                                         <td>{project.name}</td>
                                         <td className='fp-builder-muted'>{project.identifier || '—'}</td>
                                         <td className='fp-builder-muted'>
-                                            {new Date(project.updated_at).toLocaleString()}
+                                            {formatApiDate(project.updated_at, 'datetime')}
                                         </td>
                                     </tr>
                                 ))}

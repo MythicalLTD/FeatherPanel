@@ -68,9 +68,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
     return (
         <div className='space-y-4'>
             <div className='flex items-center justify-between gap-2'>
-                <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                    {t('webSpaces.schedules.tasks')}
-                </Label>
+                <Label className='text-sm font-medium'>{t('webSpaces.schedules.tasks')}</Label>
                 <Button type='button' variant='glass' size='sm' onClick={addTask} disabled={disabled}>
                     <Plus className='mr-1 h-3.5 w-3.5' />
                     {t('webSpaces.schedules.addTask')}
@@ -78,7 +76,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
             </div>
 
             {tasks.map((task, index) => (
-                <div key={`task-${index}`} className='border-border/60 bg-muted/20 space-y-3 rounded-lg border p-3'>
+                <div key={`task-${index}`} className='fp-surface-inset space-y-3 rounded-lg border p-3'>
                     <div className='flex items-start justify-between gap-2'>
                         <p className='text-muted-foreground text-xs font-medium'>
                             {t('webSpaces.schedules.taskNumber', { number: String(index + 1) })}
@@ -96,9 +94,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
                     </div>
 
                     <div className='space-y-2'>
-                        <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                            {t('webSpaces.schedules.taskAction')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('webSpaces.schedules.taskAction')}</Label>
                         <HeadlessSelect
                             value={task.action}
                             onChange={(val) => updateTask(index, { action: String(val) })}
@@ -109,9 +105,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
 
                     {needsCommandPayload(String(task.action)) && (
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                {t('webSpaces.schedules.commandPayload')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.schedules.commandPayload')}</Label>
                             <Textarea
                                 value={task.payload}
                                 onChange={(e) => updateTask(index, { payload: e.target.value })}
@@ -126,9 +120,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
 
                     {String(task.action).toLowerCase() === 'backup' && (
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                {t('webSpaces.schedules.retention.label')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.schedules.retention.label')}</Label>
                             <Input
                                 type='number'
                                 min={0}
@@ -147,9 +139,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
 
                     <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                {t('webSpaces.schedules.timeOffset')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.schedules.timeOffset')}</Label>
                             <Input
                                 type='number'
                                 min={0}
@@ -163,9 +153,7 @@ export function WebSpaceScheduleTasksEditor({ tasks, onChange, disabled }: Props
                             />
                         </div>
                         <div className='space-y-2'>
-                            <Label className='text-muted-foreground text-xs font-bold tracking-wider uppercase'>
-                                {t('webSpaces.schedules.continueOnFailure')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('webSpaces.schedules.continueOnFailure')}</Label>
                             <HeadlessSelect
                                 value={task.continue_on_failure ? '1' : '0'}
                                 onChange={(val) => updateTask(index, { continue_on_failure: String(val) === '1' })}

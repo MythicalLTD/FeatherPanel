@@ -149,7 +149,8 @@ class SftpAuthController
         }
 
         $subuser = WebSpaceSubuser::getByUserAndWebSpace((int) $user['id'], (int) $space['id']);
-        if (!$subuser) {
+        $teamPerms = WebSpaceGateway::teamPermissions((int) $user['id'], (int) $space['id']);
+        if (!$subuser && $teamPerms === []) {
             return null;
         }
 
@@ -157,6 +158,7 @@ class SftpAuthController
         if (!is_array($perms)) {
             return null;
         }
+        $perms = array_values(array_unique(array_merge($perms, $teamPerms)));
 
         if (in_array('*', $perms, true)) {
             return ['*'];

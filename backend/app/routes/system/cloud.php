@@ -170,24 +170,39 @@ return static function (RouteCollection $routes): void {
                             return ApiResponse::error('Invalid panel credentials.', 'INVALID_PANEL_CREDENTIALS', 403);
                         }
                     } else {
-                        // First link of this panel. This is the only moment the
-                        // identity pair can be set by an unauthenticated caller,
-                        // so it is audited and can be locked down (see below).
+                        // No identity pair stored yet. The normal link flow
+                        // (Admin > Cloud Management > OAuth2 link) generates and stores
+                        // the identity pair before Mythic ever calls this endpoint, so a
+                        // legitimate handshake always takes the verified branch above.
+                        // Accepting a brand-new pair here is only allowed when the
+                        // operator has configured a link token and the caller presents it;
+                        // otherwise anyone could bind an unlinked panel to their own keys.
                         $linkToken = trim((string) ($config->getSetting('feathercloud_link_token', '') ?? ''));
-                        if ($linkToken !== '') {
-                            $provided = trim((string) (
-                                $request->headers->get('X-Panel-Link-Token')
-                                ?? $request->headers->get('x-feathercloud-link-token')
-                                ?? $request->query->get('panel_link_token')
-                                ?? ''
-                            ));
+                        $provided = trim((string) (
+                            $request->headers->get('X-Panel-Link-Token')
+                            ?? $request->headers->get('x-feathercloud-link-token')
+                            ?? $request->query->get('panel_link_token')
+                            ?? ''
+                        ));
 
-                            if ($provided === '' || !hash_equals($linkToken, $provided)) {
-                                $logger->warning('Mythic panel-handshake: missing or invalid link token');
+                        if ($linkToken === '') {
+                            $logger->warning('Mythic panel-handshake: rejected first link, panel has no identity keys and no link token configured');
 
-                                return ApiResponse::error('Invalid panel link token.', 'INVALID_LINK_TOKEN', 403);
-                            }
+                            return ApiResponse::error(
+                                'This panel is not linked. Start the link from Admin > Cloud Management.',
+                                'PANEL_NOT_LINKED',
+                                403
+                            );
                         }
+
+                        if ($provided === '' || !hash_equals($linkToken, $provided)) {
+                            $logger->warning('Mythic panel-handshake: missing or invalid link token');
+
+                            return ApiResponse::error('Invalid panel link token.', 'INVALID_LINK_TOKEN', 403);
+                        }
+
+                        // A link token is single use.
+                        $config->setSetting('feathercloud_link_token', null);
 
                         $config->setSetting(ConfigInterface::FEATHERCLOUD_CLOUD_PUBLIC_KEY, $panelPublic);
                         $config->setSetting(ConfigInterface::FEATHERCLOUD_CLOUD_PRIVATE_KEY, $panelPrivate);
@@ -218,8 +233,9 @@ return static function (RouteCollection $routes): void {
                     return ApiResponse::error('Failed to process panel handshake', 'PANEL_HANDSHAKE_FAILED', 500);
                 }
             },
-            // Auth is optional (verified inside when ACCESS keys exist + headers provided).
-            // Rate limited so the first-link window cannot be hammered.
+            // Auth is done inside: the stored identity pair must match, or (first link only)
+            // a configured single-use link token must be presented.
+            // Rate limited so the link token and identity keys cannot be brute forced.
             '_middleware' => [RateLimitMiddleware::class],
             '_rate_limit' => ['rate' => Rate::perMinute(10), 'namespace' => 'cloud-handshake'],
         ],

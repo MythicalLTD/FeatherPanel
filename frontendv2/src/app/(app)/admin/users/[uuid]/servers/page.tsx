@@ -252,10 +252,11 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             variant='surface'
-                            className='h-11 pl-9'
+                            className='pl-9'
                         />
                     </div>
                     <Button
+                        aria-label={t('common.refresh')}
                         variant='outline'
                         size='icon'
                         onClick={() => fetchServers(pagination.current_page)}
@@ -374,6 +375,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                                 </p>
                                 <div className='flex items-center gap-2'>
                                     <Button
+                                        aria-label={t('common.previousPage')}
                                         variant='outline'
                                         size='icon'
                                         disabled={!pagination.has_prev}
@@ -385,6 +387,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
                                         {pagination.current_page} / {pagination.total_pages}
                                     </span>
                                     <Button
+                                        aria-label={t('common.nextPage')}
                                         variant='outline'
                                         size='icon'
                                         disabled={!pagination.has_next}
@@ -398,7 +401,7 @@ export default function UserServersPage({ params }: { params: Promise<{ uuid: st
 
                         <div className='mt-8'>
                             <div className='mb-4 flex items-center justify-between'>
-                                <h3 className='text-lg font-semibold'>
+                                <h3 className='text-base font-semibold'>
                                     {t('admin.users.servers.vdsTitle', { defaultValue: 'Owned VDS' })}
                                 </h3>
                                 <Button variant='outline' size='sm' onClick={() => router.push('/admin/vm-instances')}>

@@ -69,7 +69,7 @@ export function PlaceholderPicker({ placeholders, unknown = [], components = [],
                 <p className='text-muted-foreground text-xs'>{t('admin.mail_templates.placeholders.help')}</p>
             </div>
             {unknown.length > 0 && (
-                <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200'>
+                <div className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-xs'>
                     {t('admin.mail_templates.placeholders.unknown', {
                         list: unknown.map((key) => `{${key}}`).join(', '),
                     })}
@@ -78,7 +78,7 @@ export function PlaceholderPicker({ placeholders, unknown = [], components = [],
             <div className='max-h-72 space-y-3 overflow-y-auto pr-1'>
                 {components.length > 0 && (
                     <div className='space-y-1.5'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
+                        <p className='text-muted-foreground text-xs font-semibold'>
                             {t('admin.mail_templates.placeholders.components')}
                         </p>
                         <div className='flex flex-wrap gap-1.5'>
@@ -101,7 +101,7 @@ export function PlaceholderPicker({ placeholders, unknown = [], components = [],
                 )}
                 {groups.map((group) => (
                     <div key={group.key} className='space-y-1.5'>
-                        <p className='text-muted-foreground text-[11px] font-semibold tracking-wider uppercase'>
+                        <p className='text-muted-foreground text-xs font-semibold'>
                             {t(`admin.mail_templates.placeholders.${group.key}`, {
                                 defaultValue: CATEGORY_LABELS[group.key] ?? group.key,
                             })}

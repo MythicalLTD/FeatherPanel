@@ -27,15 +27,15 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     ({ className, children, label, description, error, ...props }, ref) => {
         return (
             <Field>
-                {label && <Label className='text-foreground mb-2 block text-sm font-semibold'>{label}</Label>}
+                {label && <Label className='text-foreground mb-1.5 block text-sm font-medium'>{label}</Label>}
                 {description && <Description className='text-muted-foreground mb-2 text-sm'>{description}</Description>}
                 <div className='relative'>
                     <select
                         className={cn(
-                            'bg-muted/30 placeholder:text-muted-foreground/50 text-foreground h-12 w-full appearance-none rounded-xl border px-4 py-3 text-sm font-semibold shadow-sm transition-all duration-200 focus:shadow-lg focus:ring-4 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>option]:bg-zinc-900 [&>option]:text-white',
+                            'placeholder:text-muted-foreground/50 text-foreground bg-foreground/[0.02] h-9 w-full appearance-none rounded-md border py-1.5 pr-9 pl-3 text-sm transition-colors duration-150 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
                             error
                                 ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
-                                : 'border-border/50 focus:border-primary focus:ring-primary/20 hover:border-border',
+                                : 'border-border focus:border-primary/60 focus:ring-primary/15 hover:border-foreground/20',
                             className,
                         )}
                         ref={ref}
@@ -43,7 +43,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                     >
                         {children}
                     </select>
-                    <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center px-4'>
+                    <div className='pointer-events-none absolute inset-y-0 right-0 flex items-center px-3'>
                         <svg
                             className='h-4 w-4 opacity-50'
                             xmlns='http://www.w3.org/2000/svg'

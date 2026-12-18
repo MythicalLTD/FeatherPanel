@@ -1,4 +1,6 @@
 #!/bin/bash
+# LEGACY: only installer/install.bash still runs this. FeatherCli installs, updates and removes
+# source installs natively (cli/Installer/Services/SourcePanelService.cs); change both until install.bash is retired.
 
 set -euo pipefail
 
@@ -28,8 +30,10 @@ DB_PORT="${DB_PORT:-3306}"
 # Empty: reuse the password from an existing .env, else generate one.
 DB_PASSWORD="${DB_PASSWORD:-}"
 DB_ENCRYPTION="${DB_ENCRYPTION:-xchacha20}"
-REDIS_PASSWORD="${REDIS_PASSWORD:-eufefwefwefw}"
+# Empty: reuse the password from the existing .env or redis.conf, else generate one.
+REDIS_PASSWORD="${REDIS_PASSWORD:-}"
 REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
+REDIS_CONF="${REDIS_CONF:-/etc/redis/redis.conf}"
 MARIADB_ROOT_PASSWORD="${MARIADB_ROOT_PASSWORD:-}"
 
 CRON_FILE="/etc/cron.d/featherpanel"
@@ -42,6 +46,21 @@ NEXT_SERVICE_FILE="/etc/systemd/system/${NEXT_SERVICE_NAME}.service"
 RUNNER_DIR="${RUNNER_DIR:-${PANEL_DIR}/runner}"
 RUNNER_SERVICE_NAME="featherpanel-async-runner"
 RUNNER_SERVICE_FILE="/etc/systemd/system/${RUNNER_SERVICE_NAME}.service"
+VNC_PROXY_PORT="${VNC_PROXY_PORT:-9100}"
+NEXT_PORT="${NEXT_PORT:-3000}"
+MCP_DIR="${MCP_DIR:-${PANEL_DIR}/mcp}"
+MCP_PORT="${MCP_PORT:-3001}"
+MCP_DATA_DIR="${MCP_DATA_DIR:-/var/lib/featherpanel/mcp}"
+MCP_SERVICE_NAME="featherpanel-mcp"
+MCP_SERVICE_FILE="/etc/systemd/system/${MCP_SERVICE_NAME}.service"
+# Node major the frontend is built and tested with (installed by universal.bash).
+NODE_VERSION="${NODE_VERSION:-24}"
+# V8 heap for "next build": Node's default limit (sized from RAM) is too small for
+# this frontend on common VPS sizes ("JavaScript heap out of memory").
+FRONTEND_BUILD_HEAP_MB="${FRONTEND_BUILD_HEAP_MB:-4096}"
+NVM_DIR_ROOT="/root/.nvm"
+# 1 = never ask on the terminal (FeatherCli runs this script with its output captured).
+FP_NONINTERACTIVE="${FP_NONINTERACTIVE:-0}"
 
 step() {
     echo ""
@@ -88,7 +107,22 @@ run_as_www_data() {
 
 run_frontend_with_nvm() {
     local cmd="$1"
-    run_as_www_data "export NVM_DIR=\"/root/.nvm\" && [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" && ${cmd}"
+    run_as_www_data "export NVM_DIR=\"${NVM_DIR_ROOT}\" && [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" && nvm use --silent ${NODE_VERSION} && ${cmd}"
+}
+
+ensure_node_toolchain() {
+    if [ ! -s "${NVM_DIR_ROOT}/nvm.sh" ]; then
+        echo "nvm not found at ${NVM_DIR_ROOT}: run installer/source/universal.bash first." >&2
+        exit 1
+    fi
+    run_as_www_data "export NVM_DIR=\"${NVM_DIR_ROOT}\" && . \"\$NVM_DIR/nvm.sh\" && { nvm use --silent ${NODE_VERSION} >/dev/null 2>&1 || nvm install ${NODE_VERSION}; } && { command -v pnpm >/dev/null 2>&1 || npm install -g pnpm@12; } && node -v && pnpm -v"
+}
+
+# True when a question can be asked on the terminal. Opening /dev/tty is the
+# real test: "-r /dev/tty" is true even for processes without a terminal.
+can_prompt() {
+    [ "$FP_NONINTERACTIVE" != "1" ] || return 1
+    { : </dev/tty; } 2>/dev/null
 }
 
 prompt_if_empty() {
@@ -96,8 +130,8 @@ prompt_if_empty() {
     local prompt_text="$2"
     local current_value="${!var_name:-}"
     if [ -z "$current_value" ]; then
-        if [ -t 0 ] || [ -r /dev/tty ]; then
-            read -r -p "$prompt_text" current_value </dev/tty
+        if can_prompt; then
+            read -r -p "$prompt_text" current_value </dev/tty || current_value=""
         else
             current_value=""
         fi
@@ -108,8 +142,8 @@ prompt_if_empty() {
 prompt_yes_no_default_no() {
     local prompt_text="$1"
     local reply=""
-    if [ -t 0 ] || [ -r /dev/tty ]; then
-        read -r -p "$prompt_text" reply </dev/tty
+    if can_prompt; then
+        read -r -p "$prompt_text" reply </dev/tty || reply=""
     fi
     if [[ "$reply" =~ ^[yY]([eE][sS])?$ ]]; then
         echo "true"
@@ -202,12 +236,21 @@ sync_repo() {
             git -C "$PANEL_DIR" checkout "$PANEL_GIT_REF"
             git -C "$PANEL_DIR" pull --ff-only origin "$PANEL_GIT_REF"
         fi
+    elif [ ! -d "$PANEL_DIR" ] || [ -z "$(ls -A "$PANEL_DIR")" ]; then
+        git clone --branch "$PANEL_GIT_REF" "$PANEL_REPO" "$PANEL_DIR"
     else
-        rm -rf "$PANEL_DIR"
+        # The directory already holds files (install.bash writes install.log and
+        # .install_mode there before calling this script, and keeps writing the
+        # log): check the repository out in place instead of deleting it.
+        git -C "$PANEL_DIR" init -q
+        git -C "$PANEL_DIR" remote add origin "$PANEL_REPO" 2>/dev/null || git -C "$PANEL_DIR" remote set-url origin "$PANEL_REPO"
         if [ "$PANEL_GIT_REF_TYPE" = "tag" ]; then
-            git clone --branch "$PANEL_GIT_REF" "$PANEL_REPO" "$PANEL_DIR"
+            git -C "$PANEL_DIR" fetch --tags origin
+            git -C "$PANEL_DIR" checkout -f "tags/$PANEL_GIT_REF"
         else
-            git clone --branch "$PANEL_GIT_REF" "$PANEL_REPO" "$PANEL_DIR"
+            git -C "$PANEL_DIR" fetch origin "$PANEL_GIT_REF"
+            git -C "$PANEL_DIR" checkout -f -B "$PANEL_GIT_REF" "origin/$PANEL_GIT_REF"
+            git -C "$PANEL_DIR" branch --set-upstream-to="origin/$PANEL_GIT_REF" "$PANEL_GIT_REF" >/dev/null
         fi
     fi
     chown -R root:root "$PANEL_DIR"
@@ -229,6 +272,14 @@ install_frontend_deps() {
     run_frontend_with_nvm "cd '${FRONTEND_DIR}' && pnpm install --frozen-lockfile=false"
 }
 
+build_mcp() {
+    if [ ! -f "${MCP_DIR}/package.json" ]; then
+        echo "MCP package not found in ${MCP_DIR}; skipping the MCP server."
+        return 0
+    fi
+    run_frontend_with_nvm "cd '${MCP_DIR}' && pnpm install --frozen-lockfile=false && pnpm build"
+}
+
 # Re-running the installer must not change credentials or keys: reuse what
 # the existing .env has, generate only what is missing.
 env_value() {
@@ -246,6 +297,61 @@ resolve_db_password() {
         DB_PASSWORD="$(openssl rand -hex 24)"
         echo "Generated a random database password (stored in ${env_file})."
     fi
+}
+
+resolve_redis_password() {
+    local env_file="${BACKEND_DIR}/storage/config/.env"
+    if [ -z "$REDIS_PASSWORD" ]; then
+        REDIS_PASSWORD="$(env_value "$env_file" REDIS_PASSWORD)"
+    fi
+    if [ -z "$REDIS_PASSWORD" ] && [ -r "$REDIS_CONF" ]; then
+        REDIS_PASSWORD="$(sed -n 's/^[[:space:]]*requirepass[[:space:]]\{1,\}//p' "$REDIS_CONF" | tail -n 1 | sed 's/^"//; s/"$//')"
+    fi
+    if [ -z "$REDIS_PASSWORD" ]; then
+        REDIS_PASSWORD="$(openssl rand -hex 24)"
+        echo "Generated a random Redis password (stored in ${env_file} and ${REDIS_CONF})."
+    fi
+}
+
+# The panel and the async runner authenticate with REDIS_PASSWORD, so the local
+# redis-server must require exactly that password or Redis stays unusable.
+configure_redis() {
+    local _
+    if [ "$REDIS_HOST" != "127.0.0.1" ] && [ "$REDIS_HOST" != "localhost" ]; then
+        echo "REDIS_HOST=${REDIS_HOST} is not local; leaving redis-server configuration alone."
+        return 0
+    fi
+    if [ ! -f "$REDIS_CONF" ]; then
+        echo "Redis config not found at ${REDIS_CONF}: set requirepass to REDIS_PASSWORD from ${BACKEND_DIR}/storage/config/.env yourself." >&2
+        return 0
+    fi
+    if grep -qxF "requirepass ${REDIS_PASSWORD}" "$REDIS_CONF"; then
+        :
+    elif grep -Eq '^[[:space:]]*requirepass[[:space:]]' "$REDIS_CONF"; then
+        # awk reads the password from the environment, so |, & and \ in it are written as they are.
+        local tmp
+        tmp="$(mktemp "${REDIS_CONF}.XXXXXX")"
+        FP_REDIS_PASSWORD="$REDIS_PASSWORD" awk '
+            /^[[:space:]]*requirepass[[:space:]]/ { print "requirepass " ENVIRON["FP_REDIS_PASSWORD"]; next }
+            { print }
+        ' "$REDIS_CONF" >"$tmp" && cat "$tmp" >"$REDIS_CONF"
+        rm -f "$tmp"
+    else
+        printf '\n# Set by the FeatherPanel source installer (must match REDIS_PASSWORD in the panel .env).\nrequirepass %s\n' "$REDIS_PASSWORD" >>"$REDIS_CONF"
+    fi
+    systemctl enable redis-server >/dev/null 2>&1 || true
+    systemctl restart redis-server
+    if ! command -v redis-cli >/dev/null 2>&1; then
+        return 0
+    fi
+    for _ in $(seq 1 10); do
+        if [ "$(REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli -h 127.0.0.1 ping 2>/dev/null)" = "PONG" ]; then
+            return 0
+        fi
+        sleep 1
+    done
+    echo "redis-server does not accept the configured password; check ${REDIS_CONF}." >&2
+    exit 1
 }
 
 setup_application_database_connection() {
@@ -286,43 +392,77 @@ run_database_migrations() {
     run_as_www_data "cd '${PANEL_DIR}' && php app migrate"
 }
 
+warn_if_low_memory_for_build() {
+    local have needed
+    have="$(awk '/^(MemTotal|SwapTotal):/ { kb += $2 } END { print int(kb / 1024) }' /proc/meminfo 2>/dev/null || echo 0)"
+    needed=$((FRONTEND_BUILD_HEAP_MB + 1024))
+    if [ "${have:-0}" -gt 0 ] && [ "$have" -lt "$needed" ]; then
+        echo "WARNING: ${have} MB of RAM + swap; building the frontend needs about ${needed} MB." >&2
+        echo "         If the build is killed, add swap (e.g. a 4 GB swap file) and run again." >&2
+    fi
+}
+
 build_or_watch_frontend() {
     case "$FRONTEND_MODE" in
         build)
-            run_frontend_with_nvm "cd '${FRONTEND_DIR}' && pnpm build"
-            ;;
-        watch)
-            run_frontend_with_nvm "cd '${FRONTEND_DIR}' && pnpm watch"
+            warn_if_low_memory_for_build
+            run_frontend_with_nvm "cd '${FRONTEND_DIR}' && NODE_OPTIONS=--max-old-space-size=${FRONTEND_BUILD_HEAP_MB} pnpm build"
+            prepare_standalone_frontend
             ;;
         skip)
             echo "Skipping frontend build (FRONTEND_MODE=skip)."
             ;;
         *)
-            echo "Invalid FRONTEND_MODE: ${FRONTEND_MODE}. Use build, watch, or skip." >&2
+            echo "Invalid FRONTEND_MODE: ${FRONTEND_MODE}. Use build or skip." >&2
             exit 1
             ;;
     esac
 }
 
+# next.config.ts builds with output: 'standalone'. Its server.js serves
+# .next/static and public only when they sit next to it (the Docker image
+# copies them the same way).
+prepare_standalone_frontend() {
+    local standalone="${FRONTEND_DIR}/.next/standalone"
+    if [ ! -f "${standalone}/server.js" ]; then
+        echo "Standalone build missing: ${standalone}/server.js (did pnpm build succeed?)" >&2
+        exit 1
+    fi
+    rm -rf "${standalone}/.next/static" "${standalone}/public"
+    mkdir -p "${standalone}/.next"
+    cp -a "${FRONTEND_DIR}/.next/static" "${standalone}/.next/static"
+    cp -a "${FRONTEND_DIR}/public" "${standalone}/public"
+}
+
 setup_next_service() {
-    if [ ! -f "${FRONTEND_DIR}/package.json" ]; then
-        echo "Cannot create Next service, package.json missing: ${FRONTEND_DIR}" >&2
+    if [ ! -f "${FRONTEND_DIR}/.next/standalone/server.js" ]; then
+        if [ "$FRONTEND_MODE" = "skip" ]; then
+            echo "No frontend build yet (FRONTEND_MODE=skip): not installing ${NEXT_SERVICE_NAME}."
+            return 0
+        fi
+        echo "Cannot create Next service, standalone build missing: ${FRONTEND_DIR}/.next/standalone/server.js" >&2
         exit 1
     fi
 
+    # The build uses output: 'standalone', which "next start" does not serve
+    # (see prepare_standalone_frontend). Listen on localhost only: nginx is the
+    # public entry point.
     cat >"$NEXT_SERVICE_FILE" <<EOF
 [Unit]
 Description=FeatherPanel Next.js Frontend
-After=network.target
+After=network.target featherpanel-backend.service
 
 [Service]
 Type=simple
 User=root
 Group=root
-WorkingDirectory=${FRONTEND_DIR}
+WorkingDirectory=${FRONTEND_DIR}/.next/standalone
 Environment=NODE_ENV=production
-Environment=PORT=3000
-ExecStart=/bin/bash -lc 'export NVM_DIR=/root/.nvm && [ -s "\$NVM_DIR/nvm.sh" ] && . "\$NVM_DIR/nvm.sh" && pnpm start'
+Environment=PORT=${NEXT_PORT}
+Environment=HOSTNAME=127.0.0.1
+Environment=INTERNAL_API_URL=http://127.0.0.1:8721
+Environment=TRANSLATIONS_DIR=${BACKEND_DIR}/public/translations
+ExecStart=/bin/bash -c 'export NVM_DIR=${NVM_DIR_ROOT} && . "\$NVM_DIR/nvm.sh" && nvm use --silent ${NODE_VERSION} && exec node server.js'
 Restart=always
 RestartSec=5
 KillSignal=SIGINT
@@ -335,6 +475,42 @@ EOF
     systemctl daemon-reload
     systemctl enable "${NEXT_SERVICE_NAME}"
     systemctl restart "${NEXT_SERVICE_NAME}"
+}
+
+setup_mcp_service() {
+    if [ ! -f "${MCP_DIR}/dist/index.js" ]; then
+        echo "MCP server not built (${MCP_DIR}/dist/index.js missing); skipping its service."
+        return 0
+    fi
+    mkdir -p "$MCP_DATA_DIR"
+    chmod 0700 "$MCP_DATA_DIR"
+
+    cat >"$MCP_SERVICE_FILE" <<EOF
+[Unit]
+Description=FeatherPanel MCP server
+After=network.target featherpanel-backend.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=${MCP_DIR}
+Environment=NODE_ENV=production
+Environment=FEATHERPANEL_URL=http://127.0.0.1:8721
+Environment=MCP_HOST=127.0.0.1
+Environment=MCP_PORT=${MCP_PORT}
+Environment=MCP_OAUTH_STORE_PATH=${MCP_DATA_DIR}/oauth-store.json
+ExecStart=/bin/bash -c 'export NVM_DIR=${NVM_DIR_ROOT} && . "\$NVM_DIR/nvm.sh" && nvm use --silent ${NODE_VERSION} && exec node dist/index.js'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    systemctl daemon-reload
+    systemctl enable "${MCP_SERVICE_NAME}"
+    systemctl restart "${MCP_SERVICE_NAME}"
 }
 
 configure_database() {
@@ -492,6 +668,8 @@ setup_runner_service() {
         else
             sed -i "/^Environment=\"RUST_LOG=.*\"/a EnvironmentFile=${panel_env_file}" "$RUNNER_SERVICE_FILE"
         fi
+        # The VNC proxy defaults to 0.0.0.0; nginx proxies /vnc-proxy/ to it locally.
+        sed -i "/^Environment=\"RUST_LOG=.*\"/a Environment=\"VNC_PROXY_LISTEN=127.0.0.1:${VNC_PROXY_PORT}\"\nEnvironment=\"LOG_DIR=${BACKEND_DIR}/storage/logs\"" "$RUNNER_SERVICE_FILE"
     else
         cat >"$RUNNER_SERVICE_FILE" <<EOF
 [Unit]
@@ -504,6 +682,8 @@ User=root
 Group=root
 WorkingDirectory=${RUNNER_DIR}
 Environment="RUST_LOG=info"
+Environment="VNC_PROXY_LISTEN=127.0.0.1:${VNC_PROXY_PORT}"
+Environment="LOG_DIR=${BACKEND_DIR}/storage/logs"
 EnvironmentFile=${panel_env_file}
 ExecStart=${RUNNER_DIR}/target/release/async-runner
 Restart=always
@@ -519,12 +699,9 @@ EOF
     systemctl restart "${RUNNER_SERVICE_NAME}"
 }
 
-write_nginx_config_no_ssl() {
-    cat >"$NGINX_SITE_FILE" <<EOF
-server {
-    listen 80;
-    server_name ${PANEL_DOMAIN};
-
+# Locations shared by every panel server block (HTTP, HTTPS, Cloudflare tunnel).
+nginx_panel_locations() {
+    cat <<EOF
     client_max_body_size 100m;
     client_body_timeout 120s;
     sendfile off;
@@ -597,6 +774,32 @@ server {
         alias ${BACKEND_DIR}/public/components/;
     }
 
+    # Proxmox VNC console websocket, served by the async runner (VNC_PROXY_LISTEN).
+    location ^~ /vnc-proxy/ {
+        proxy_pass http://127.0.0.1:${VNC_PROXY_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 1h;
+    }
+
+    # FeatherPanel MCP server (Streamable HTTP + its OAuth endpoints), as in the Docker Caddyfile.
+    location ~ ^/(mcp|\.well-known/oauth-protected-resource|\.well-known/oauth-authorization-server|authorize|token|register|revoke|oauth)(/|\$) {
+        proxy_pass http://127.0.0.1:${MCP_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_buffering off;
+        proxy_read_timeout 24h;
+    }
+
     location / {
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
@@ -609,8 +812,18 @@ server {
         proxy_buffer_size 128k;
         proxy_buffers 8 128k;
         proxy_busy_buffers_size 256k;
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:${NEXT_PORT};
     }
+EOF
+}
+
+write_nginx_config_no_ssl() {
+    cat >"$NGINX_SITE_FILE" <<EOF
+server {
+    listen 80;
+    server_name ${PANEL_DOMAIN};
+
+$(nginx_panel_locations)
 }
 EOF
 }
@@ -621,92 +834,7 @@ server {
     listen 127.0.0.1:${CF_TUNNEL_LOCAL_PORT};
     server_name localhost;
 
-    client_max_body_size 100m;
-    client_body_timeout 120s;
-    sendfile off;
-
-    add_header X-Content-Type-Options nosniff;
-    add_header X-XSS-Protection "1; mode=block";
-    add_header Referrer-Policy same-origin;
-    proxy_hide_header X-Powered-By;
-    proxy_hide_header Server;
-
-    # Live updates (Mercure, served by FrankenPHP): an unbuffered event stream.
-    location /api/mercure {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 1h;
-    }
-
-    location /api {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location /pma {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location /webmail {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location ^~ /attachments/ {
-        root ${BACKEND_DIR}/public;
-        # Uploaded files: raster images display inline, everything else is a download.
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" always;
-        add_header Content-Disposition "attachment" always;
-        location ~* (\.php\$|\.secret\$|/\.ht) {
-            deny all;
-            return 403;
-        }
-        location ~* \.(png|jpe?g|gif|webp|bmp|ico)\$ {
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" always;
-        }
-    }
-
-    location ^~ /addons/ {
-        alias ${BACKEND_DIR}/public/addons/;
-    }
-
-    location ^~ /components/ {
-        alias ${BACKEND_DIR}/public/components/;
-    }
-
-    location / {
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        # Next.js Link preload headers (fonts/CSS) exceed default 4k/8k upstream header buffer
-        proxy_buffer_size 128k;
-        proxy_buffers 8 128k;
-        proxy_busy_buffers_size 256k;
-        proxy_pass http://127.0.0.1:3000;
-    }
+$(nginx_panel_locations)
 }
 EOF
 }
@@ -730,92 +858,7 @@ server {
     ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305";
     ssl_prefer_server_ciphers on;
 
-    client_max_body_size 100m;
-    client_body_timeout 120s;
-    sendfile off;
-
-    add_header X-Content-Type-Options nosniff;
-    add_header X-XSS-Protection "1; mode=block";
-    add_header Referrer-Policy same-origin;
-    proxy_hide_header X-Powered-By;
-    proxy_hide_header Server;
-
-    # Live updates (Mercure, served by FrankenPHP): an unbuffered event stream.
-    location /api/mercure {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 1h;
-    }
-
-    location /api {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location /pma {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location /webmail {
-        proxy_pass http://127.0.0.1:8721;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    location ^~ /attachments/ {
-        root ${BACKEND_DIR}/public;
-        # Uploaded files: raster images display inline, everything else is a download.
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" always;
-        add_header Content-Disposition "attachment" always;
-        location ~* (\.php\$|\.secret\$|/\.ht) {
-            deny all;
-            return 403;
-        }
-        location ~* \.(png|jpe?g|gif|webp|bmp|ico)\$ {
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" always;
-        }
-    }
-
-    location ^~ /addons/ {
-        alias ${BACKEND_DIR}/public/addons/;
-    }
-
-    location ^~ /components/ {
-        alias ${BACKEND_DIR}/public/components/;
-    }
-
-    location / {
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        # Next.js Link preload headers (fonts/CSS) exceed default 4k/8k upstream header buffer
-        proxy_buffer_size 128k;
-        proxy_buffers 8 128k;
-        proxy_busy_buffers_size 256k;
-        proxy_pass http://127.0.0.1:3000;
-    }
+$(nginx_panel_locations)
 }
 EOF
 }
@@ -836,8 +879,8 @@ obtain_ssl_certificate() {
 
 configure_cloudflare_tunnel() {
     if [ -z "$CF_TUNNEL_TOKEN" ]; then
-        if [ -t 0 ] || [ -r /dev/tty ]; then
-            read -r -p "Enter Cloudflare Tunnel token: " CF_TUNNEL_TOKEN </dev/tty
+        if can_prompt; then
+            read -r -p "Enter Cloudflare Tunnel token: " CF_TUNNEL_TOKEN </dev/tty || CF_TUNNEL_TOKEN=""
         fi
     fi
     if [ -z "$CF_TUNNEL_TOKEN" ]; then
@@ -908,12 +951,16 @@ configure_nginx() {
         if [ "$ENABLE_SSL" = "y" ] || [ "$ENABLE_SSL" = "Y" ] || [ "$ENABLE_SSL" = "yes" ] || [ "$ENABLE_SSL" = "YES" ]; then
             install_ssl_tools
             show_dns_setup_instructions "$PANEL_DOMAIN"
-            if [ -t 0 ] || [ -r /dev/tty ]; then
-                read -r -p "Press Enter after DNS records are created and propagated..." _ </dev/tty
+            if can_prompt; then
+                read -r -p "Press Enter after DNS records are created and propagated..." _ </dev/tty || true
             fi
 
             if ! domain_has_dns_record "$PANEL_DOMAIN"; then
                 echo "DNS for ${PANEL_DOMAIN} is not resolving yet."
+                if ! can_prompt; then
+                    echo "Continuing without SSL. Add it later from the installer SSL menu once DNS resolves."
+                    return 0
+                fi
                 if [ "$(prompt_yes_no_default_no "Continue without SSL for now? (y/n): ")" = "true" ]; then
                     echo "Continuing without SSL. You can add SSL later from installer SSL menu."
                     return 0
@@ -927,7 +974,7 @@ configure_nginx() {
                 enable_and_reload_nginx
             else
                 echo "Certificate issuance failed."
-                if [ "$(prompt_yes_no_default_no "Continue without SSL for now? (y/n): ")" = "true" ]; then
+                if ! can_prompt || [ "$(prompt_yes_no_default_no "Continue without SSL for now? (y/n): ")" = "true" ]; then
                     echo "Continuing without SSL. You can add SSL later from installer SSL menu."
                 else
                     exit 1
@@ -954,6 +1001,8 @@ main() {
     sync_repo
     load_frankenphp_lib
     set_runtime_permissions
+    step "Checking Node.js toolchain (Node ${NODE_VERSION}, pnpm)..."
+    ensure_node_toolchain
     step "Installing backend dependencies..."
     install_backend_deps
     step "Installing frontend dependencies..."
@@ -961,6 +1010,9 @@ main() {
     step "Configuring database user and schema..."
     resolve_db_password
     configure_database
+    step "Configuring Redis password..."
+    resolve_redis_password
+    configure_redis
     step "Writing application environment configuration..."
     setup_application_database_connection
     set_runtime_permissions
@@ -977,10 +1029,15 @@ main() {
     step "Configuring Nginx / Cloudflare tunnel integration..."
     configure_nginx
     configure_cron
-    step "Building/watching frontend..."
+    step "Building frontend..."
     build_or_watch_frontend
     step "Installing frontend service..."
     setup_next_service
+    step "Building MCP server..."
+    build_mcp
+    set_runtime_permissions
+    step "Installing MCP service..."
+    setup_mcp_service
     step "Panel source installation completed."
 }
 

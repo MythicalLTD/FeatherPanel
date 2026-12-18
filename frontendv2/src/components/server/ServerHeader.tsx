@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { useTheme } from '@/contexts/ThemeContext';
 import { resolveSpellBannerUrl, type ServerSpellBannerStyle } from '@/lib/server-spell-banner';
 import { ServiceExpiryChip } from '@/components/common/ServiceExpiryChip';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 
 interface ServerHeaderProps {
     serverName: string;
@@ -167,32 +168,12 @@ export default function ServerHeader({
     const isOfflineStatus = (status: string) => status === 'stopped' || status === 'offline' || status === 'error';
     const isRunningStatus = (status: string) => status === 'running' || status === 'starting';
 
-    const statusDot = (status: string) => {
-        switch (status) {
-            case 'running':
-                return 'bg-emerald-500';
-            case 'starting':
-            case 'stopping':
-            case 'installing':
-                return 'bg-amber-500 animate-pulse';
-            case 'error':
-                return 'bg-destructive';
-            default:
-                return 'bg-muted-foreground/50';
-        }
-    };
-
     const chipClass =
-        'border-border/50 bg-muted/40 inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-xs';
+        'border-border inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-xs';
 
     const metaRow = (
         <div className='flex flex-wrap items-center gap-2'>
-            <span className={chipClass}>
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', statusDot(serverStatus))} aria-hidden />
-                <span className='font-medium'>
-                    {statusLabel ?? t(`servers.status.${serverStatus}`, { defaultValue: serverStatus })}
-                </span>
-            </span>
+            <StatusBadge status={serverStatus} t={t} label={statusLabel} />
             {address ? <ServerAddressChip host={address} port={port} className='hidden sm:inline-flex' /> : null}
             {uptime ? (
                 <span className={chipClass} title={t('servers.console.info_cards.uptime')}>
@@ -200,7 +181,7 @@ export default function ServerHeader({
                     <span className='tabular-nums'>{uptime}</span>
                 </span>
             ) : null}
-            <ServiceExpiryChip expiresAt={expiresAt} />
+            <ServiceExpiryChip expiresAt={expiresAt} compact />
             {nodeName || nodeLocation ? (
                 <span className={chipClass} title={t('servers.node')}>
                     {nodeLocationFlag ? (
@@ -308,8 +289,8 @@ export default function ServerHeader({
         isPhone && typeof document !== 'undefined' ? createPortal(powerGridInner, document.body) : powerGridInner;
 
     const powerButtons = extraActions ? (
-        <div className='flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'>
-            <div className='flex flex-wrap items-center gap-2'>{extraActions}</div>
+        <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:shrink-0'>
+            <div className='flex items-center gap-2'>{extraActions}</div>
             {powerGrid}
         </div>
     ) : (
@@ -342,7 +323,7 @@ export default function ServerHeader({
     // Banner styles (strip / cover / hero) all render the spell art behind the hero, faded towards the
     // text so it stays readable; "off" keeps a plain card.
     return (
-        <div className='fp-surface relative overflow-hidden rounded-xl border'>
+        <div className='fp-surface relative overflow-hidden rounded-lg border'>
             {resolvedBanner ? (
                 <div className='pointer-events-none absolute inset-0' aria-hidden>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -351,20 +332,20 @@ export default function ServerHeader({
                         alt=''
                         className={cn(
                             'absolute inset-y-0 right-0 h-full object-cover',
-                            style === 'hero' ? 'w-full opacity-50' : 'w-full opacity-40 sm:w-2/3',
+                            style === 'hero' ? 'w-full opacity-30' : 'w-full opacity-25 sm:w-1/2',
                         )}
                     />
-                    <div className='from-card via-card/85 to-card/30 absolute inset-0 bg-gradient-to-r' />
+                    <div className='fp-fade-r absolute inset-0 [--fp-fade-to:0.3]' />
                 </div>
             ) : null}
             <div className='relative flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-end lg:justify-between'>
                 <div className='min-w-0 space-y-3'>
                     <div className='flex min-w-0 items-center gap-3'>
-                        <span className='bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
-                            <TitleIcon className='h-5 w-5' aria-hidden />
+                        <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                            <TitleIcon className='h-4 w-4' aria-hidden />
                         </span>
                         <div className='min-w-0'>
-                            <h1 className='truncate text-xl font-semibold tracking-tight sm:text-2xl'>{serverName}</h1>
+                            <h1 className='truncate text-lg font-semibold tracking-tight sm:text-xl'>{serverName}</h1>
                             {description ? (
                                 <p className='text-muted-foreground line-clamp-1 text-sm'>{description}</p>
                             ) : null}

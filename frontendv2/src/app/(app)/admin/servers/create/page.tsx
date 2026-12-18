@@ -84,6 +84,7 @@ const initialFormData: ServerFormData = {
     name: '',
     description: '',
     ownerId: null,
+    isSystem: false,
     skipScripts: false,
     showOnStatus: true,
     autoStart: false,
@@ -702,7 +703,7 @@ export default function CreateServerPage() {
             toast.error(t('admin.servers.form.wizard.validation.name_required'));
             return false;
         }
-        if (!formData.ownerId) {
+        if (!formData.isSystem && !formData.ownerId) {
             toast.error(t('admin.servers.form.wizard.validation.owner_required'));
             return false;
         }
@@ -773,7 +774,7 @@ export default function CreateServerPage() {
                     toast.error(t('admin.servers.form.wizard.validation.name_required'));
                     return false;
                 }
-                if (!formData.ownerId) {
+                if (!formData.isSystem && !formData.ownerId) {
                     toast.error(t('admin.servers.form.wizard.validation.owner_required'));
                     return false;
                 }
@@ -864,7 +865,8 @@ export default function CreateServerPage() {
                 location_id: usingAutoNode ? formData.locationId : undefined,
                 name: formData.name,
                 description: formData.description?.trim() || null,
-                owner_id: formData.ownerId,
+                owner_id: formData.isSystem ? null : formData.ownerId,
+                is_system: formData.isSystem,
                 memory: formData.memoryUnlimited ? 0 : formData.memory,
                 swap: formData.swapType === 'disabled' ? 0 : formData.swapType === 'unlimited' ? -1 : formData.swap,
                 disk: formData.diskUnlimited ? 0 : formData.disk,
@@ -1092,7 +1094,7 @@ export default function CreateServerPage() {
     const navDisabled = wizardBlockedByInfra || wizardNavWaitingInfra;
 
     return (
-        <div className='mx-auto max-w-5xl pb-20'>
+        <div className='max-w-5xl pb-20'>
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'top-of-page')} />
 
             <PageHeader
@@ -1110,7 +1112,7 @@ export default function CreateServerPage() {
             <WidgetRenderer widgets={getWidgets('admin-servers-create', 'after-header')} />
 
             {(fromBackup || fromBackupLoading) && (
-                <div className='fp-surface mt-6 rounded-2xl border p-4'>
+                <div className='fp-surface mt-6 rounded-lg border p-4'>
                     {fromBackupLoading || !fromBackup ? (
                         <div className='text-muted-foreground flex items-center gap-2 text-sm'>
                             <Loader2 className='h-4 w-4 animate-spin' />
@@ -1118,8 +1120,8 @@ export default function CreateServerPage() {
                         </div>
                     ) : (
                         <div className='flex gap-3'>
-                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
-                                <ArchiveRestore className='h-5 w-5' aria-hidden />
+                            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                                <ArchiveRestore className='h-4 w-4' aria-hidden />
                             </div>
                             <div className='min-w-0 flex-1 space-y-2'>
                                 <p className='text-sm leading-snug font-semibold'>
@@ -1171,11 +1173,11 @@ export default function CreateServerPage() {
             )}
 
             {infraGate.status === 'blocked' && (
-                <div className='fp-surface mt-6 rounded-2xl border'>
+                <div className='fp-surface mt-6 rounded-lg border'>
                     <div className='flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
                         <div className='flex min-w-0 flex-1 gap-3'>
-                            <div className='bg-primary/12 text-primary ring-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1'>
-                                <AlertTriangle className='h-5 w-5' aria-hidden />
+                            <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
+                                <AlertTriangle className='h-4 w-4' aria-hidden />
                             </div>
                             <div className='min-w-0 space-y-1'>
                                 <p className='text-sm leading-snug font-semibold'>
@@ -1199,13 +1201,13 @@ export default function CreateServerPage() {
                                 type='button'
                                 variant='ghost'
                                 size='icon'
-                                className='text-muted-foreground hover:text-foreground h-10 w-10 rounded-xl'
+                                className='text-muted-foreground hover:text-foreground h-9 w-9'
                                 title={t('admin.servers.form.infra_refresh_check')}
                                 onClick={() => void refreshInfrastructureCheck()}
                             >
                                 <RefreshCw className='h-4 w-4' />
                             </Button>
-                            <Button asChild className='h-10 min-w-34 rounded-xl px-5'>
+                            <Button asChild className='min-w-34 px-5'>
                                 <Link
                                     href={infraGate.gameLocations === 0 ? '/admin/locations' : '/admin/nodes/create'}
                                     className='inline-flex items-center justify-center gap-2'
@@ -1228,12 +1230,12 @@ export default function CreateServerPage() {
                 </div>
             )}
 
-            <div className='bg-card border-border mt-6 mb-8 rounded-xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-6 mb-6 rounded-lg border px-4 py-3.5'>
                 <StepIndicator steps={wizardSteps} currentStep={currentStep} onStepClick={setCurrentStep} />
             </div>
 
             {autoFilledOnStep.length > 0 ? (
-                <div className='border-primary/30 bg-primary/5 mb-6 flex items-start gap-3 rounded-xl border p-4 text-sm'>
+                <div className='border-primary/30 bg-primary/5 mb-6 flex items-start gap-3 rounded-lg border p-4 text-sm'>
                     <Sparkles className='text-primary mt-0.5 h-4 w-4 shrink-0' aria-hidden />
                     <p>
                         {t('admin.servers.form.wizard.autofill.note', {
@@ -1301,7 +1303,7 @@ export default function CreateServerPage() {
                 {currentStep === 6 && <Step6Review {...stepProps} />}
             </div>
 
-            <div className='bg-card border-border mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-6'>
+            <div className='fp-surface mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 sm:p-6'>
                 <Button variant='outline' onClick={handlePrevious} disabled={currentStep === 1} className='gap-2'>
                     <ChevronLeft className='h-4 w-4' />
                     {t('admin.servers.form.wizard.previous')}
@@ -1504,7 +1506,7 @@ function SelectionSheet<T extends { id: number | string }>({
                             placeholder={t('common.search')}
                             value={search}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            className='pl-10'
+                            className='pl-9'
                         />
                     </div>
 
@@ -1524,7 +1526,7 @@ function SelectionSheet<T extends { id: number | string }>({
                                 <button
                                     key={item.id}
                                     onClick={() => onSelect(item)}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full cursor-pointer rounded-xl border p-3 text-left transition-all'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full cursor-pointer rounded-lg border p-3 text-left transition-all'
                                 >
                                     {renderItem(item)}
                                 </button>

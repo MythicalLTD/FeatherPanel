@@ -36,6 +36,7 @@ class Allocation
         int $limit = 10,
         int $offset = 0,
         bool $notUsed = false,
+        ?array $allowedNodeIds = null,
     ): array {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT a.*, s.name as server_name, s.uuid as server_uuid 
@@ -43,6 +44,10 @@ class Allocation
                 LEFT JOIN featherpanel_servers s ON a.server_id = s.id';
         $params = [];
         $conditions = [];
+
+        if ($allowedNodeIds !== null) {
+            $conditions[] = self::nodeScopeCondition('a.node_id', $allowedNodeIds);
+        }
 
         if ($search !== null) {
             $conditions[] = '(a.ip LIKE :search OR a.ip_alias LIKE :search OR a.notes LIKE :search OR CAST(a.port AS CHAR) LIKE :search)';
@@ -83,10 +88,10 @@ class Allocation
     /**
      * Get allocation by ID.
      */
-    public static function getById(int $id): ?array
+    public static function getById(int $id, bool $forUpdate = false): ?array
     {
         $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT * FROM ' . self::$table . ' WHERE id = :id LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : ''));
         $stmt->execute(['id' => $id]);
 
         return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
@@ -205,10 +210,13 @@ class Allocation
     /**
      * Get available allocations (not assigned to any server).
      */
-    public static function getAvailable(int $limit = 10, int $offset = 0, ?int $nodeId = null): array
+    public static function getAvailable(int $limit = 10, int $offset = 0, ?int $nodeId = null, ?array $allowedNodeIds = null): array
     {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT * FROM ' . self::$table . ' WHERE server_id IS NULL';
+        if ($allowedNodeIds !== null) {
+            $sql .= ' AND ' . self::nodeScopeCondition('node_id', $allowedNodeIds);
+        }
         if ($nodeId !== null && $nodeId > 0) {
             $sql .= ' AND node_id = :node_id';
         }
@@ -232,11 +240,16 @@ class Allocation
         ?int $nodeId = null,
         ?int $serverId = null,
         bool $notUsed = false,
+        ?array $allowedNodeIds = null,
     ): int {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' a';
         $params = [];
         $conditions = [];
+
+        if ($allowedNodeIds !== null) {
+            $conditions[] = self::nodeScopeCondition('a.node_id', $allowedNodeIds);
+        }
 
         if ($search !== null) {
             $conditions[] = '(a.ip LIKE :search OR a.ip_alias LIKE :search OR a.notes LIKE :search OR CAST(a.port AS CHAR) LIKE :search)';
@@ -274,10 +287,13 @@ class Allocation
     /**
      * Get count of available allocations.
      */
-    public static function getAvailableCount(?int $nodeId = null): int
+    public static function getAvailableCount(?int $nodeId = null, ?array $allowedNodeIds = null): int
     {
         $pdo = Database::getPdoConnection();
         $sql = 'SELECT COUNT(*) FROM ' . self::$table . ' WHERE server_id IS NULL';
+        if ($allowedNodeIds !== null) {
+            $sql .= ' AND ' . self::nodeScopeCondition('node_id', $allowedNodeIds);
+        }
         if ($nodeId !== null && $nodeId > 0) {
             $sql .= ' AND node_id = :node_id';
         }
@@ -848,6 +864,23 @@ class Allocation
     }
 
     /**
+     * IDs of the servers holding an allocation on a node and IP address.
+     *
+     * @return list<int>
+     */
+    public static function getServerIdsByNodeAndIp(int $nodeId, string $ip): array
+    {
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('SELECT DISTINCT server_id FROM ' . self::$table . ' WHERE node_id = :node_id AND ip = :ip AND server_id IS NOT NULL');
+        $stmt->execute([
+            'node_id' => $nodeId,
+            'ip' => $ip,
+        ]);
+
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
      * Update the IP and/or IP alias for every allocation on a node using a specific IP.
      */
     public static function updateAddressByNodeAndIp(int $nodeId, string $fromIp, ?string $toIp, mixed $ipAlias, bool $updateAlias): array | false
@@ -1057,5 +1090,21 @@ class Allocation
         $stmt->execute();
 
         return $stmt->rowCount();
+    }
+
+    /**
+     * SQL condition limiting a node column to the given ids. Ids are cast to int,
+     * and an empty list matches nothing.
+     *
+     * @param list<int> $nodeIds
+     */
+    private static function nodeScopeCondition(string $column, array $nodeIds): string
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $nodeIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return '1 = 0';
+        }
+
+        return $column . ' IN (' . implode(',', $ids) . ')';
     }
 }

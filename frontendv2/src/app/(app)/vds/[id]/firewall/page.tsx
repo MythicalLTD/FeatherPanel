@@ -15,15 +15,16 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { VdsUsagePill } from '@/components/vds/VdsUsagePill';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
 import {
     ArrowDownLeft,
+    Ban,
+    ListChecks,
+    ShieldOff,
     ArrowUpRight,
-    Globe,
     Loader2,
     Plus,
     RefreshCw,
@@ -40,7 +41,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { PageCard } from '@/components/featherui/PageCard';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { VdsPageHeader } from '@/components/vds/VdsPageHeader';
 import { VdsPageLoading } from '@/components/vds/VdsPageLoading';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -83,10 +84,10 @@ const EMPTY_RULE: {
     comment: '',
 };
 
-const ACTION_STYLE: Record<string, string> = {
-    ACCEPT: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    DROP: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    REJECT: 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+const ACTION_DOT: Record<string, string> = {
+    ACCEPT: 'bg-emerald-500',
+    DROP: 'bg-red-500',
+    REJECT: 'bg-amber-500',
 };
 
 function Segmented<T extends string>({
@@ -137,7 +138,7 @@ function Segmented<T extends string>({
 
 function OptionRow({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <div className='fp-surface-inset flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
             <div className='min-w-0 space-y-0.5'>
                 <p className='text-sm font-medium'>{title}</p>
                 <p className='text-muted-foreground text-sm'>{hint}</p>
@@ -222,17 +223,46 @@ export default function VdsFirewallPage() {
 
     const limitReached = state.rules.length >= state.features.max_rules;
     const policy = (['ACCEPT', 'DROP', 'REJECT'].includes(state.policy_in) ? state.policy_in : 'ACCEPT') as Policy;
+    const activeRules = state.rules.filter((r) => r.enabled !== false);
+    const blocking = activeRules.filter((r) => r.action !== 'ACCEPT').length;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'enabled',
+            label: t('vds.firewall.stats.status'),
+            icon: state.enabled ? ShieldCheck : ShieldOff,
+            value: state.enabled ? t('vds.firewall.stats.on') : t('vds.firewall.stats.off'),
+            tone: state.enabled ? 'default' : 'warning',
+            sub: state.enabled ? t('vds.firewall.stats.on_hint') : t('vds.firewall.stats.off_hint'),
+        },
+        {
+            key: 'policy',
+            label: t('vds.firewall.stats.policy'),
+            icon: Shield,
+            value: t(`vds.firewall.actions.${policy.toLowerCase()}`),
+            sub: policy === 'ACCEPT' ? t('vds.firewall.stats.policy_open') : t('vds.firewall.stats.policy_closed'),
+        },
+        {
+            key: 'rules',
+            label: t('vds.firewall.stats.rules'),
+            icon: ListChecks,
+            value: `${state.rules.length} / ${state.features.max_rules}`,
+            segments: { filled: state.rules.length, total: state.features.max_rules },
+            sub: t('vds.firewall.stats.active_count', { count: String(activeRules.length) }),
+        },
+        {
+            key: 'blocking',
+            label: t('vds.firewall.stats.blocking'),
+            icon: Ban,
+            value: String(blocking),
+            sub: t('vds.firewall.stats.allowing_count', { count: String(activeRules.length - blocking) }),
+        },
+    ];
 
     return (
         <div className='space-y-6 pb-12'>
             <VdsPageHeader
                 title={t('vds.firewall.title')}
-                description={
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                        <span>{t('vds.firewall.description')}</span>
-                        <VdsUsagePill used={state.rules.length} max={state.features.max_rules} />
-                    </div>
-                }
+                description={t('vds.firewall.description')}
                 actions={
                     <div className='flex items-center gap-2'>
                         <Button variant='outline' onClick={() => void load()} disabled={loading}>
@@ -246,6 +276,90 @@ export default function VdsFirewallPage() {
                     </div>
                 }
             />
+
+            <StatBand items={statItems} />
+
+            {state.rules.length === 0 ? (
+                <EmptyState
+                    icon={Shield}
+                    title={t('vds.firewall.empty_title')}
+                    description={t('vds.firewall.empty_description')}
+                />
+            ) : (
+                <div className='fp-surface overflow-hidden rounded-lg border'>
+                    <div className='text-muted-foreground border-border/60 hidden grid-cols-[2.5rem_6rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-3 border-b px-4 py-2 text-xs font-medium sm:grid'>
+                        <span />
+                        <span>{t('vds.firewall.action')}</span>
+                        <span>{t('vds.firewall.stats.col_match')}</span>
+                        <span>{t('vds.firewall.stats.col_source')}</span>
+                        <span />
+                    </div>
+                    <ul className='divide-border/60 divide-y'>
+                        {state.rules.map((r) => {
+                            const DirIcon = r.type === 'in' ? ArrowDownLeft : ArrowUpRight;
+                            return (
+                                <li
+                                    key={r.pos}
+                                    className={cn(
+                                        'grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:grid-cols-[2.5rem_6rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem]',
+                                        r.enabled === false && 'opacity-60',
+                                    )}
+                                >
+                                    <span
+                                        className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg border'
+                                        title={r.type === 'in' ? t('vds.firewall.in') : t('vds.firewall.out')}
+                                    >
+                                        <DirIcon className='h-4 w-4' />
+                                    </span>
+                                    <span className='hidden sm:block'>
+                                        <span className='text-foreground/85 inline-flex items-center gap-1.5 text-xs font-medium'>
+                                            <span
+                                                className={cn(
+                                                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                                                    ACTION_DOT[r.action] ?? 'bg-muted-foreground',
+                                                )}
+                                            />
+                                            {t(`vds.firewall.actions.${r.action.toLowerCase()}`)}
+                                        </span>
+                                    </span>
+                                    <span className='min-w-0'>
+                                        <span className='block truncate font-mono text-sm'>
+                                            {(r.proto || t('vds.firewall.any')).toUpperCase()}
+                                            {r.dport ? ` :${r.dport}` : ''}
+                                        </span>
+                                        <span className='text-muted-foreground block truncate text-xs'>
+                                            <span className='sm:hidden'>
+                                                {t(`vds.firewall.actions.${r.action.toLowerCase()}`)} ·{' '}
+                                                {r.source || t('vds.firewall.anywhere')}
+                                                {r.comment ? ' · ' : ''}
+                                            </span>
+                                            {r.comment || (
+                                                <span className='hidden sm:inline'>
+                                                    {r.type === 'in' ? t('vds.firewall.in') : t('vds.firewall.out')}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </span>
+                                    <span className='text-muted-foreground hidden min-w-0 truncate font-mono text-xs sm:block'>
+                                        {r.source || t('vds.firewall.anywhere')}
+                                    </span>
+                                    <Button
+                                        variant='ghost'
+                                        size='icon'
+                                        disabled={!canManage}
+                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 justify-self-end'
+                                        onClick={() => setRemove(r)}
+                                        aria-label={t('vds.firewall.delete_rule')}
+                                        title={t('vds.firewall.delete_rule')}
+                                    >
+                                        <Trash2 className='h-4 w-4' />
+                                    </Button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
 
             <PageCard
                 title={t('vds.firewall.options_title')}
@@ -272,7 +386,7 @@ export default function VdsFirewallPage() {
                     </OptionRow>
 
                     {state.features.presets.length > 0 && (
-                        <div className='fp-surface-inset space-y-3 rounded-xl border p-4'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                             <div>
                                 <p className='text-sm font-medium'>{t('vds.firewall.presets')}</p>
                                 <p className='text-muted-foreground text-sm'>{t('vds.firewall.presets_hint')}</p>
@@ -300,55 +414,6 @@ export default function VdsFirewallPage() {
                     )}
                 </div>
             </PageCard>
-
-            {state.rules.length === 0 ? (
-                <EmptyState
-                    icon={Shield}
-                    title={t('vds.firewall.empty_title')}
-                    description={t('vds.firewall.empty_description')}
-                />
-            ) : (
-                <div className='grid grid-cols-1 gap-3'>
-                    {state.rules.map((r) => (
-                        <ResourceCard
-                            key={r.pos}
-                            icon={r.type === 'in' ? ArrowDownLeft : ArrowUpRight}
-                            title={`${r.type === 'in' ? t('vds.firewall.in') : t('vds.firewall.out')} · ${(r.proto || t('vds.firewall.any')).toUpperCase()}${r.dport ? ' :' + r.dport : ''}`}
-                            description={
-                                <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-sm'>
-                                    <span className='bg-muted/60 border-border/50 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-xs'>
-                                        <Globe className='h-3 w-3 opacity-60' />
-                                        {r.source || t('vds.firewall.anywhere')}
-                                    </span>
-                                    {r.comment && <span className='truncate'>{r.comment}</span>}
-                                </div>
-                            }
-                            badges={
-                                <span
-                                    className={cn(
-                                        'rounded-md px-2 py-0.5 text-xs font-semibold tracking-wide',
-                                        ACTION_STYLE[r.action],
-                                    )}
-                                >
-                                    {t(`vds.firewall.actions.${r.action.toLowerCase()}`)}
-                                </span>
-                            }
-                            actions={
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    disabled={!canManage}
-                                    className='text-red-500 hover:bg-red-500/10'
-                                    onClick={() => setRemove(r)}
-                                    aria-label={t('vds.firewall.delete_rule')}
-                                >
-                                    <Trash2 className='h-4 w-4' />
-                                </Button>
-                            }
-                        />
-                    ))}
-                </div>
-            )}
 
             <Dialog open={addOpen} onOpenChange={(o) => !busy && setAddOpen(o)} className='max-w-md space-y-4'>
                 <DialogHeader>

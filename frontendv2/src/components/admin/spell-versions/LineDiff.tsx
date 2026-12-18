@@ -88,9 +88,9 @@ export function LineDiff({ before, after, emptyLabel }: { before: unknown; after
                     className={
                         'flex px-2 font-mono whitespace-pre ' +
                         (line.op === 'add'
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : line.op === 'del'
-                              ? 'bg-red-500/10 text-red-700 dark:text-red-300'
+                              ? 'bg-red-500/10 text-red-700 dark:text-red-400'
                               : 'text-muted-foreground')
                     }
                 >

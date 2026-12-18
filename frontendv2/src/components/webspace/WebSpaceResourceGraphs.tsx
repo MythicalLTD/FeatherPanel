@@ -123,7 +123,7 @@ export function WebSpaceResourceGraphs({ uuidShort, memoryLimitBytes, diskLimitB
                         const limit = limits[m.key];
                         const peak = Math.max(...rows.map((r) => r[m.key]));
                         return (
-                            <div key={m.key} className='border-border/50 rounded-xl border p-3'>
+                            <div key={m.key} className='border-border/50 rounded-lg border p-3'>
                                 <div className='mb-2 flex items-baseline justify-between gap-2'>
                                     <span className='text-sm font-semibold'>{t(`webSpaces.graphs.${m.key}`)}</span>
                                     <span className='text-muted-foreground text-xs'>

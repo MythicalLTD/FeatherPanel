@@ -29,6 +29,7 @@ use App\Helpers\PanelIpBlockGuard;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\OidcIdTokenVerifier;
 use App\Helpers\EmailDomainValidator;
+use App\Services\Auth\OAuthRoleMapper;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Helpers\AbuseIPDBRegistrationGuard;
 use App\Services\Webhooks\WebhookDispatcher;
@@ -262,11 +263,16 @@ class OidcController
             return $this->oidcErrorRedirect('oidc_invalid_id_token', $isLinkFlow);
         }
         if ($tokenVerification['verdict'] === OidcIdTokenVerifier::VERDICT_UNVERIFIABLE) {
+            // A token whose signature cannot be checked is not an identity proof: the
+            // claims would rest on TLS of the token endpoint alone. Providers without a
+            // usable JWKS are an operator decision, not a silent default.
             $app->getLogger()->warning(
-                'OIDC id_token signature was NOT verified (unverified id_token signature!): '
+                'OIDC id_token signature was NOT verified: '
                 . $tokenVerification['reason'] . ' - provider: ' . $providerUuid
-                . ' - continuing with the previous behaviour for compatibility'
             );
+            if ($app->getConfig()->getSetting(ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN, 'false') !== 'true') {
+                return $this->oidcErrorRedirect('oidc_unverified_id_token', $isLinkFlow);
+            }
         }
 
         if (!isset($claims['iss']) || !is_string($claims['iss']) || rtrim($claims['iss'], '/') !== $issuerUrl) {
@@ -366,7 +372,9 @@ class OidcController
             return new RedirectResponse('/auth/login?error=oidc_user_not_found');
         }
 
+        $isNewUser = false;
         if (!$user) {
+            $isNewUser = true;
             $user = $this->autoProvisionUser($claims, $email, $providerId, $subject);
             if (!$user) {
                 return new RedirectResponse('/auth/login?error=oidc_provision_failed');
@@ -387,6 +395,14 @@ class OidcController
 
         if (($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true') {
             SsoIdentity::link((int) $user['id'], 'oidc:' . $providerId, $subject, is_string($email) ? $email : null);
+        }
+
+        // Claim to role rules (Admin > OAuth role mappings): always on first login, later only with sync on login.
+        if (
+            ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true'
+            && OAuthRoleMapper::apply($user, 'oidc:' . $providerId, $claims, $isNewUser) !== null
+        ) {
+            $user = User::getUserByUuid((string) $user['uuid']) ?? $user;
         }
 
         // The login page finishes the sign-in so two factor, ban and deletion checks apply.
@@ -592,7 +608,7 @@ class OidcController
 
         $uuid = User::generateUuid();
         $password = bin2hex(random_bytes(32));
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+        $hashedPassword = \App\Helpers\PasswordHasher::hash($password);
         $ip = CloudFlareRealIP::getRealIP();
 
         if (PanelIpBlockGuard::isBlocked($ip)) {

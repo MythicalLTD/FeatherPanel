@@ -62,6 +62,7 @@ type InboxKind =
     | 'vds_high_cpu'
     | 'vds_backup_failed'
     | 'vds_bandwidth'
+    | 'server_bandwidth'
     | 'vds_expiring'
     | 'storage_disconnected'
     | 'webspace_installed'
@@ -93,29 +94,30 @@ interface InboxResponse {
 const POLL_MS = 60_000;
 
 const KIND_ICONS: Record<InboxKind, { icon: ComponentType<LucideProps>; tone: string }> = {
-    ticket_reply: { icon: MessageSquareText, tone: 'text-primary bg-primary/10' },
-    backup_completed: { icon: Archive, tone: 'text-emerald-500 bg-emerald-500/10' },
-    backup_failed: { icon: ArchiveX, tone: 'text-red-500 bg-red-500/10' },
-    server_crashed: { icon: TriangleAlert, tone: 'text-amber-500 bg-amber-500/10' },
-    file_transfer_completed: { icon: ArrowRightLeft, tone: 'text-emerald-500 bg-emerald-500/10' },
-    file_transfer_failed: { icon: ArrowRightLeft, tone: 'text-red-500 bg-red-500/10' },
-    resource_limit: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
-    transfer_power_failed: { icon: Power, tone: 'text-red-500 bg-red-500/10' },
-    vds_down: { icon: Power, tone: 'text-red-500 bg-red-500/10' },
-    vds_high_cpu: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
-    vds_backup_failed: { icon: ArchiveX, tone: 'text-red-500 bg-red-500/10' },
-    vds_bandwidth: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
-    vds_expiring: { icon: CalendarClock, tone: 'text-orange-500 bg-orange-500/10' },
-    storage_disconnected: { icon: CloudOff, tone: 'text-red-500 bg-red-500/10' },
-    webspace_installed: { icon: Globe, tone: 'text-emerald-500 bg-emerald-500/10' },
-    webspace_install_failed: { icon: Globe, tone: 'text-red-500 bg-red-500/10' },
-    webspace_backup_completed: { icon: Archive, tone: 'text-emerald-500 bg-emerald-500/10' },
-    webspace_backup_failed: { icon: ArchiveX, tone: 'text-red-500 bg-red-500/10' },
-    webspace_limit: { icon: Gauge, tone: 'text-amber-500 bg-amber-500/10' },
-    webspace_malware: { icon: ShieldAlert, tone: 'text-red-500 bg-red-500/10' },
-    node_alert: { icon: ServerCrash, tone: 'text-red-500 bg-red-500/10' },
-    server_inactive: { icon: Hourglass, tone: 'text-amber-500 bg-amber-500/10' },
-    announcement: { icon: Megaphone, tone: 'text-sky-500 bg-sky-500/10' },
+    ticket_reply: { icon: MessageSquareText, tone: 'text-primary' },
+    backup_completed: { icon: Archive, tone: 'text-emerald-600 dark:text-emerald-400' },
+    backup_failed: { icon: ArchiveX, tone: 'text-red-600 dark:text-red-400' },
+    server_crashed: { icon: TriangleAlert, tone: 'text-amber-600 dark:text-amber-400' },
+    file_transfer_completed: { icon: ArrowRightLeft, tone: 'text-emerald-600 dark:text-emerald-400' },
+    file_transfer_failed: { icon: ArrowRightLeft, tone: 'text-red-600 dark:text-red-400' },
+    resource_limit: { icon: Gauge, tone: 'text-amber-600 dark:text-amber-400' },
+    transfer_power_failed: { icon: Power, tone: 'text-red-600 dark:text-red-400' },
+    vds_down: { icon: Power, tone: 'text-red-600 dark:text-red-400' },
+    vds_high_cpu: { icon: Gauge, tone: 'text-amber-600 dark:text-amber-400' },
+    vds_backup_failed: { icon: ArchiveX, tone: 'text-red-600 dark:text-red-400' },
+    vds_bandwidth: { icon: Gauge, tone: 'text-amber-600 dark:text-amber-400' },
+    server_bandwidth: { icon: Gauge, tone: 'text-amber-600 dark:text-amber-400' },
+    vds_expiring: { icon: CalendarClock, tone: 'text-amber-600 dark:text-amber-400' },
+    storage_disconnected: { icon: CloudOff, tone: 'text-red-600 dark:text-red-400' },
+    webspace_installed: { icon: Globe, tone: 'text-emerald-600 dark:text-emerald-400' },
+    webspace_install_failed: { icon: Globe, tone: 'text-red-600 dark:text-red-400' },
+    webspace_backup_completed: { icon: Archive, tone: 'text-emerald-600 dark:text-emerald-400' },
+    webspace_backup_failed: { icon: ArchiveX, tone: 'text-red-600 dark:text-red-400' },
+    webspace_limit: { icon: Gauge, tone: 'text-amber-600 dark:text-amber-400' },
+    webspace_malware: { icon: ShieldAlert, tone: 'text-red-600 dark:text-red-400' },
+    node_alert: { icon: ServerCrash, tone: 'text-red-600 dark:text-red-400' },
+    server_inactive: { icon: Hourglass, tone: 'text-amber-600 dark:text-amber-400' },
+    announcement: { icon: Megaphone, tone: 'text-sky-600 dark:text-sky-400' },
 };
 
 const KIND_TITLES: Record<InboxKind, string> = {
@@ -131,6 +133,7 @@ const KIND_TITLES: Record<InboxKind, string> = {
     vds_high_cpu: 'navbar.inbox.kinds.vds_high_cpu',
     vds_backup_failed: 'navbar.inbox.kinds.vds_backup_failed',
     vds_bandwidth: 'navbar.inbox.kinds.vds_bandwidth',
+    server_bandwidth: 'navbar.inbox.kinds.server_bandwidth',
     vds_expiring: 'navbar.inbox.kinds.vds_expiring',
     storage_disconnected: 'navbar.inbox.kinds.storage_disconnected',
     webspace_installed: 'navbar.inbox.kinds.webspace_installed',
@@ -157,6 +160,7 @@ const KIND_BODIES: Record<Exclude<InboxKind, 'announcement'>, string> = {
     vds_high_cpu: 'navbar.inbox.bodies.vds_high_cpu',
     vds_backup_failed: 'navbar.inbox.bodies.vds_backup_failed',
     vds_bandwidth: 'navbar.inbox.bodies.vds_bandwidth',
+    server_bandwidth: 'navbar.inbox.bodies.server_bandwidth',
     vds_expiring: 'navbar.inbox.bodies.vds_expiring',
     storage_disconnected: 'navbar.inbox.bodies.storage_disconnected',
     webspace_installed: 'navbar.inbox.bodies.webspace_installed',
@@ -184,6 +188,8 @@ function bodyParams(item: InboxItem): Record<string, string> {
         target: d.target_name ?? '',
         files: d.count ?? '',
         percent: d.percent ?? '',
+        used_gb: d.used_gb ?? '',
+        limit_gb: d.limit_gb ?? '',
         vds: d.vds_name ?? '',
         webspace: d.webspace_name ?? '',
         resource: d.resource ?? '',
@@ -277,7 +283,7 @@ export function NotificationBell({ className }: { className?: string }) {
             >
                 <Bell className='h-4 w-4' aria-hidden />
                 {unread > 0 ? (
-                    <span className='bg-primary text-primary-foreground ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold ring-2'>
+                    <span className='bg-primary text-primary-foreground ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold ring-2'>
                         {badge}
                     </span>
                 ) : null}
@@ -285,7 +291,7 @@ export function NotificationBell({ className }: { className?: string }) {
             <PopoverPanel
                 anchor={{ to: 'bottom end', gap: 8, padding: 8 }}
                 transition
-                className='border-border/40 bg-card/95 z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border shadow-2xl backdrop-blur-xl transition duration-100 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0'
+                className='border-border/40 bg-card z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-lg border shadow-sm transition duration-100 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0'
             >
                 <div className='border-border/40 flex items-center justify-between gap-2 border-b px-4 py-3'>
                     <div className='min-w-0'>
@@ -325,8 +331,8 @@ export function NotificationBell({ className }: { className?: string }) {
                         </p>
                     ) : items.length === 0 ? (
                         <div className='flex flex-col items-center gap-2 px-4 py-10 text-center'>
-                            <span className='fp-icon-tile flex h-10 w-10 items-center justify-center rounded-xl'>
-                                <Bell className='text-muted-foreground h-5 w-5' aria-hidden />
+                            <span className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <Bell className='text-muted-foreground h-4 w-4' aria-hidden />
                             </span>
                             <p className='text-foreground text-sm font-medium'>{t('navbar.inbox.emptyTitle')}</p>
                             <p className='text-muted-foreground text-xs'>{t('navbar.inbox.emptyBody')}</p>
@@ -368,7 +374,7 @@ export function NotificationBell({ className }: { className?: string }) {
                                         >
                                             <span
                                                 className={cn(
-                                                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                                    'bg-muted/40 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--fp-surface-border)]',
                                                     visual.tone,
                                                 )}
                                             >
@@ -386,7 +392,7 @@ export function NotificationBell({ className }: { className?: string }) {
                                                     >
                                                         {title}
                                                     </span>
-                                                    <span className='text-muted-foreground shrink-0 text-[11px]'>
+                                                    <span className='text-muted-foreground shrink-0 text-xs'>
                                                         {formatRelativeTime(item.created_at, dateOpts)}
                                                     </span>
                                                 </span>
@@ -396,7 +402,7 @@ export function NotificationBell({ className }: { className?: string }) {
                                                     </span>
                                                 ) : null}
                                                 {item.count > 1 ? (
-                                                    <span className='bg-muted/60 text-muted-foreground mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium'>
+                                                    <span className='bg-muted/60 text-muted-foreground mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium'>
                                                         {t('navbar.inbox.repeated', { count: String(item.count) })}
                                                     </span>
                                                 ) : null}

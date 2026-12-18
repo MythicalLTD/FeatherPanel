@@ -34,7 +34,7 @@ export function MobileBottomNav({ pathname, onMenuClick }: { pathname: string; o
             aria-label={t('navbar.bottom_nav.label')}
             className='fp-bottom-nav fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden'
         >
-            <div className='fp-chrome-surface border-border/60 mx-auto flex max-w-md items-stretch justify-around rounded-2xl border p-1 shadow-[0_-8px_30px_-16px_hsl(var(--foreground)/0.35)] backdrop-blur-xl'>
+            <div className='fp-chrome-surface border-border/60 mx-auto flex max-w-md items-stretch justify-around rounded-lg border p-1 shadow-[0_-8px_30px_-16px_hsl(var(--fp-shadow)/0.35)]'>
                 {items.map((item) => {
                     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
                     return (
@@ -43,7 +43,7 @@ export function MobileBottomNav({ pathname, onMenuClick }: { pathname: string; o
                             href={item.href}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                                'relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors active:scale-95 motion-reduce:active:scale-100',
+                                'relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium transition-colors active:scale-95 motion-reduce:active:scale-100',
                                 active ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground',
                             )}
                         >
@@ -55,7 +55,7 @@ export function MobileBottomNav({ pathname, onMenuClick }: { pathname: string; o
                 <button
                     type='button'
                     onClick={onMenuClick}
-                    className='text-muted-foreground hover:text-foreground flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors active:scale-95 motion-reduce:active:scale-100'
+                    className='text-muted-foreground hover:text-foreground flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-xs font-medium transition-colors active:scale-95 motion-reduce:active:scale-100'
                 >
                     <Menu className='h-5 w-5' aria-hidden />
                     <span className='max-w-full truncate'>{t('navbar.bottom_nav.menu')}</span>

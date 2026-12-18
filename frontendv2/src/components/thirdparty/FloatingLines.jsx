@@ -466,6 +466,7 @@ export default function FloatingLines({
             geometry.dispose();
             material.dispose();
             renderer.dispose();
+            renderer.forceContextLoss();
             if (renderer.domElement.parentElement) {
                 renderer.domElement.parentElement.removeChild(renderer.domElement);
             }

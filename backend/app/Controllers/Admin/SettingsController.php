@@ -24,6 +24,7 @@ use App\Helpers\DemoGuard;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
+use App\Helpers\ServerBandwidth;
 use App\Telemetry\UmamiTelemetry;
 use App\Mail\MailTemplateRenderer;
 use App\CloudFlare\CloudFlareRealIP;
@@ -148,6 +149,14 @@ use Symfony\Component\HttpFoundation\Response;
 ),]
 class SettingsController
 {
+    /** Whole-number bandwidth settings and their allowed range. */
+    private const SERVER_BANDWIDTH_RANGES = [
+        ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [0, ServerBandwidth::MAX_QUOTA_GB],
+        ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT => [1, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT => [0, ServerBandwidth::MAX_MBIT],
+        ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [0, 100],
+    ];
+
     /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::MODULE_GAME_ENABLED,
@@ -183,6 +192,10 @@ class SettingsController
         ConfigInterface::VDS_BANDWIDTH_ENABLED,
         ConfigInterface::VDS_BANDWIDTH_COUNT,
         ConfigInterface::VDS_BANDWIDTH_ACTION,
+        ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+        ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+        ConfigInterface::SERVER_BANDWIDTH_COUNT,
+        ConfigInterface::SERVER_BANDWIDTH_ACTION,
         ConfigInterface::VDS_SUSPEND_SHOW_REASON,
         ConfigInterface::VDS_EXPIRY_STOP_VM,
         ConfigInterface::VDS_PLACEMENT_STRATEGY,
@@ -229,6 +242,7 @@ class SettingsController
                 ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
                 ConfigInterface::APP_BACKGROUND_IMAGE_URL,
                 ConfigInterface::APP_BACKGROUND_LOCK,
+                ConfigInterface::APP_SOURCE_CODE_URL,
                 ConfigInterface::APP_LOCALE_DEFAULT,
                 ConfigInterface::APP_LOCALE_LOCK,
                 ConfigInterface::APP_SERVER_SPELL_BANNER_STYLE,
@@ -370,6 +384,7 @@ class SettingsController
                 ConfigInterface::LOGIN_DEFAULT_METHOD,
                 ConfigInterface::LOGIN_METHODS_ORDER,
                 ConfigInterface::LOGIN_HIDDEN_METHODS,
+                ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN,
             ],
         ],
         'telemetry' => [
@@ -533,9 +548,29 @@ class SettingsController
                 ConfigInterface::SERVER_AUTO_START_INITIAL_DELAY_SECONDS,
                 ConfigInterface::SERVER_ALLOW_USER_AUTO_START,
                 ConfigInterface::SERVER_HIDE_IPS,
+                ConfigInterface::NODE_VIEWER_ENABLED,
+                ConfigInterface::NODE_DAEMON_HEALTH_ENABLED,
+                ConfigInterface::NODE_DIAGNOSTICS_ENABLED,
+                ConfigInterface::NODE_SYSTEM_LOGS_ENABLED,
+                ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED,
+                ConfigInterface::SERVER_FILE_HISTORY_ENABLED,
+                ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED,
+                ConfigInterface::USER_NODE_VIEWER_ENABLED,
+                ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED,
+                ConfigInterface::SERVER_CRASH_HISTORY_ENABLED,
+                ConfigInterface::TEAMS_ENABLED,
+                ConfigInterface::SERVER_GROUPS_ENABLED,
                 ConfigInterface::FILE_TRASH_ENABLED,
                 ConfigInterface::FILE_TRASH_MAX_SIZE_MB,
                 ConfigInterface::FILE_TRASH_RETENTION_DAYS,
+                ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+                ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB,
+                ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+                ConfigInterface::SERVER_BANDWIDTH_COUNT,
+                ConfigInterface::SERVER_BANDWIDTH_ACTION,
+                ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT,
+                ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT,
+                ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT,
             ],
         ],
         'chatbot' => [
@@ -921,6 +956,94 @@ class SettingsController
                 'validation' => 'nullable|string|max:200',
                 'options' => [],
                 'category' => 'vds',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_ENABLED => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_ENABLED,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_ENABLED, 'true'),
+                'description' => 'Collect the daily network traffic of game servers from FeatherWings (every 15 minutes) and show it to admins and server owners. Quotas and speed limits below are sent to Wings either way; nodes need a FeatherWings version with bandwidth support.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|in:true,false',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_QUOTA_GB, '0'),
+                'description' => 'Default transfer quota per server and period in GB. 0 = unlimited. Can be overridden per server.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '0',
+                'validation' => 'required|integer|min:0|max:10000000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_PERIOD => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_PERIOD,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_PERIOD, 'month'),
+                'description' => 'Quota period: calendar month or day (both in UTC). The quota resets when the next period starts.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'month',
+                'validation' => 'required|string|in:month,day',
+                'options' => ['month', 'day'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_COUNT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_COUNT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_COUNT, 'both'),
+                'description' => 'Which traffic counts towards the quota: both directions, outbound only (sent by the server) or inbound only.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'both',
+                'validation' => 'required|string|in:both,out,in',
+                'options' => ['both', 'out', 'in'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_ACTION => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_ACTION,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_ACTION, 'notify'),
+                'description' => 'What happens when a server uses up its quota: notify the owner, throttle it to the speed below, or stop it (it cannot start again until the next period). Throttle and stop end automatically when the next period starts.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'notify',
+                'validation' => 'required|string|in:notify,throttle,stop',
+                'options' => ['notify', 'throttle', 'stop'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_THROTTLE_MBIT, '10'),
+                'description' => 'Network speed (Mbit/s, each direction) applied by the throttle action. Needs tc, ip and nsenter on the node.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '10',
+                'validation' => 'required|integer|min:1|max:100000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_RATE_LIMIT_MBIT, '0'),
+                'description' => 'Default permanent speed limit per server in Mbit/s, each direction. 0 = none. Can be overridden per server. Needs tc, ip and nsenter on the node.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '0',
+                'validation' => 'required|integer|min:0|max:100000',
+                'options' => [],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT => [
+                'name' => ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT,
+                'value' => $this->app->getConfig()->getSetting(ConfigInterface::SERVER_BANDWIDTH_WARN_PERCENT, '80'),
+                'description' => 'Notify the server owner when this percentage of the quota is used. 0 = no early warning.',
+                'type' => 'number',
+                'required' => true,
+                'placeholder' => '80',
+                'validation' => 'required|integer|min:0|max:100',
+                'options' => [],
+                'category' => 'servers',
             ],
             ConfigInterface::VDS_BANDWIDTH_ENABLED => [
                 'name' => ConfigInterface::VDS_BANDWIDTH_ENABLED,
@@ -1373,6 +1496,19 @@ class SettingsController
                 'options' => ['true', 'false'],
                 'category' => 'app',
             ],
+            ConfigInterface::APP_SOURCE_CODE_URL => [
+                'name' => ConfigInterface::APP_SOURCE_CODE_URL,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::APP_SOURCE_CODE_URL, ''),
+                'description' => 'Public URL of the source code this panel runs. FeatherPanel is AGPL-3.0: if you changed the code, link your own repository here so users can get your modified source. Leave empty to link the upstream FeatherPanel repository.',
+                'type' => 'text',
+                'required' => false,
+                'placeholder' => 'https://github.com/MythicalLTD/FeatherPanel',
+                'validation' => 'string|max:2048',
+                'options' => [],
+                'category' => 'app',
+            ],
             ConfigInterface::APP_LOCALE_DEFAULT => [
                 'name' => ConfigInterface::APP_LOCALE_DEFAULT,
                 'value' => $this->app
@@ -1553,15 +1689,15 @@ class SettingsController
             ],
             ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH => [
                 'name' => ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH,
-                'value' => $this->app
+                'value' => \App\Middleware\AuthMiddleware::normalizePublicKeyAuthMode($this->app
                     ->getConfig()
-                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'true'),
-                'description' => 'Allow API clients to authenticate with their public key as a Bearer token (set to false to require the private key)',
+                    ->getSetting(ConfigInterface::API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH, 'legacy')),
+                'description' => 'Public key sign-in for API clients (deprecated). legacy: keys created before v1.6.0 may still use their public key as a Bearer token. false: only the private key works.',
                 'type' => 'select',
                 'required' => true,
-                'placeholder' => 'true',
+                'placeholder' => 'legacy',
                 'validation' => 'required|string|max:255',
-                'options' => ['true', 'false'],
+                'options' => ['legacy', 'false'],
                 'category' => 'app',
             ],
             ConfigInterface::APP_TIMEZONE => [
@@ -2009,6 +2145,8 @@ class SettingsController
                     'sparkpost_smtp',
                     'ses',
                     'ses_smtp',
+                    'mailkube',
+                    'mailkube_smtp',
                     'gmail',
                     'outlook',
                     'mailtrap',
@@ -2025,7 +2163,7 @@ class SettingsController
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'smtp',
-                'validation' => 'required|string|in:smtp,resend,sendgrid,mailgun,postmark,brevo,mailersend,sparkpost,ses',
+                'validation' => 'required|string|in:smtp,resend,sendgrid,mailgun,postmark,brevo,mailersend,sparkpost,ses,mailkube',
                 'options' => [
                     'smtp',
                     'resend',
@@ -2036,6 +2174,7 @@ class SettingsController
                     'mailersend',
                     'sparkpost',
                     'ses',
+                    'mailkube',
                 ],
                 'category' => 'email',
             ],
@@ -2361,6 +2500,19 @@ class SettingsController
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'security',
+            ],
+            ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN => [
+                'name' => ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::OIDC_ALLOW_UNVERIFIED_ID_TOKEN, 'false') === 'true' ? 'true' : 'false',
+                'description' => 'Accept an OIDC id_token whose signature cannot be checked (provider without a usable JWKS). Off by default; invalid tokens are always rejected.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'auth_page',
             ],
             ConfigInterface::LOGIN_DEFAULT_METHOD => [
                 'name' => ConfigInterface::LOGIN_DEFAULT_METHOD,
@@ -3642,6 +3794,162 @@ class SettingsController
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_VIEWER_ENABLED => [
+                'name' => ConfigInterface::NODE_VIEWER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_VIEWER_ENABLED, 'true'),
+                'description' => 'Show the node viewer tabs (utilization, Docker disk usage and system information) in the admin node pages. When off, the tabs are hidden and their endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_DAEMON_HEALTH_ENABLED => [
+                'name' => ConfigInterface::NODE_DAEMON_HEALTH_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_DAEMON_HEALTH_ENABLED, 'true'),
+                'description' => 'Show the node daemon health panel and live metrics for game and web nodes. When off, the panel and badges are hidden and their endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_DIAGNOSTICS_ENABLED => [
+                'name' => ConfigInterface::NODE_DIAGNOSTICS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_DIAGNOSTICS_ENABLED, 'true'),
+                'description' => 'Show the node diagnostics report for game and web nodes. When off, the tab and the diagnostics endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::NODE_SYSTEM_LOGS_ENABLED => [
+                'name' => ConfigInterface::NODE_SYSTEM_LOGS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::NODE_SYSTEM_LOGS_ENABLED, 'true'),
+                'description' => 'Show the node system log viewer for game and web nodes. When off, the log viewer is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED => [
+                'name' => ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_DATABASE_BROWSER_ENABLED, 'true'),
+                'description' => 'Let users browse and edit the tables and rows of their server databases from the panel. When off, the browser is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_FILE_HISTORY_ENABLED => [
+                'name' => ConfigInterface::SERVER_FILE_HISTORY_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_FILE_HISTORY_ENABLED, 'true'),
+                'description' => 'Show file history (saved revisions, diff and restore) in the server file editor. When off, the history panel is hidden and its endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED => [
+                'name' => ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_FILE_COLLABORATION_ENABLED, 'true'),
+                'description' => 'Allow live collaborative editing (shared cursors and presence) in the server file editor. When off, the editor always works on its own.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::USER_NODE_VIEWER_ENABLED => [
+                'name' => ConfigInterface::USER_NODE_VIEWER_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::USER_NODE_VIEWER_ENABLED, 'true'),
+                'description' => 'Show the node status page (node health, load usage and map) to users and visitors. When off, the status menu entry and page are hidden and the status endpoints answer FEATURE_DISABLED. The page still needs the status page switch above to be on.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED => [
+                'name' => ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_COMMAND_SNIPPETS_ENABLED, 'true'),
+                'description' => 'Show the saved command snippets bar in the server console. When off, the bar is hidden and the command snippet endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_CRASH_HISTORY_ENABLED => [
+                'name' => ConfigInterface::SERVER_CRASH_HISTORY_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_CRASH_HISTORY_ENABLED, 'true'),
+                'description' => 'Show the crash history of servers (recorded crashes and their details). When off, the viewer is hidden and its endpoints answer FEATURE_DISABLED. Crash alerts and auto restart keep working.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::TEAMS_ENABLED => [
+                'name' => ConfigInterface::TEAMS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::TEAMS_ENABLED, 'true'),
+                'description' => 'Let users create and manage teams. When off, the teams pages are hidden and the team management endpoints answer FEATURE_DISABLED. Access already granted through existing teams is not removed.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'servers',
+            ],
+            ConfigInterface::SERVER_GROUPS_ENABLED => [
+                'name' => ConfigInterface::SERVER_GROUPS_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::SERVER_GROUPS_ENABLED, 'true'),
+                'description' => 'Let users organize their servers into groups on the dashboard. When off, the group bar is hidden and the server group endpoints answer FEATURE_DISABLED.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'servers',
@@ -5002,7 +5310,8 @@ class SettingsController
             }
         }
 
-        // Validate and update each setting
+        // Validate every setting first and save nothing until all of them are valid.
+        $valuesToSave = [];
         foreach ($data as $setting => $value) {
             if (!is_string($setting) || !isset($this->settings[$setting])) {
                 return ApiResponse::error(
@@ -5058,6 +5367,18 @@ class SettingsController
                 return ApiResponse::error("{$setting} must be a whole number of seconds between 30 and 3600", 'INVALID_SETTING_VALUE', 400);
             }
 
+            // The bandwidth reader clamps these, so a value outside the range would silently become another one.
+            // The submitted value is checked as sent, because numeric normalization would round or
+            // underflow values such as "0.99999999999999999" or "-1e-400" into accepted ones.
+            $bandwidthRange = self::SERVER_BANDWIDTH_RANGES[$setting] ?? null;
+            if ($bandwidthRange !== null) {
+                $whole = self::wholeNumberFromRequest($value);
+                if ($whole === null || $whole < $bandwidthRange[0] || $whole > $bandwidthRange[1]) {
+                    return ApiResponse::error("{$setting} must be a whole number from {$bandwidthRange[0]} to {$bandwidthRange[1]}", 'INVALID_SETTING_VALUE', 400);
+                }
+                $stringValue = (string) $whole;
+            }
+
             // Basic validation (use normalized string so 0 / "false" are handled correctly)
             if ($settingConfig['required'] && $stringValue === '') {
                 return ApiResponse::error(
@@ -5080,6 +5401,12 @@ class SettingsController
                 );
             }
 
+            $valuesToSave[$setting] = $stringValue;
+        }
+
+        // Every submitted value is valid: save them only now, so that a rejected
+        // request leaves all settings as they were.
+        foreach ($valuesToSave as $setting => $stringValue) {
             $app->getLogger()->debug(
                 "Updating setting: {$setting} with value: " .
                     ($this->isSensitiveSetting($setting)
@@ -5087,7 +5414,6 @@ class SettingsController
                         : $stringValue),
             );
 
-            // Update the setting
             if ($app->getConfig()->setSetting($setting, $stringValue)) {
                 $updatedSettings[] = $setting;
             } else {
@@ -5557,104 +5883,223 @@ class SettingsController
             );
         }
 
-        $updaterUrl = trim((string) App::env('DOCKER_UPDATER_URL', ''));
-        $updaterToken = trim((string) App::env('DOCKER_UPDATER_TOKEN', ''));
+        $input = json_decode((string) $request->getContent(), true);
+        $input = is_array($input) ? $input : [];
 
-        if ($updaterUrl === '' || $updaterToken === '') {
-            return ApiResponse::error(
-                'Docker updater is not configured. Missing DOCKER_UPDATER_URL or DOCKER_UPDATER_TOKEN.',
-                'DOCKER_UPDATER_NOT_CONFIGURED',
-                500,
-            );
+        $channel = isset($input['channel']) ? strtolower(trim((string) $input['channel'])) : '';
+        if ($channel !== '' && !in_array($channel, ['stable', 'dev'], true)) {
+            return ApiResponse::error('Channel must be "stable" or "dev".', 'DOCKER_UPDATE_INVALID_CHANNEL', 400);
+        }
+        $branch = isset($input['branch']) ? trim((string) $input['branch']) : '';
+        if ($branch !== '' && preg_match('/^[A-Za-z0-9._\/-]{1,100}$/', $branch) !== 1) {
+            return ApiResponse::error('Invalid branch name.', 'DOCKER_UPDATE_INVALID_BRANCH', 400);
+        }
+        $sha = isset($input['sha']) ? trim((string) $input['sha']) : '';
+        if ($sha !== '' && preg_match('/^[0-9a-fA-F]{7,40}$/', $sha) !== 1) {
+            return ApiResponse::error('Commit SHA must be 7-40 hex characters.', 'DOCKER_UPDATE_INVALID_SHA', 400);
         }
 
         $user = $request->attributes->get('user');
-        $payload = json_encode([
+        $payload = [
             'requested_by' => [
                 'uuid' => $user['uuid'] ?? null,
                 'username' => $user['username'] ?? null,
                 'email' => $user['email'] ?? null,
             ],
             'requested_at' => date('c'),
-        ]);
-        if ($payload === false) {
-            return ApiResponse::error(
-                'Failed to build updater request payload.',
-                'DOCKER_UPDATER_PAYLOAD_ERROR',
-                500,
-            );
+        ];
+        if ($channel !== '') {
+            $payload['channel'] = $channel;
+        }
+        if ($channel === 'dev' && $branch !== '') {
+            $payload['branch'] = $branch;
+        }
+        if ($channel === 'dev' && $sha !== '') {
+            $payload['sha'] = $sha;
+        }
+        if (array_key_exists('backup', $input)) {
+            $payload['backup'] = (bool) $input['backup'];
         }
 
-        $responseHeaders = [];
-        $responseBody = false;
-        try {
-            $responseBody = @file_get_contents(
-                $updaterUrl,
-                false,
-                stream_context_create([
-                    'http' => [
-                        'method' => 'POST',
-                        'header' => implode("\r\n", [
-                            'Content-Type: application/json',
-                            'X-Featherpanel-Update-Token: ' . $updaterToken,
-                        ]),
-                        'content' => $payload,
-                        'timeout' => 600,
-                        'ignore_errors' => true,
-                    ],
-                ]),
-            );
-            $responseHeaders = $http_response_header ?? [];
-        } catch (\Throwable $exception) {
-            $this->app->getLogger()->error('Docker updater request failed: ' . $exception->getMessage());
-
-            return ApiResponse::error(
-                'Docker updater request failed.',
-                'DOCKER_UPDATER_REQUEST_FAILED',
-                500,
-            );
-        }
-
-        $statusCode = $this->extractStatusCodeFromHttpHeaders($responseHeaders);
-        $decodedResponse = null;
-        if (is_string($responseBody) && $responseBody !== '') {
-            $decoded = json_decode($responseBody, true);
-            if (is_array($decoded)) {
-                $decodedResponse = $decoded;
-            }
+        // The FeatherCLI updater answers right away (202) and runs the update in the background.
+        // The legacy socat updater answers only when done, so keep a long timeout for it.
+        [$statusCode, $decodedResponse, $error] = $this->callDockerUpdater('POST', '/update', $payload, 600);
+        if ($error !== null) {
+            return $error;
         }
 
         if ($statusCode >= 200 && $statusCode < 300 && is_array($decodedResponse) && ($decodedResponse['success'] ?? false) === true) {
             Activity::createActivity([
                 'user_uuid' => $user['uuid'] ?? null,
                 'name' => 'trigger_docker_panel_update',
-                'context' => 'Triggered Docker panel update from admin settings',
+                'context' => 'Triggered Docker panel update from admin settings'
+                    . ($channel !== '' ? ' (channel: ' . $channel . ($branch !== '' ? ', branch: ' . $branch : '') . ($sha !== '' ? ', sha: ' . $sha : '') . ')' : ''),
                 'ip_address' => CloudFlareRealIP::getRealIP(),
             ]);
 
             return ApiResponse::success(
                 [
                     'updater' => $decodedResponse['data'] ?? null,
+                    'async' => $statusCode === 202,
                 ],
                 (string) ($decodedResponse['message'] ?? 'Docker update started successfully.'),
                 200,
             );
         }
 
-        $message = 'Failed to trigger Docker update.';
-        if (is_array($decodedResponse) && isset($decodedResponse['message']) && is_string($decodedResponse['message'])) {
-            $message = $decodedResponse['message'];
+        return $this->dockerUpdaterError($statusCode, $decodedResponse, 'Failed to trigger Docker update.', 'DOCKER_UPDATE_FAILED');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater',
+        summary: 'Docker updater status',
+        description: 'Release channel, branch, images and the latest update job, as reported by the host updater.',
+        tags: ['Admin - Settings'],
+        responses: [
+            new OA\Response(response: 200, description: 'Updater status'),
+            new OA\Response(response: 501, description: 'The host updater is too old for this feature'),
+        ],
+    )]
+    public function getDockerUpdaterStatus(Request $request): Response
+    {
+        return $this->proxyDockerUpdaterGet('/status', 'Updater status');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater/job',
+        summary: 'Docker update progress',
+        description: 'Latest (or given) update job with its log. Pass since=<log_next> to receive only new lines.',
+        tags: ['Admin - Settings'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'since', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Update job')],
+    )]
+    public function getDockerUpdateJob(Request $request): Response
+    {
+        $query = [];
+        $id = (string) $request->query->get('id', '');
+        if ($id !== '' && preg_match('/^[a-z0-9-]{1,40}$/', $id) === 1) {
+            $query['id'] = $id;
+        }
+        $query['since'] = max(0, (int) $request->query->get('since', 0));
+
+        return $this->proxyDockerUpdaterGet('/job?' . http_build_query($query), 'Update job');
+    }
+
+    #[OA\Get(
+        path: '/api/admin/settings/docker/updater/branches',
+        summary: 'Branches available for development builds',
+        tags: ['Admin - Settings'],
+        responses: [new OA\Response(response: 200, description: 'Branches')],
+    )]
+    public function getDockerUpdaterBranches(Request $request): Response
+    {
+        return $this->proxyDockerUpdaterGet('/branches', 'Branches');
+    }
+
+    private function proxyDockerUpdaterGet(string $path, string $label): Response
+    {
+        if (!$this->isDockerDeployment()) {
+            return ApiResponse::error('Available only for Docker deployments.', 'DOCKER_DEPLOYMENT_REQUIRED', 400);
+        }
+        [$statusCode, $decoded, $error] = $this->callDockerUpdater('GET', $path, null, 15);
+        if ($error !== null) {
+            return $error;
+        }
+        if ($statusCode === 200 && is_array($decoded) && ($decoded['success'] ?? false) === true) {
+            return ApiResponse::success($decoded['data'] ?? null, $label, 200);
+        }
+        // The socat updater from older installers only knows POST /update.
+        if ($statusCode === 404 && !is_array($decoded['data'] ?? null) && ($decoded['message'] ?? '') === 'Not found') {
+            return ApiResponse::error(
+                'The host updater is too old for this. Run "feathercli install updater setup" on the server.',
+                'DOCKER_UPDATER_OUTDATED',
+                501,
+            );
         }
 
-        $errorStatus = $statusCode >= 400 ? $statusCode : 500;
+        return $this->dockerUpdaterError($statusCode, $decoded, $label . ' unavailable.', 'DOCKER_UPDATER_ERROR');
+    }
+
+    /**
+     * @param array<string,mixed>|null $body
+     *
+     * @return array{0:int,1:array<string,mixed>|null,2:Response|null}
+     */
+    private function callDockerUpdater(string $method, string $path, ?array $body, int $timeout): array
+    {
+        $updaterUrl = trim((string) App::env('DOCKER_UPDATER_URL', ''));
+        $updaterToken = trim((string) App::env('DOCKER_UPDATER_TOKEN', ''));
+        if ($updaterUrl === '' || $updaterToken === '') {
+            return [0, null, ApiResponse::error(
+                'Docker updater is not configured. Missing DOCKER_UPDATER_URL or DOCKER_UPDATER_TOKEN.',
+                'DOCKER_UPDATER_NOT_CONFIGURED',
+                500,
+            )];
+        }
+
+        // DOCKER_UPDATER_URL points at /update; the other endpoints live next to it.
+        $base = preg_replace('#/update/?$#', '', rtrim($updaterUrl, '/'));
+        $content = $body === null ? null : json_encode($body);
+        if ($body !== null && $content === false) {
+            return [0, null, ApiResponse::error('Failed to build updater request payload.', 'DOCKER_UPDATER_PAYLOAD_ERROR', 500)];
+        }
+
+        $http = [
+            'method' => $method,
+            'header' => implode("\r\n", array_filter([
+                $content !== null ? 'Content-Type: application/json' : null,
+                'X-Featherpanel-Update-Token: ' . $updaterToken,
+            ])),
+            'timeout' => $timeout,
+            'ignore_errors' => true,
+        ];
+        if ($content !== null) {
+            $http['content'] = $content;
+        }
+
+        $responseBody = @file_get_contents($base . $path, false, stream_context_create(['http' => $http]));
+        // PHP 8.4+: http_get_last_response_headers() replaces the magic $http_response_header.
+        $headers = function_exists('http_get_last_response_headers')
+            ? (http_get_last_response_headers() ?? [])
+            : ($http_response_header ?? []);
+        if ($responseBody === false && empty($headers)) {
+            $this->app->getLogger()->error('Docker updater request failed: ' . $method . ' ' . $path);
+
+            return [0, null, ApiResponse::error(
+                'The host updater is not reachable. Check "systemctl status featherpanel-docker-updater" on the server.',
+                'DOCKER_UPDATER_REQUEST_FAILED',
+                502,
+            )];
+        }
+
+        $decoded = null;
+        if (is_string($responseBody) && $responseBody !== '') {
+            $json = json_decode($responseBody, true);
+            if (is_array($json)) {
+                $decoded = $json;
+            }
+        }
+
+        return [$this->extractStatusCodeFromHttpHeaders($headers), $decoded, null];
+    }
+
+    /**
+     * @param array<string,mixed>|null $decoded
+     */
+    private function dockerUpdaterError(int $statusCode, ?array $decoded, string $fallback, string $code): Response
+    {
+        $message = is_array($decoded) && isset($decoded['message']) && is_string($decoded['message']) ? $decoded['message'] : $fallback;
 
         return ApiResponse::error(
             $message,
-            'DOCKER_UPDATE_FAILED',
-            $errorStatus,
+            $statusCode === 409 ? 'DOCKER_UPDATE_RUNNING' : $code,
+            $statusCode >= 400 ? $statusCode : 500,
             [
                 'updater_status' => $statusCode,
-                'updater_response' => $decodedResponse,
+                'updater_response' => $decoded,
             ],
         );
     }
@@ -5820,6 +6265,7 @@ class SettingsController
             'mailersend',
             'sparkpost',
             'ses',
+            'mailkube',
         ];
 
         if ($transport === 'smtp') {
@@ -5913,6 +6359,22 @@ class SettingsController
         }
 
         return (string) $value;
+    }
+
+    /**
+     * A whole number as submitted: an integer, or a string of digits only.
+     * Anything else (a float, a sign, an exponent, a decimal point) gives null.
+     */
+    private static function wholeNumberFromRequest(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^\d{1,18}\z/', $value) === 1) {
+            return (int) $value;
+        }
+
+        return null;
     }
 
     private function settingValueTextLength(string $value): int

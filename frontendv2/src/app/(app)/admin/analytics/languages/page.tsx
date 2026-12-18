@@ -15,28 +15,18 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { getApiErrorMessage } from '@/lib/api-errors';
+import api from '@/lib/api';
 import { PageHeader } from '@/components/featherui/PageHeader';
-import { PageCard } from '@/components/featherui/PageCard';
-import { toast } from 'sonner';
-import axios from 'axios';
-import {
-    PieChart,
-    Pie,
-    Cell,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    Legend,
-    ResponsiveContainer,
-    LineChart,
-    Line,
-} from 'recharts';
-import { Globe, Loader2, Users, TrendingUp, Languages } from 'lucide-react';
+import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { RankedList, SimplePieChart } from '@/components/admin/analytics/SharedCharts';
+import { formatBucketLabel } from '@/lib/kpi-overview';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Globe, Users, TrendingUp, Languages, UserPlus } from 'lucide-react';
 
 interface LanguageStat {
     locale: string;
@@ -52,49 +42,40 @@ interface LanguageTrend {
     count: number;
 }
 
-const COLORS = [
-    '#3b82f6',
-    '#ef4444',
-    '#10b981',
-    '#f59e0b',
-    '#8b5cf6',
-    '#ec4899',
-    '#06b6d4',
-    '#f97316',
-    '#84cc16',
-    '#6366f1',
-    '#14b8a6',
-    '#a855f7',
-    '#22c55e',
-    '#eab308',
-    '#f43f5e',
-];
+const LINE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+const axisTick = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' } as const;
+
+/** The last 12 months as YYYY-MM, oldest first, so months without sign-ups still get a point. */
+function lastTwelveMonths(): string[] {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    });
+}
 
 export default function LanguageAnalyticsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [languages, setLanguages] = useState<LanguageStat[]>([]);
     const [trends, setTrends] = useState<LanguageTrend[]>([]);
     const [totalUsers, setTotalUsers] = useState(0);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
+        setError(null);
         try {
             const [statsRes, trendsRes] = await Promise.all([
-                axios.get('/api/admin/analytics/languages'),
-                axios.get('/api/admin/analytics/languages/trends'),
+                api.get('/admin/analytics/languages'),
+                api.get('/admin/analytics/languages/trends'),
             ]);
-
-            if (statsRes.data?.success) {
-                setLanguages(statsRes.data.data.languages);
-                setTotalUsers(statsRes.data.data.total_users);
-            }
-            if (trendsRes.data?.success) {
-                setTrends(trendsRes.data.data.trends);
-            }
-        } catch (error) {
-            console.error(error);
-            toast.error(t('admin.analytics.languages.messages.fetch_failed'));
+            setLanguages(statsRes.data.data.languages || []);
+            setTotalUsers(statsRes.data.data.total_users || 0);
+            setTrends(trendsRes.data.data.trends || []);
+        } catch (err) {
+            console.error('Failed to fetch language analytics:', err);
+            setError(getApiErrorMessage(err, t, 'admin.analytics.languages.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -104,43 +85,28 @@ export default function LanguageAnalyticsPage() {
         fetchData();
     }, [fetchData]);
 
-    // Prepare trend data for line chart
-    const trendData = trends.reduce(
-        (acc, trend) => {
-            const existing = acc.find((item) => item.month === trend.month);
-            if (existing) {
-                existing[trend.locale] = trend.count;
-            } else {
-                acc.push({ month: trend.month, [trend.locale]: trend.count });
-            }
-            return acc;
-        },
-        [] as Array<Record<string, string | number>>,
-    );
-
-    const topLanguages = languages.slice(0, 5);
-    const otherCount = languages.slice(5).reduce((sum, lang) => sum + lang.user_count, 0);
-
-    const pieData =
-        otherCount > 0
-            ? [
-                  ...topLanguages,
-                  {
-                      locale: 'other',
-                      name: t('admin.analytics.languages.other'),
-                      user_count: otherCount,
-                      percentage: 0,
-                  },
-              ]
-            : topLanguages;
-
     if (loading) {
         return (
-            <div className='flex h-[50vh] items-center justify-center'>
-                <Loader2 className='text-primary h-8 w-8 animate-spin' />
+            <div className='flex min-h-[400px] items-center justify-center'>
+                <div className='border-primary h-8 w-8 animate-spin rounded-full border-b-2'></div>
             </div>
         );
     }
+
+    if (error) {
+        return <ErrorState message={error} onRetry={fetchData} retryLabel={t('admin.analytics.activity.retry')} />;
+    }
+
+    const trendLocales = languages.slice(0, LINE_COLORS.length);
+    const trendData = lastTwelveMonths().map((month) => {
+        const row: Record<string, string | number> = { month };
+        for (const lang of trendLocales) {
+            row[lang.locale] = trends.find((tr) => tr.month === month && tr.locale === lang.locale)?.count ?? 0;
+        }
+        return row;
+    });
+    const newInYear = trends.reduce((sum, tr) => sum + tr.count, 0);
+    const top = languages[0];
 
     return (
         <div className='space-y-6'>
@@ -150,151 +116,102 @@ export default function LanguageAnalyticsPage() {
                 icon={Globe}
             />
 
-            {/* Stats Overview */}
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
-                <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
-                        <Users className='text-primary h-6 w-6' />
-                    </div>
-                    <div>
-                        <div className='text-2xl font-bold'>{totalUsers.toLocaleString()}</div>
-                        <div className='text-muted-foreground text-sm'>
-                            {t('admin.analytics.languages.total_users')}
-                        </div>
-                    </div>
-                </PageCard>
-
-                <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
-                        <Languages className='text-primary h-6 w-6' />
-                    </div>
-                    <div>
-                        <div className='text-2xl font-bold'>{languages.length}</div>
-                        <div className='text-muted-foreground text-sm'>
-                            {t('admin.analytics.languages.total_languages')}
-                        </div>
-                    </div>
-                </PageCard>
-
-                <PageCard className='flex items-center gap-4'>
-                    <div className='bg-primary/10 rounded-xl p-3'>
-                        <TrendingUp className='text-primary h-6 w-6' />
-                    </div>
-                    <div>
-                        <div className='text-2xl font-bold'>{languages[0]?.name || '-'}</div>
-                        <div className='text-muted-foreground text-sm'>
-                            {t('admin.analytics.languages.top_language')}
-                        </div>
-                    </div>
-                </PageCard>
+            <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
+                <ResourceCard
+                    title={totalUsers.toLocaleString()}
+                    subtitle={t('admin.analytics.languages.total_users')}
+                    description={t('admin.analytics.languages.total_users_desc')}
+                    icon={Users}
+                    className='fp-surface border'
+                />
+                <ResourceCard
+                    title={String(languages.length)}
+                    subtitle={t('admin.analytics.languages.total_languages')}
+                    description={t('admin.analytics.languages.languages_desc')}
+                    icon={Languages}
+                    className='fp-surface border'
+                />
+                <ResourceCard
+                    title={top?.name ?? '-'}
+                    subtitle={t('admin.analytics.languages.top_language')}
+                    description={t('admin.analytics.languages.top_language_share', {
+                        percentage: String(top?.percentage ?? 0),
+                    })}
+                    icon={TrendingUp}
+                    className='fp-surface border'
+                />
+                <ResourceCard
+                    title={newInYear.toLocaleString()}
+                    subtitle={t('admin.analytics.languages.new_12m')}
+                    description={t('admin.analytics.languages.new_12m_desc')}
+                    icon={UserPlus}
+                    className='fp-surface border'
+                />
             </div>
 
-            {/* Charts */}
-            <div className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
-                {/* Pie Chart */}
-                <PageCard title={t('admin.analytics.languages.distribution')}>
-                    <div className='h-[300px]'>
-                        <ResponsiveContainer width='100%' height='100%'>
-                            <PieChart>
-                                <Pie
-                                    data={pieData}
-                                    cx='50%'
-                                    cy='50%'
-                                    labelLine={false}
-                                    label={({ name, value }: { name?: string; value?: number }) =>
-                                        `${name || t('common.unknown')}: ${value || 0}`
-                                    }
-                                    outerRadius={100}
-                                    fill='#8884d8'
-                                    dataKey='user_count'
-                                >
-                                    {pieData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip />
-                                <Legend />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                </PageCard>
-
-                {/* Bar Chart */}
-                <PageCard title={t('admin.analytics.languages.breakdown')}>
-                    <div className='h-[300px]'>
-                        <ResponsiveContainer width='100%' height='100%'>
-                            <BarChart data={languages.slice(0, 10)} layout='vertical'>
-                                <CartesianGrid strokeDasharray='3 3' />
-                                <XAxis type='number' />
-                                <YAxis dataKey='name' type='category' width={80} />
-                                <Tooltip />
-                                <Bar dataKey='user_count' fill='#3b82f6' />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </PageCard>
+            <div className='grid gap-4 lg:grid-cols-2'>
+                <SimplePieChart
+                    title={t('admin.analytics.languages.distribution')}
+                    description={t('admin.analytics.languages.distribution_desc')}
+                    data={languages.map((l) => ({ name: l.name, value: l.user_count }))}
+                />
+                <RankedList
+                    title={t('admin.analytics.languages.all_languages')}
+                    description={t('admin.analytics.languages.all_languages_desc')}
+                    empty={t('admin.analytics.languages.messages.fetch_failed')}
+                    items={languages.map((l) => ({
+                        key: l.locale,
+                        label: l.name,
+                        hint: `${l.locale} · ${l.percentage}%`,
+                        value: l.user_count,
+                    }))}
+                />
             </div>
 
-            {/* Language List */}
-            <PageCard title={t('admin.analytics.languages.all_languages')}>
-                <div className='space-y-2'>
-                    {languages.map((language, index) => (
-                        <div key={language.locale} className='bg-muted/50 flex items-center gap-4 rounded-lg p-3'>
-                            <div
-                                className='h-4 w-4 shrink-0 rounded-full'
-                                style={{ backgroundColor: COLORS[index % COLORS.length] }}
+            <Card className='fp-surface min-w-0 border'>
+                <CardHeader>
+                    <CardTitle>{t('admin.analytics.languages.trends')}</CardTitle>
+                    <CardDescription>{t('admin.analytics.languages.trends_desc')}</CardDescription>
+                </CardHeader>
+                <CardContent className='h-80'>
+                    <ResponsiveContainer width='100%' height='100%'>
+                        <LineChart data={trendData} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
+                            <CartesianGrid vertical={false} stroke='hsl(var(--border))' strokeOpacity={0.5} />
+                            <XAxis
+                                dataKey='month'
+                                tick={axisTick}
+                                tickLine={false}
+                                axisLine={false}
+                                tickFormatter={(v: string) => formatBucketLabel(`${v}-01`, 'month')}
                             />
-                            <div className='min-w-0 flex-1'>
-                                <div className='flex items-center gap-2'>
-                                    <span className='font-medium'>{language.name}</span>
-                                    <span className='text-muted-foreground text-sm'>({language.locale})</span>
-                                </div>
-                            </div>
-                            <div className='text-right'>
-                                <div className='font-medium'>{language.user_count.toLocaleString()}</div>
-                                <div className='text-muted-foreground text-sm'>{language.percentage}%</div>
-                            </div>
-                            <div className='bg-muted h-2 w-32 rounded-full'>
-                                <div
-                                    className='h-2 rounded-full transition-all'
-                                    style={{
-                                        width: `${language.percentage}%`,
-                                        backgroundColor: COLORS[index % COLORS.length],
-                                    }}
+                            <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={44} />
+                            <Tooltip
+                                labelFormatter={(v) => formatBucketLabel(`${String(v)}-01`, 'month', true)}
+                                contentStyle={{
+                                    backgroundColor: 'hsl(var(--card))',
+                                    borderColor: 'hsl(var(--border))',
+                                    borderRadius: '0.5rem',
+                                    color: 'hsl(var(--foreground))',
+                                }}
+                                itemStyle={{ color: 'hsl(var(--foreground))' }}
+                                labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
+                            />
+                            <Legend wrapperStyle={{ fontSize: 12 }} />
+                            {trendLocales.map((lang, index) => (
+                                <Line
+                                    key={lang.locale}
+                                    type='monotone'
+                                    dataKey={lang.locale}
+                                    name={lang.name}
+                                    stroke={LINE_COLORS[index]}
+                                    strokeWidth={2}
+                                    dot={false}
                                 />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </PageCard>
-
-            {/* Trend Chart */}
-            {trendData.length > 0 && (
-                <PageCard title={t('admin.analytics.languages.trends')}>
-                    <div className='h-[300px]'>
-                        <ResponsiveContainer width='100%' height='100%'>
-                            <LineChart data={trendData}>
-                                <CartesianGrid strokeDasharray='3 3' />
-                                <XAxis dataKey='month' />
-                                <YAxis />
-                                <Tooltip />
-                                <Legend />
-                                {topLanguages.slice(0, 5).map((lang, index) => (
-                                    <Line
-                                        key={lang.locale}
-                                        type='monotone'
-                                        dataKey={lang.locale}
-                                        name={lang.name}
-                                        stroke={COLORS[index % COLORS.length]}
-                                        strokeWidth={2}
-                                        dot={false}
-                                    />
-                                ))}
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </PageCard>
-            )}
+                            ))}
+                        </LineChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
         </div>
     );
 }

@@ -37,20 +37,19 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                 <div className='space-y-8'>
                     <div className='space-y-6'>
                         <div>
-                            <Label className='mb-2 block text-sm font-semibold'>{t('admin.vdsNodes.form.user')}</Label>
+                            <Label className='mb-1.5 block text-sm font-medium'>{t('admin.vdsNodes.form.user')}</Label>
                             <Input
                                 placeholder='root@pam'
                                 value={form.user}
                                 onChange={(e) => setForm({ ...form, user: e.target.value })}
                                 error={!!errors.user}
-                                className='text-base'
                             />
                             {errors.user && <p className='mt-2 text-xs font-medium text-red-500'>{errors.user}</p>}
                             <p className='text-muted-foreground mt-2 text-xs'>{t('admin.vdsNodes.form.user_help')}</p>
                         </div>
 
                         <div>
-                            <Label className='mb-2 block text-sm font-semibold'>
+                            <Label className='mb-1.5 block text-sm font-medium'>
                                 {t('admin.vdsNodes.form.token_id')}
                             </Label>
                             <Input
@@ -59,7 +58,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                 value={form.token_id}
                                 onChange={(e) => setForm({ ...form, token_id: e.target.value })}
                                 error={!!errors.token_id}
-                                className='text-base'
                             />
                             {errors.token_id && (
                                 <p className='mt-2 text-xs font-medium text-red-500'>{errors.token_id}</p>
@@ -70,7 +68,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                         </div>
 
                         <div>
-                            <Label className='mb-2 block text-sm font-semibold'>
+                            <Label className='mb-1.5 block text-sm font-medium'>
                                 {t('admin.vdsNodes.form.secret')}
                             </Label>
                             <Input
@@ -79,7 +77,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                 data-fp-sensitive=''
                                 value={form.secret}
                                 onChange={(e) => setForm({ ...form, secret: e.target.value })}
-                                className='text-base'
                             />
                             <p className='text-muted-foreground mt-2 text-xs'>{t('admin.vdsNodes.form.secret_help')}</p>
                         </div>
@@ -88,7 +85,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                     <div className='border-border/50 border-t pt-8'>
                         <div className='space-y-6'>
                             <div>
-                                <Label className='mb-2 block text-sm font-semibold'>
+                                <Label className='mb-1.5 block text-sm font-medium'>
                                     {t('admin.vdsNodes.form.fqdn')}
                                 </Label>
                                 <Input
@@ -97,14 +94,13 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                     value={form.fqdn}
                                     onChange={(e) => setForm({ ...form, fqdn: e.target.value })}
                                     error={!!errors.fqdn}
-                                    className='text-base'
                                 />
                                 {errors.fqdn && <p className='mt-2 text-xs font-medium text-red-500'>{errors.fqdn}</p>}
                             </div>
 
                             <div className='grid grid-cols-2 gap-4'>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.vdsNodes.form.scheme')}
                                     </Label>
                                     <Select
@@ -119,7 +115,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                     </Select>
                                 </div>
                                 <div>
-                                    <Label className='mb-2 block text-sm font-semibold'>
+                                    <Label className='mb-1.5 block text-sm font-medium'>
                                         {t('admin.vdsNodes.form.port')}
                                     </Label>
                                     <Input
@@ -127,7 +123,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                         value={form.port}
                                         onChange={(e) => setForm({ ...form, port: parseInt(e.target.value, 10) || 0 })}
                                         error={!!errors.port}
-                                        className='text-base'
                                     />
                                     {errors.port && (
                                         <p className='mt-2 text-xs font-medium text-red-500'>{errors.port}</p>
@@ -136,7 +131,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                             </div>
 
                             <div>
-                                <Label className='mb-2 block text-sm font-semibold'>
+                                <Label className='mb-1.5 block text-sm font-medium'>
                                     {t('admin.vdsNodes.form.tls_no_verify')}
                                 </Label>
                                 <Select
@@ -152,7 +147,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                             </div>
 
                             <div>
-                                <Label className='mb-2 block text-sm font-semibold'>
+                                <Label className='mb-1.5 block text-sm font-medium'>
                                     {t('admin.vdsNodes.form.timeout')}
                                 </Label>
                                 <Input
@@ -160,7 +155,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                     value={form.timeout}
                                     onChange={(e) => setForm({ ...form, timeout: parseInt(e.target.value, 10) || 0 })}
                                     error={!!errors.timeout}
-                                    className='text-base'
                                 />
                                 {errors.timeout && (
                                     <p className='mt-2 text-xs font-medium text-red-500'>{errors.timeout}</p>
@@ -191,7 +185,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                     />
 
                     <div>
-                        <Label className='mb-2 block text-sm font-semibold'>
+                        <Label className='mb-1.5 block text-sm font-medium'>
                             {t('admin.vdsNodes.connection.vnc_upstream_host')}
                         </Label>
                         <Input
@@ -199,7 +193,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                             data-fp-sensitive=''
                             value={form.vnc_upstream_host}
                             onChange={(e) => setForm({ ...form, vnc_upstream_host: e.target.value })}
-                            className='text-base'
                         />
                         <p className='text-muted-foreground mt-2 text-xs'>
                             {t('admin.vdsNodes.connection.vnc_upstream_host_help')}
@@ -208,7 +201,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
 
                     <div className='grid grid-cols-2 gap-4'>
                         <div>
-                            <Label className='mb-2 block text-sm font-semibold'>
+                            <Label className='mb-1.5 block text-sm font-medium'>
                                 {t('admin.vdsNodes.connection.vnc_upstream_scheme')}
                             </Label>
                             <Select
@@ -227,7 +220,7 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                             </Select>
                         </div>
                         <div>
-                            <Label className='mb-2 block text-sm font-semibold'>
+                            <Label className='mb-1.5 block text-sm font-medium'>
                                 {t('admin.vdsNodes.connection.vnc_upstream_port')}
                             </Label>
                             <Input
@@ -240,7 +233,6 @@ export function ConnectionTab({ form, setForm, errors }: ConnectionTabProps) {
                                     })
                                 }
                                 disabled={!form.vnc_upstream_host.trim()}
-                                className='text-base'
                             />
                             <p className='text-muted-foreground mt-2 text-xs'>
                                 {t('admin.vdsNodes.connection.vnc_upstream_port_help')}

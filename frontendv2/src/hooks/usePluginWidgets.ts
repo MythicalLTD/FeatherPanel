@@ -29,6 +29,9 @@ interface UsePluginWidgetsResult {
 let globalWidgets: WidgetsByPage = {};
 let globalLoading = false; // Start false, only true when actually fetching
 let globalError: string | null = null;
+// Pages already fetched, including ones with no widgets, so empty pages aren't refetched on every visit.
+const fetchedPages = new Set<string>();
+let fetchedAll = false;
 const listeners: Set<() => void> = new Set();
 
 const notifyListeners = () => {
@@ -58,10 +61,10 @@ export function usePluginWidgets(initialPage?: string): UsePluginWidgetsResult {
         // Caching logic: If we have widgets for the requested page (or any widgets if no page specified),
         // and we are not forcing a refresh, skip the fetch.
         if (!forceRefresh && !globalLoading) {
-            if (page && globalWidgets[page]) {
+            if (page && (fetchedAll || fetchedPages.has(page) || globalWidgets[page])) {
                 return;
             }
-            if (!page && Object.keys(globalWidgets).length > 0) {
+            if (!page && (fetchedAll || Object.keys(globalWidgets).length > 0)) {
                 return;
             }
         }
@@ -91,6 +94,8 @@ export function usePluginWidgets(initialPage?: string): UsePluginWidgetsResult {
                 } else {
                     globalWidgets = { ...globalWidgets, ...response.data.data.widgets };
                 }
+                if (page) fetchedPages.add(page);
+                else fetchedAll = true;
             } else {
                 globalError = 'Failed to load widgets';
             }

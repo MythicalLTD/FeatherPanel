@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -26,6 +27,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -50,7 +52,10 @@ import {
     Layers,
     X,
     UserPlus,
+    Activity,
+    Square,
 } from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { cn } from '@/lib/utils';
 import {
     AlertDialog,
@@ -67,6 +72,7 @@ import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Sensitive } from '@/components/common/Sensitive';
 import { ListPagination } from '@/components/featherui/ListPagination';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface VmInstance {
     id: number;
@@ -85,6 +91,8 @@ interface VmInstance {
     user_username?: string | null;
     user_email?: string | null;
     user_uuid?: string | null;
+    /** 1 = system VDS owned by the panel (no owner). */
+    is_system?: number | boolean;
     vm_node_id?: number | null;
     created_at: string;
 }
@@ -128,6 +136,7 @@ const VM_INSTANCES_LIST_FILTERS_DEFAULTS = {
     ownerFilter: '',
     nodeFilter: '',
     statusFilter: '',
+    typeFilter: 'all' as 'all' | 'user' | 'system',
     sortBy: 'id' as 'id' | 'hostname' | 'created_at',
     sortOrder: 'DESC' as 'ASC' | 'DESC',
     page: 1,
@@ -149,6 +158,7 @@ export default function VmInstancesPage() {
         ownerFilter,
         nodeFilter,
         statusFilter,
+        typeFilter,
         sortBy,
         sortOrder,
         page,
@@ -158,7 +168,9 @@ export default function VmInstancesPage() {
     } = filters;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [instances, setInstances] = useState<VmInstance[]>([]);
+    const [statusCounts, setStatusCounts] = useState<Record<string, number> | null>(null);
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
     const [isHardDelete, setIsHardDelete] = useState(false);
@@ -209,10 +221,13 @@ export default function VmInstancesPage() {
                     owner_id: ownerFilter || undefined,
                     node_id: nodeFilter || undefined,
                     status: statusFilter || undefined,
+                    is_system: typeFilter === 'all' ? undefined : String(typeFilter === 'system'),
                 },
             });
 
+            setLoadError(null);
             setInstances(data.data?.instances ?? []);
+            setStatusCounts(data.data?.status_counts ?? null);
             const pag = data.data?.pagination ?? {};
             setPagination({
                 total: pag.total_records || 0,
@@ -224,11 +239,11 @@ export default function VmInstancesPage() {
             });
         } catch (error) {
             console.error('Error fetching VM instances:', error);
-            toast.error(getApiErrorMessage(error, t, 'admin.vmInstances.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.vmInstances.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
-    }, [page, pageSize, debouncedSearch, ownerFilter, nodeFilter, statusFilter, t, hydrated]);
+    }, [page, pageSize, debouncedSearch, ownerFilter, nodeFilter, statusFilter, typeFilter, t, hydrated]);
 
     useEffect(() => {
         fetchWidgets();
@@ -326,29 +341,47 @@ export default function VmInstancesPage() {
         }
     };
 
-    const vmStatusStyles: Record<string, string> = {
-        running: 'bg-green-500/10 text-green-600 border-green-500/20',
-        stopped: 'bg-red-500/10 text-red-600 border-red-500/20',
-        starting: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-        stopping: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-        suspended: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
-        error: 'bg-red-500/10 text-red-600 border-red-500/20',
-        creating: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-        deleting: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-        unknown: 'bg-muted text-muted-foreground border-border/50',
-    };
-
-    const statusDotStyles: Record<string, string> = {
-        running: 'bg-green-500',
-        stopped: 'bg-red-500',
-        starting: 'bg-blue-500',
-        stopping: 'bg-orange-500',
-        suspended: 'bg-amber-500',
-        error: 'bg-red-500',
-        creating: 'bg-blue-500',
-        deleting: 'bg-orange-500',
-        unknown: 'bg-muted-foreground',
-    };
+    const countTotal = statusCounts ? Object.values(statusCounts).reduce((sum, n) => sum + n, 0) : 0;
+    const countRunning = statusCounts?.running ?? 0;
+    const countStopped = statusCounts?.stopped ?? 0;
+    const countOther = Math.max(0, countTotal - countRunning - countStopped);
+    const statusBand: StatBandItem[] =
+        countTotal === 0
+            ? []
+            : [
+                  {
+                      key: 'total',
+                      label: t('admin.vmInstances.stats.total'),
+                      icon: Server,
+                      value: countTotal.toLocaleString(),
+                      sub: t('admin.vmInstances.stats.all_nodes'),
+                  },
+                  {
+                      key: 'running',
+                      label: t('admin.vmInstances.stats.running'),
+                      icon: Activity,
+                      value: countRunning.toLocaleString(),
+                      segments: { filled: countRunning, total: countTotal },
+                      sub: t('admin.vmInstances.stats.running_share', {
+                          percent: String(Math.round((countRunning / countTotal) * 100)),
+                      }),
+                  },
+                  {
+                      key: 'stopped',
+                      label: t('admin.vmInstances.stats.stopped'),
+                      icon: Square,
+                      value: countStopped.toLocaleString(),
+                      sub: t('admin.vmInstances.stats.stopped_hint'),
+                  },
+                  {
+                      key: 'other',
+                      label: t('admin.vmInstances.stats.other'),
+                      icon: HelpCircle,
+                      value: countOther.toLocaleString(),
+                      tone: countOther > 0 ? 'warning' : 'default',
+                      sub: t('admin.vmInstances.stats.other_hint'),
+                  },
+              ];
 
     return (
         <div className='space-y-6'>
@@ -359,7 +392,7 @@ export default function VmInstancesPage() {
                 description={t('admin.vmInstances.description')}
                 icon={Server}
                 actions={
-                    <Button size='sm' onClick={() => router.push('/admin/vm-instances/create')}>
+                    <Button onClick={() => router.push('/admin/vm-instances/create')}>
                         <Plus className='mr-2 h-4 w-4' />
                         {t('admin.vmInstances.create')}
                     </Button>
@@ -368,20 +401,23 @@ export default function VmInstancesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-vm-instances', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-xl border p-4'>
+            {statusBand.length > 0 && <StatBand items={statusBand} />}
+
+            <div className='flex flex-col items-stretch gap-3'>
                 <div className='group relative w-full flex-1'>
                     <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('admin.vmInstances.search_placeholder')}
+                        aria-label={t('admin.vmInstances.search_placeholder')}
                         value={searchQuery}
                         onChange={(e) => patchFilters({ searchQuery: e.target.value })}
-                        className='h-11 w-full pl-10'
+                        className='w-full pl-9'
                     />
                 </div>
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='flex flex-wrap items-center gap-2'>
                         <Button
-                            variant={filterOwner ? 'default' : 'outline'}
+                            variant={filterOwner ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -397,7 +433,7 @@ export default function VmInstancesPage() {
                                 : t('admin.vmInstances.filters.user')}
                         </Button>
                         <Button
-                            variant={filterNode ? 'default' : 'outline'}
+                            variant={filterNode ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => {
@@ -426,6 +462,23 @@ export default function VmInstancesPage() {
                     </div>
                     <div className='flex items-center gap-2'>
                         <Select
+                            aria-label={t('admin.system_resources.filter_label')}
+                            value={typeFilter}
+                            onChange={(e) => {
+                                const next = e.target.value;
+                                patchFilters({
+                                    typeFilter: next === 'user' || next === 'system' ? next : 'all',
+                                    page: 1,
+                                });
+                            }}
+                            className='bg-background/50 border-border/50 h-9 w-44 rounded-md text-sm'
+                        >
+                            <option value='all'>{t('admin.system_resources.filter_all')}</option>
+                            <option value='user'>{t('admin.system_resources.filter_user')}</option>
+                            <option value='system'>{t('admin.system_resources.filter_system')}</option>
+                        </Select>
+                        <Select
+                            aria-label={t('admin.vmInstances.sort.label')}
                             value={`${sortBy}-${sortOrder}`}
                             onChange={(e) => {
                                 const [field, order] = e.target.value.split('-') as [
@@ -434,7 +487,7 @@ export default function VmInstancesPage() {
                                 ];
                                 patchFilters({ sortBy: field, sortOrder: order, page: 1 });
                             }}
-                            className='bg-background/50 border-border/50 h-11 w-55 rounded-xl text-sm'
+                            className='bg-background/50 border-border/50 h-9 w-55 rounded-md text-sm'
                         >
                             <option value='id-DESC'>{t('admin.vmInstances.sort.newest')}</option>
                             <option value='id-ASC'>{t('admin.vmInstances.sort.oldest')}</option>
@@ -451,6 +504,8 @@ export default function VmInstancesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && instances.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchInstances()} />
             ) : instances.length === 0 ? (
                 <ListEmptyState
                     icon={Server}
@@ -479,21 +534,27 @@ export default function VmInstancesPage() {
                     )}
                     <ResourceTable>
                         {instances.map((inst) => {
+                            const isSystemVm = Number(inst.is_system ?? 0) === 1;
                             const badges: ResourceBadge[] = [
                                 {
                                     label: inst.node_name || t('admin.vmInstances.unknown_node'),
                                     className: 'bg-primary/10 text-primary border-primary/20',
                                 },
-                                {
-                                    label: inst.user_username || t('admin.vmInstances.unassigned'),
-                                    className: 'bg-muted text-muted-foreground border-border/50',
-                                },
+                                isSystemVm
+                                    ? {
+                                          label: t('admin.system_resources.badge'),
+                                          className: 'bg-primary/10 text-primary border-primary/30',
+                                      }
+                                    : {
+                                          label: inst.user_username || t('admin.vmInstances.unassigned'),
+                                          className: 'bg-muted text-muted-foreground border-border/50',
+                                      },
                             ];
                             const mem = inst.plan_memory ?? 0;
                             const cpus = (inst.plan_cpus ?? 1) * (inst.plan_cores ?? 1);
                             const disk = inst.plan_disk ?? 0;
                             const ip = inst.ip_pool_address ?? inst.ip_address ?? null;
-                            const isUnassigned = !inst.user_uuid;
+                            const isUnassigned = !inst.user_uuid && !isSystemVm;
                             return (
                                 <ResourceCard
                                     key={inst.id}
@@ -503,20 +564,7 @@ export default function VmInstancesPage() {
                                     badges={badges}
                                     description={
                                         <div className='mt-2 flex flex-wrap items-center gap-4'>
-                                            <span
-                                                className={cn(
-                                                    'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium',
-                                                    vmStatusStyles[inst.status] ?? vmStatusStyles.unknown,
-                                                )}
-                                            >
-                                                <span
-                                                    className={cn(
-                                                        'h-2 w-2 shrink-0 rounded-full',
-                                                        statusDotStyles[inst.status] ?? 'bg-muted-foreground',
-                                                    )}
-                                                />
-                                                {inst.status}
-                                            </span>
+                                            <StatusBadge status={inst.status} t={t} />
                                             {ip && (
                                                 <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
                                                     <Network className='h-3.5 w-3.5' />
@@ -580,7 +628,7 @@ export default function VmInstancesPage() {
                                             <Button
                                                 size='sm'
                                                 variant='ghost'
-                                                className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                className='hover:text-destructive hover:bg-destructive/10'
                                                 onClick={(e) => handleDeleteClick(e, inst.id)}
                                                 title={t('common.delete')}
                                             >
@@ -596,6 +644,7 @@ export default function VmInstancesPage() {
                     {pagination.totalPages > 1 && (
                         <div className='mt-8 flex items-center justify-center gap-2'>
                             <Button
+                                aria-label={t('common.previousPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasPrev}
@@ -607,6 +656,7 @@ export default function VmInstancesPage() {
                                 {page} / {pagination.totalPages}
                             </span>
                             <Button
+                                aria-label={t('common.nextPage')}
                                 variant='outline'
                                 size='icon'
                                 disabled={!pagination.hasNext}
@@ -737,7 +787,7 @@ export default function VmInstancesPage() {
                                         });
                                         setIsOwnerFilterModalOpen(false);
                                     }}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-lg border p-3 text-left'
                                 >
                                     <div className='flex flex-col'>
                                         <span className='font-semibold'>{user.username}</span>
@@ -785,7 +835,7 @@ export default function VmInstancesPage() {
                                         });
                                         setIsNodeFilterModalOpen(false);
                                     }}
-                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-xl border p-3 text-left'
+                                    className='border-border/50 hover:border-primary hover:bg-primary/5 w-full rounded-lg border p-3 text-left'
                                 >
                                     <div className='flex flex-col'>
                                         <span className='font-semibold'>{node.name}</span>
@@ -819,7 +869,7 @@ export default function VmInstancesPage() {
                                         variant='outline'
                                         size='sm'
                                         onClick={() => router.push(`/vds/${selectedInstance.id}`)}
-                                        className='rounded-xl border-dashed'
+                                        className='rounded-lg border-dashed'
                                     >
                                         <Eye className='mr-2 h-4 w-4' />
                                         {t('admin.vmInstances.details.view_client_area')}
@@ -829,7 +879,7 @@ export default function VmInstancesPage() {
 
                             <div className='mt-8 space-y-6'>
                                 <div className='grid grid-cols-1 gap-4'>
-                                    <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                    <div className='fp-surface-inset rounded-lg border p-5'>
                                         <h4 className='text-primary mb-4 text-xs font-semibold'>
                                             {t('admin.vmInstances.details.basic_info')}
                                         </h4>
@@ -856,37 +906,20 @@ export default function VmInstancesPage() {
                                             />
                                             <DetailItem
                                                 label={t('admin.vmInstances.details.labels.status')}
-                                                value={
-                                                    <span
-                                                        className={cn(
-                                                            'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium',
-                                                            vmStatusStyles[selectedInstance.status] ??
-                                                                vmStatusStyles.unknown,
-                                                        )}
-                                                    >
-                                                        <span
-                                                            className={cn(
-                                                                'h-2 w-2 shrink-0 rounded-full',
-                                                                statusDotStyles[selectedInstance.status] ??
-                                                                    'bg-muted-foreground',
-                                                            )}
-                                                        />
-                                                        {selectedInstance.status}
-                                                    </span>
-                                                }
+                                                value={<StatusBadge status={selectedInstance.status} t={t} />}
                                             />
                                             <DetailItem
                                                 label={t('admin.vmInstances.details.labels.created')}
                                                 value={
                                                     selectedInstance.created_at
-                                                        ? new Date(selectedInstance.created_at).toLocaleString()
+                                                        ? formatApiDate(selectedInstance.created_at, 'datetime')
                                                         : 'N/A'
                                                 }
                                             />
                                         </div>
                                     </div>
 
-                                    <div className='bg-muted/30 border-border/50 rounded-xl border p-5'>
+                                    <div className='fp-surface-inset rounded-lg border p-5'>
                                         <h4 className='text-primary mb-4 text-xs font-semibold'>
                                             {t('admin.vmInstances.details.ownership_node')}
                                         </h4>

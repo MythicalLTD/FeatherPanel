@@ -87,13 +87,13 @@ export function ResourceTrendStrip({
         // Narrow cards: one row per metric with a shared caption, so nothing truncates.
         return (
             <div className={cn('space-y-1', className)}>
-                <div className='text-muted-foreground flex justify-between text-[10px]'>
+                <div className='text-muted-foreground flex justify-between text-xs'>
                     <span>{t('dashboard.trends.last_24h')}</span>
                     <span>{t('dashboard.trends.peak_label')}</span>
                 </div>
                 {prepared.map(({ metric, values, limit, peak, average }) => (
                     <div key={metric} className='grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2'>
-                        <span className='text-muted-foreground text-[10px] font-medium'>
+                        <span className='text-muted-foreground text-xs font-medium'>
                             {t(METRIC_LABEL_KEYS[metric])}
                         </span>
                         <Sparkline
@@ -106,7 +106,7 @@ export function ResourceTrendStrip({
                             })}
                             className={cn('h-5', TONE[metric])}
                         />
-                        <span className='text-[10px] font-medium tabular-nums'>{peak}</span>
+                        <span className='text-xs font-medium tabular-nums'>{peak}</span>
                     </div>
                 ))}
             </div>
@@ -119,7 +119,7 @@ export function ResourceTrendStrip({
                 const name = t(STRIP_LABEL_KEYS[metric]);
                 return (
                     <div key={metric} className='min-w-0'>
-                        <div className='text-muted-foreground flex items-baseline justify-between gap-2 text-[11px]'>
+                        <div className='text-muted-foreground flex items-baseline justify-between gap-2 text-xs'>
                             <span className='truncate'>{name}</span>
                             <span className='shrink-0 tabular-nums'>{t('dashboard.trends.peak', { value: peak })}</span>
                         </div>
@@ -160,7 +160,7 @@ export function TrendsWidget({
     const name = t(METRIC_LABEL_KEYS[metric]);
 
     return (
-        <section className='fp-surface min-w-0 overflow-hidden rounded-xl border'>
+        <section className='fp-surface min-w-0 overflow-hidden rounded-lg border'>
             <header className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-2.5'>
                 <div className='flex min-w-0 items-center gap-2'>
                     <TrendingUp className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
@@ -205,13 +205,13 @@ export function TrendsWidget({
                                 ] as const
                             ).map(([key, value]) => (
                                 <div key={key} className='fp-surface-inset min-w-0 rounded-lg px-2.5 py-1.5'>
-                                    <dt className='text-muted-foreground truncate text-[11px]'>{t(key)}</dt>
+                                    <dt className='text-muted-foreground truncate text-xs'>{t(key)}</dt>
                                     <dd className='truncate text-sm font-semibold tabular-nums'>{format(value)}</dd>
                                 </div>
                             ))}
                         </dl>
                         {limit > 0 && (
-                            <p className='text-muted-foreground mt-2 text-right text-[10px] tabular-nums'>
+                            <p className='text-muted-foreground mt-2 text-right text-xs tabular-nums'>
                                 {t('dashboard.trends.scale', { limit: format(limit) })}
                             </p>
                         )}
@@ -225,7 +225,7 @@ export function TrendsWidget({
                             })}
                             className={cn('h-28', limit > 0 ? 'mt-1' : 'mt-3', TONE[metric])}
                         />
-                        <div className='text-muted-foreground mt-1.5 flex justify-between text-[10px]'>
+                        <div className='text-muted-foreground mt-1.5 flex justify-between text-xs'>
                             <span>{t('dashboard.trends.ago_24h')}</span>
                             <span>{t('dashboard.trends.ago_12h')}</span>
                             <span>{t('dashboard.trends.now')}</span>

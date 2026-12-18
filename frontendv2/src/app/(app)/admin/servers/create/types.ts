@@ -72,6 +72,8 @@ export interface ServerFormData {
     name: string;
     description: string;
     ownerId: number | null;
+    /** System server: owned by the panel instead of a user account (no owner). */
+    isSystem: boolean;
     skipScripts: boolean;
     showOnStatus: boolean;
     autoStart: boolean;

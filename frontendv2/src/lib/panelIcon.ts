@@ -77,6 +77,14 @@ export function resolvePanelIcon(source: PanelIconSource, options?: { iconLibrar
     const lucideIcon = source.lucideIcon?.trim();
     if (lucideIcon) {
         if (isIconifyId(lucideIcon)) return { type: 'iconify', icon: lucideIcon };
+        // Same icon as the bundled component: render that directly instead of loading lucide's dynamic icon map.
+        if (
+            library === 'lucide' &&
+            isReactIconComponent(source.icon) &&
+            lucideComponentToSlug(source.icon) === lucideIcon
+        ) {
+            return { type: 'component', Icon: source.icon };
+        }
         return resolveBareName(lucideIcon, library);
     }
 

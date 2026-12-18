@@ -123,13 +123,13 @@ export function SystemHealthWidget({ stats, selftest, latency, loading }: System
                             ) : (
                                 <Progress
                                     value={stats && !loading ? resource.value : 0}
-                                    className='bg-muted h-1.5'
+                                    className='bg-muted/60 h-2'
                                     indicatorClassName={
                                         resource.value > 90
                                             ? 'bg-red-600 dark:bg-red-400'
                                             : resource.value > 75
                                               ? 'bg-amber-600 dark:bg-amber-400'
-                                              : 'bg-foreground/65'
+                                              : 'bg-emerald-500'
                                     }
                                 />
                             )}

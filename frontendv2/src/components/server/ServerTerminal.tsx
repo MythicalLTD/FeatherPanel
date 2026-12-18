@@ -45,6 +45,8 @@ import {
     ChevronUp,
     X,
     Check,
+    PanelRight,
+    PanelTop,
 } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -69,6 +71,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { APP_MONO_FONT_STACK, resolveMonoFontFamily } from '@/lib/mono-font';
+import { useElementFullscreen } from '@/hooks/useElementFullscreen';
 
 const PRESET_MENU_SECTIONS: { group: ConsolePresetMenuGroup; presets: ConsolePresetTemplate[] }[] = [
     { group: 'redact', presets: CONSOLE_PRESET_TEMPLATES.filter((p) => p.menuGroup === 'redact') },
@@ -89,7 +92,7 @@ function QuickRulesList({ filters, onAddPreset, onSelect }: QuickRulesListProps)
             {PRESET_MENU_SECTIONS.map(({ group, presets }, sectionIdx) => (
                 <div key={group}>
                     {sectionIdx > 0 && <div className='bg-border/60 my-1 h-px' role='separator' />}
-                    <p className='text-muted-foreground px-2 py-1 text-[10px] font-bold tracking-wide uppercase'>
+                    <p className='text-muted-foreground px-2 py-1 text-xs font-medium'>
                         {t(`servers.console.terminal.preset_group_${group}`)}
                     </p>
                     {presets.map((preset) => {
@@ -117,7 +120,7 @@ function QuickRulesList({ filters, onAddPreset, onSelect }: QuickRulesListProps)
                                     {t(`servers.console.terminal.presets.${preset.presetId}.title`)}
                                 </span>
                                 {taken && (
-                                    <span className='text-primary shrink-0 text-[10px] font-bold uppercase'>
+                                    <span className='text-primary shrink-0 text-xs font-medium'>
                                         {t('servers.console.terminal.preset_active')}
                                     </span>
                                 )}
@@ -216,7 +219,7 @@ function ConsoleCompletionMenu({ menu, commandInput, listRef, onHighlight, onSel
 
     return (
         <div
-            className='border-border/60 bg-popover/95 animate-in fade-in-0 slide-in-from-bottom-1 absolute right-0 bottom-full left-0 z-20 mb-2 overflow-hidden rounded-xl border shadow-xl backdrop-blur-md duration-150'
+            className='border-border/60 bg-popover animate-in fade-in-0 slide-in-from-bottom-1 absolute right-0 bottom-full left-0 z-20 mb-2 overflow-hidden rounded-lg border shadow-sm duration-150'
             role='listbox'
             aria-label={t('servers.console.terminal.completions')}
         >
@@ -227,7 +230,7 @@ function ConsoleCompletionMenu({ menu, commandInput, listRef, onHighlight, onSel
                 <span className='text-foreground min-w-0 flex-1 truncate text-xs font-semibold'>
                     {t('servers.console.terminal.completions')}
                 </span>
-                <Badge variant='secondary' className='h-5 shrink-0 rounded-md px-1.5 text-[10px] font-bold'>
+                <Badge variant='secondary' className='h-5 shrink-0 rounded-md px-1.5 text-[11px] font-medium'>
                     {t('servers.console.terminal.completions_count', { count: String(total) })}
                 </Badge>
             </div>
@@ -276,12 +279,12 @@ function ConsoleCompletionMenu({ menu, commandInput, listRef, onHighlight, onSel
                     );
                 })}
                 {truncated && (
-                    <p className='text-muted-foreground px-2.5 py-1.5 text-[10px] font-medium'>
+                    <p className='text-muted-foreground px-2.5 py-1.5 text-xs font-medium'>
                         {t('servers.console.terminal.completions_more', { count: String(total - visible.length) })}
                     </p>
                 )}
             </div>
-            <div className='border-border/50 bg-muted/15 text-muted-foreground hidden items-center gap-2 border-t px-3 py-2 text-[10px] sm:flex'>
+            <div className='border-border/50 bg-muted/15 text-muted-foreground hidden items-center gap-2 border-t px-3 py-2 text-xs sm:flex'>
                 <kbd className='border-border/60 bg-background/70 rounded border px-1.5 py-0.5 font-mono'>Tab</kbd>
                 <span>{t('servers.console.terminal.completions_hint_cycle')}</span>
                 <kbd className='border-border/60 bg-background/70 rounded border px-1.5 py-0.5'>↑↓</kbd>
@@ -328,7 +331,7 @@ function FilterSettingsPanel({
                         <p className='text-foreground text-xs font-semibold'>
                             {t('servers.console.terminal.customize')}
                         </p>
-                        <p className='text-muted-foreground mt-1 max-w-2xl text-[11px] leading-relaxed'>
+                        <p className='text-muted-foreground mt-1 max-w-2xl text-xs leading-relaxed'>
                             {t('servers.console.terminal.rules_intro')}
                         </p>
                     </div>
@@ -337,7 +340,7 @@ function FilterSettingsPanel({
                     type='button'
                     variant='outline'
                     size='sm'
-                    className='shrink-0 rounded-xl font-bold'
+                    className='shrink-0 font-semibold'
                     onClick={onAddFilter}
                     disabled={!onFiltersChange}
                 >
@@ -349,10 +352,10 @@ function FilterSettingsPanel({
             ) : (
                 <div className='custom-scrollbar max-h-[min(24rem,55dvh)] space-y-3 overflow-y-auto pr-1 sm:max-h-72'>
                     {filters.map((rule) => (
-                        <div key={rule.id} className='fp-surface space-y-2.5 rounded-xl border p-4'>
+                        <div key={rule.id} className='fp-surface space-y-2.5 rounded-lg border p-4'>
                             {rule.presetId && (
                                 <div className='flex flex-wrap items-center gap-2'>
-                                    <span className='bg-primary/12 text-primary inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                                    <span className='bg-primary/12 text-muted-foreground inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium'>
                                         {t('servers.console.terminal.preset_badge')}
                                     </span>
                                     <span className='text-foreground text-xs font-medium'>
@@ -381,7 +384,7 @@ function FilterSettingsPanel({
                                                 presetId: undefined,
                                             })
                                         }
-                                        className='border-border bg-background rounded-md border px-2 py-1 text-xs'
+                                        className='border-border bg-foreground/[0.02] rounded-md border px-2 py-1 text-xs'
                                         disabled={!onFiltersChange}
                                     >
                                         <option value='replace'>
@@ -394,7 +397,7 @@ function FilterSettingsPanel({
                                 <button
                                     onClick={() => onDeleteFilter(rule.id)}
                                     type='button'
-                                    className='text-muted-foreground hover:text-destructive text-[11px]'
+                                    className='text-muted-foreground hover:text-destructive text-xs'
                                     disabled={!onFiltersChange}
                                 >
                                     {t('servers.console.terminal.delete_rule')}
@@ -402,7 +405,7 @@ function FilterSettingsPanel({
                             </div>
                             <div className='grid grid-cols-1 gap-2 sm:grid-cols-3'>
                                 <div className='space-y-1 sm:col-span-2'>
-                                    <label className='text-muted-foreground text-[11px]'>
+                                    <label className='text-muted-foreground text-xs'>
                                         {t('servers.console.terminal.pattern')}
                                     </label>
                                     <input
@@ -420,7 +423,7 @@ function FilterSettingsPanel({
                                     />
                                 </div>
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground text-[11px]'>
+                                    <label className='text-muted-foreground text-xs'>
                                         {t('servers.console.terminal.flags')}
                                     </label>
                                     <input
@@ -440,7 +443,7 @@ function FilterSettingsPanel({
                             </div>
                             {rule.type === 'replace' && (
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground text-[11px]'>
+                                    <label className='text-muted-foreground text-xs'>
                                         {t('servers.console.terminal.replacement')}
                                     </label>
                                     <input
@@ -460,7 +463,7 @@ function FilterSettingsPanel({
                             )}
                             {rule.type === 'color' && (
                                 <div className='space-y-1'>
-                                    <label className='text-muted-foreground text-[11px]'>
+                                    <label className='text-muted-foreground text-xs'>
                                         {t('servers.console.terminal.color')}
                                     </label>
                                     <select
@@ -471,7 +474,7 @@ function FilterSettingsPanel({
                                                 presetId: undefined,
                                             })
                                         }
-                                        className='border-border bg-background rounded-md border px-2 py-1 text-xs'
+                                        className='border-border bg-foreground/[0.02] rounded-md border px-2 py-1 text-xs'
                                         disabled={!onFiltersChange}
                                     >
                                         <option value='red'>{t('servers.console.terminal.color_red')}</option>
@@ -524,6 +527,9 @@ interface ServerTerminalProps {
     fillContainer?: boolean;
     showPopoutButton?: boolean;
     onUploadLogs?: () => void;
+    /** Shows a toolbar button that moves the stats between above and beside the console when set. */
+    statsBeside?: boolean;
+    onStatsBesideChange?: (beside: boolean) => void;
     subtitle?: string;
     /**
      * `glass` = translucent FeatherOS console (soft mono, no card chrome).
@@ -534,7 +540,8 @@ interface ServerTerminalProps {
     glassTone?: 'dark' | 'light';
 }
 
-const GLASS_TERMINAL_FONT = '"SF Mono", Menlo, Monaco, ui-monospace, "Cascadia Mono", "Courier New", monospace';
+const GLASS_TERMINAL_FONT =
+    '"FP Mono", "SF Mono", Menlo, Monaco, ui-monospace, "Cascadia Mono", "Courier New", monospace';
 
 const GLASS_TERMINAL_THEME = {
     background: '#00000000',
@@ -590,6 +597,13 @@ const GLASS_TERMINAL_THEME_LIGHT = {
 const glassTheme = (tone: 'dark' | 'light') =>
     tone === 'light' ? { ...GLASS_TERMINAL_THEME_LIGHT } : { ...GLASS_TERMINAL_THEME };
 
+const MAX_PENDING_WRITES = 2000;
+
+function queuePendingWrite(queue: string[], data: string) {
+    queue.push(data);
+    if (queue.length > MAX_PENDING_WRITES) queue.splice(0, queue.length - MAX_PENDING_WRITES);
+}
+
 const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
     (
         {
@@ -604,6 +618,8 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
             fillContainer = false,
             showPopoutButton = true,
             onUploadLogs,
+            statsBeside,
+            onStatsBesideChange,
             appearance = 'default',
             glassTone = 'dark',
         },
@@ -616,6 +632,8 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
         glassToneRef.current = glassTone;
         const terminalRef = useRef<HTMLDivElement>(null);
         const terminalInstanceRef = useRef<Terminal | null>(null);
+        // Writes that arrive before xterm is created are replayed right after it opens.
+        const pendingWritesRef = useRef<string[]>([]);
         const fitAddonRef = useRef<FitAddon | null>(null);
         const showScrollButtonRef = useRef(false);
         const autoScrollRef = useRef(true);
@@ -646,7 +664,6 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
         const [showHistory, setShowHistory] = useState(false);
         const [showSearch, setShowSearch] = useState(false);
         const [searchQuery, setSearchQuery] = useState('');
-        const [isFullscreen, setIsFullscreen] = useState(false);
         const rootRef = useRef<HTMLDivElement | null>(null);
         const searchAddonRef = useRef<SearchAddon | null>(null);
         const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -861,12 +878,16 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                     if (terminalInstanceRef.current) {
                         terminalInstanceRef.current.write(data);
                         maybeFollowOutput();
+                    } else {
+                        queuePendingWrite(pendingWritesRef.current, data);
                     }
                 },
                 writeln: (data: string) => {
                     if (terminalInstanceRef.current) {
                         terminalInstanceRef.current.writeln(data);
                         maybeFollowOutput();
+                    } else {
+                        queuePendingWrite(pendingWritesRef.current, `${data}\r\n`);
                     }
                 },
                 clear: () => {
@@ -921,6 +942,10 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
 
             terminal.open(terminalRef.current);
             terminalInstanceRef.current = terminal;
+            if (pendingWritesRef.current.length > 0) {
+                terminal.write(pendingWritesRef.current.join(''));
+                pendingWritesRef.current = [];
+            }
             fitAddonRef.current = fitAddon;
 
             applyTerminalTheme(terminal);
@@ -937,6 +962,15 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
             void document.fonts?.ready?.then(() => {
                 fitTerminal();
             });
+            // The canvas renderer never asks for the web font itself: load it, then re-measure cells.
+            void document.fonts
+                ?.load('13px "FP Mono"')
+                .then(() => {
+                    if (terminalInstanceRef.current !== terminal) return;
+                    applyTerminalTheme(terminal);
+                    fitTerminal();
+                })
+                .catch(() => undefined);
 
             const themeObserver = new MutationObserver(() => {
                 applyTerminalTheme(terminal);
@@ -1094,24 +1128,8 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
             }
         };
 
-        const toggleFullscreen = () => {
-            const el = rootRef.current;
-            if (!el || typeof document === 'undefined') return;
-            if (document.fullscreenElement) {
-                void document.exitFullscreen().catch(() => {});
-            } else if (el.requestFullscreen) {
-                void el.requestFullscreen().catch(() => {});
-            }
-        };
-
-        useEffect(() => {
-            const onChange = () => {
-                setIsFullscreen(document.fullscreenElement === rootRef.current);
-                requestAnimationFrame(() => fitTerminal());
-            };
-            document.addEventListener('fullscreenchange', onChange);
-            return () => document.removeEventListener('fullscreenchange', onChange);
-        }, [fitTerminal]);
+        // Native fullscreen where the browser has it, a pinned full-viewport frame elsewhere (iPhone).
+        const { isFullscreen, toggle: toggleFullscreen } = useElementFullscreen(rootRef, fitTerminal);
 
         useEffect(() => {
             if (showSearch) searchInputRef.current?.focus();
@@ -1312,10 +1330,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                     )}
                 >
                     <CardHeader
-                        className={cn(
-                            'border-border/50 from-muted/50 shrink-0 gap-0 border-b bg-linear-to-b to-transparent px-3 py-1.5 sm:px-4',
-                            isGlass && 'hidden',
-                        )}
+                        className={cn('border-border shrink-0 gap-0 border-b px-3 py-1.5 sm:px-4', isGlass && 'hidden')}
                     >
                         <div className='flex items-center justify-between gap-2'>
                             <h3 className='flex min-w-0 items-center gap-2 text-sm font-medium'>
@@ -1325,17 +1340,11 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                         serverStatus === 'running'
                                             ? 'fp-live-dot bg-emerald-500'
                                             : serverStatus === 'starting' || serverStatus === 'stopping'
-                                              ? 'animate-pulse bg-amber-500'
+                                              ? 'bg-amber-500'
                                               : 'bg-muted-foreground/50',
                                     )}
                                     aria-hidden
                                 />
-                                {/* Window chrome dots (desktop only, decorative). */}
-                                <span aria-hidden className='mr-1 hidden items-center gap-1 lg:flex'>
-                                    <span className='h-2.5 w-2.5 rounded-full bg-rose-400/70' />
-                                    <span className='h-2.5 w-2.5 rounded-full bg-amber-400/70' />
-                                    <span className='h-2.5 w-2.5 rounded-full bg-emerald-400/70' />
-                                </span>
                                 <TerminalIcon
                                     className='text-muted-foreground hidden h-4 w-4 shrink-0 sm:block'
                                     aria-hidden
@@ -1348,7 +1357,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                         type='button'
                                         variant={showSettings ? 'secondary' : 'ghost'}
                                         size='icon'
-                                        className='h-8 w-8 shrink-0 rounded-lg'
+                                        className='h-8 w-8 shrink-0'
                                         onClick={() => setShowSettings((prev) => !prev)}
                                         aria-label={t('servers.console.terminal.customize')}
                                         title={t('servers.console.terminal.customize')}
@@ -1363,7 +1372,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                             type='button'
                                             variant='ghost'
                                             size='sm'
-                                            className='h-8 w-8 rounded-lg p-0 sm:hidden'
+                                            className='h-8 w-8 p-0 sm:hidden'
                                             aria-label={t('servers.console.terminal.quick_rules')}
                                             onClick={() => setShowQuickRules(true)}
                                         >
@@ -1389,12 +1398,12 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                                 leaveFrom='transform opacity-100 scale-100'
                                                 leaveTo='transform opacity-0 scale-95'
                                             >
-                                                <Menu.Items className='bg-popover border-border/50 absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] origin-top-right overflow-hidden rounded-xl border shadow-lg focus:outline-none'>
+                                                <Menu.Items className='bg-popover border-border/50 absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] origin-top-right overflow-hidden rounded-lg border shadow-lg focus:outline-none'>
                                                     <div className='border-border/50 bg-muted/30 border-b px-3 py-2'>
                                                         <p className='text-foreground text-xs font-semibold'>
                                                             {t('servers.console.terminal.quick_rules')}
                                                         </p>
-                                                        <p className='text-muted-foreground mt-0.5 text-[11px] leading-snug'>
+                                                        <p className='text-muted-foreground mt-0.5 text-xs leading-snug'>
                                                             {t('servers.console.terminal.quick_rules_help')}
                                                         </p>
                                                     </div>
@@ -1410,7 +1419,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                             type='button'
                                             variant='ghost'
                                             size='icon'
-                                            className='h-8 w-8 shrink-0 rounded-lg sm:hidden'
+                                            className='h-8 w-8 shrink-0 sm:hidden'
                                             aria-label={t('servers.console.terminal.history_title')}
                                             onClick={() => setShowHistory(true)}
                                         >
@@ -1435,7 +1444,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                                 leaveFrom='transform opacity-100 scale-100'
                                                 leaveTo='transform opacity-0 scale-95'
                                             >
-                                                <Menu.Items className='bg-popover border-border/50 absolute right-0 z-20 mt-2 w-64 origin-top-right overflow-hidden rounded-xl border shadow-lg focus:outline-none'>
+                                                <Menu.Items className='bg-popover border-border/50 absolute right-0 z-20 mt-2 w-64 origin-top-right overflow-hidden rounded-lg border shadow-lg focus:outline-none'>
                                                     <div className='border-border/50 bg-muted/30 border-b p-2'>
                                                         <p className='text-muted-foreground px-2 text-xs font-medium'>
                                                             {t('servers.console.terminal.history_title')}
@@ -1454,7 +1463,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant={showSearch ? 'secondary' : 'ghost'}
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={() => (showSearch ? closeSearch() : setShowSearch(true))}
                                     aria-label={t('servers.console.terminal.search')}
                                     title={t('servers.console.terminal.search')}
@@ -1466,7 +1475,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant={autoScroll ? 'secondary' : 'ghost'}
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={toggleAutoScroll}
                                     aria-label={t('servers.console.terminal.auto_scroll')}
                                     title={t('servers.console.terminal.auto_scroll')}
@@ -1478,13 +1487,40 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    className='hidden h-8 w-8 shrink-0 rounded-lg sm:inline-flex'
+                                    className='hidden h-8 w-8 shrink-0 sm:inline-flex'
                                     onClick={clearTerminal}
                                     aria-label={t('servers.console.terminal.clear')}
                                     title={t('servers.console.terminal.clear')}
                                 >
                                     <Eraser className='h-3.5 w-3.5' />
                                 </Button>
+                                {onStatsBesideChange && (
+                                    // Only wide screens have room for the stats column, so the toggle shows from xl up.
+                                    <Button
+                                        type='button'
+                                        variant={statsBeside ? 'secondary' : 'ghost'}
+                                        size='icon'
+                                        className='hidden h-8 w-8 shrink-0 xl:inline-flex'
+                                        onClick={() => onStatsBesideChange(!statsBeside)}
+                                        aria-label={
+                                            statsBeside
+                                                ? t('servers.console.terminal.stats_move_top')
+                                                : t('servers.console.terminal.stats_move_side')
+                                        }
+                                        title={
+                                            statsBeside
+                                                ? t('servers.console.terminal.stats_move_top')
+                                                : t('servers.console.terminal.stats_move_side')
+                                        }
+                                        aria-pressed={statsBeside}
+                                    >
+                                        {statsBeside ? (
+                                            <PanelTop className='h-3.5 w-3.5' />
+                                        ) : (
+                                            <PanelRight className='h-3.5 w-3.5' />
+                                        )}
+                                    </Button>
+                                )}
                                 <DropdownMenu>
                                     <DropdownMenuTrigger
                                         as={Button}
@@ -1558,7 +1594,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={toggleFullscreen}
                                     aria-label={
                                         isFullscreen
@@ -1610,7 +1646,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={() => runSearch('previous')}
                                     aria-label={t('servers.console.terminal.search_previous')}
                                     title={t('servers.console.terminal.search_previous')}
@@ -1621,7 +1657,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={() => runSearch('next')}
                                     aria-label={t('servers.console.terminal.search_next')}
                                     title={t('servers.console.terminal.search_next')}
@@ -1632,7 +1668,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     type='button'
                                     variant='ghost'
                                     size='icon'
-                                    className='h-8 w-8 shrink-0 rounded-lg'
+                                    className='h-8 w-8 shrink-0'
                                     onClick={closeSearch}
                                     aria-label={t('common.close')}
                                     title={t('common.close')}
@@ -1674,7 +1710,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     variant='outline'
                                     size='sm'
                                     onClick={scrollToBottom}
-                                    className='absolute top-3 right-3 z-10 gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold'
+                                    className='absolute top-3 right-3 z-10 gap-1.5 px-3 py-2 text-xs font-semibold'
                                 >
                                     <ChevronDown className='h-4 w-4' />
                                     <span className='hidden sm:inline'>
@@ -1715,7 +1751,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     )}
                                     <div
                                         className={cn(
-                                            'border-border/50 bg-muted/20 focus-within:border-primary/50 focus-within:bg-background/60 focus-within:ring-primary/15 focus-within:shadow-primary/10 flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 transition-all focus-within:shadow-lg focus-within:ring-2',
+                                            'fp-surface-inset focus-within:border-primary/50 focus-within:bg-background/60 focus-within:ring-primary/15 focus-within:shadow-primary/10 flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 transition-all focus-within:shadow-lg focus-within:ring-2',
                                             !canSend && 'opacity-60',
                                             suggestionMenu &&
                                                 suggestionMenu.suggestions.length > 0 &&
@@ -1726,7 +1762,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                     >
                                         <span
                                             className={cn(
-                                                'text-primary shrink-0 font-mono text-xs font-bold select-none',
+                                                'text-primary shrink-0 font-mono text-xs font-semibold select-none',
                                                 isGlass && 'font-medium text-[var(--fos-secondary)]',
                                             )}
                                             aria-hidden
@@ -1742,7 +1778,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                                     <span className='invisible truncate font-mono text-xs font-semibold whitespace-pre'>
                                                         {commandInput}
                                                     </span>
-                                                    <span className='text-muted-foreground/35 truncate font-mono text-xs font-semibold whitespace-pre'>
+                                                    <span className='text-muted-foreground truncate font-mono text-xs font-semibold whitespace-pre'>
                                                         {completionGhostText}
                                                     </span>
                                                 </div>
@@ -1874,7 +1910,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                         {!isGlass && canSend && !commandInput && (
                                             <kbd
                                                 aria-hidden
-                                                className='border-border/60 bg-background/60 text-muted-foreground hidden shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] select-none md:inline-block'
+                                                className='border-border/60 bg-background/60 text-muted-foreground hidden shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs select-none md:inline-block'
                                             >
                                                 {t('servers.console.terminal.history_hint')}
                                             </kbd>
@@ -1883,12 +1919,12 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </div>
                                 <Button
                                     type='button'
-                                    variant={commandInput.trim() ? 'default' : 'outline'}
+                                    variant={commandInput.trim() ? 'selected' : 'outline'}
                                     size='icon'
                                     className={cn(
-                                        'focus:ring-primary/15 h-9 w-9 shrink-0 rounded-lg transition-all focus:ring-2',
+                                        'focus:ring-primary/15 h-9 w-9 shrink-0 transition-all focus:ring-2',
                                         commandInput.trim()
-                                            ? 'shadow-primary/30 shadow-md'
+                                            ? ''
                                             : 'text-primary hover:bg-primary/10 hover:text-primary border-primary/35',
                                         isGlass && 'hidden',
                                     )}
@@ -1900,7 +1936,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </Button>
                             </div>
                             {!canSendCommands && (
-                                <div className='text-destructive border-destructive/20 bg-destructive/5 flex w-full min-w-0 items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium'>
+                                <div className='text-muted-foreground flex w-full min-w-0 items-start gap-2 px-1 text-xs'>
                                     <AlertCircle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
                                     <span className='min-w-0 leading-snug'>
                                         {t('servers.console.noConsolePermissionSend')}
@@ -1908,7 +1944,7 @@ const ServerTerminal = React.forwardRef<ServerTerminalRef, ServerTerminalProps>(
                                 </div>
                             )}
                             {canSendCommands && !canSend && (
-                                <div className='flex w-full min-w-0 items-start gap-2 rounded-lg border border-orange-500/20 bg-orange-500/10 px-2.5 py-1.5 text-xs font-medium text-orange-600 dark:text-orange-400'>
+                                <div className='text-foreground fp-surface-inset flex w-full min-w-0 items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium [&_svg]:text-amber-500'>
                                     <AlertCircle className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
                                     <span className='min-w-0 leading-snug'>
                                         {t('servers.console.terminal.server_running_required')}

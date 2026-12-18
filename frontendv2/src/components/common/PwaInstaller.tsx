@@ -153,13 +153,13 @@ export function PwaInstaller() {
     return (
         <div
             className={cn(
-                'animate-fade-in-up border-border/60 bg-card/95 fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[80] mx-auto max-w-md rounded-2xl border p-4 shadow-2xl backdrop-blur-md sm:right-4 sm:left-auto',
+                'fp-surface animate-fade-in-up fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[80] mx-auto max-w-md rounded-lg border p-4 shadow-sm sm:right-4 sm:left-auto',
             )}
             role='dialog'
             aria-label={t('pwa.installTitle', { name: appName })}
         >
             <div className='flex items-start gap-3'>
-                <div className='border-border/60 bg-background relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border'>
+                <div className='border-border/60 bg-background relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border'>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={logoUrl} alt='' className='h-full w-full object-contain p-1' />
                 </div>
@@ -187,7 +187,7 @@ export function PwaInstaller() {
 
             <div className='mt-3 flex gap-2'>
                 {!iosHint && deferred ? (
-                    <Button type='button' className='h-10 flex-1' onClick={() => void install()}>
+                    <Button type='button' className='flex-1' onClick={() => void install()}>
                         <Download className='mr-2 h-4 w-4' />
                         {t('pwa.installAction')}
                     </Button>
@@ -195,7 +195,7 @@ export function PwaInstaller() {
                 <Button
                     type='button'
                     variant='outline'
-                    className={cn('h-10 tracking-normal normal-case', iosHint || !deferred ? 'flex-1' : '')}
+                    className={cn('tracking-normal normal-case', iosHint || !deferred ? 'flex-1' : '')}
                     onClick={dismiss}
                 >
                     {t('pwa.dismiss')}

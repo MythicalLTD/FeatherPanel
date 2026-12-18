@@ -115,8 +115,23 @@ export interface AppSettings {
     /** Admin-only: gates Container Shell (docker exec) lifecycle steps. Default off (security). */
     server_lifecycle_hooks_container_shell_enabled: string;
     file_trash_enabled: string;
+    /** Feature flags (on unless an admin switches them off). */
+    node_viewer_enabled?: string;
+    node_daemon_health_enabled?: string;
+    node_diagnostics_enabled?: string;
+    node_system_logs_enabled?: string;
+    user_node_viewer_enabled?: string;
+    server_database_browser_enabled?: string;
+    server_file_history_enabled?: string;
+    server_file_collaboration_enabled?: string;
+    server_command_snippets_enabled?: string;
+    server_crash_history_enabled?: string;
+    teams_enabled?: string;
+    server_groups_enabled?: string;
     file_trash_max_size_mb: string;
     file_trash_retention_days: string;
+    /** Daily traffic stats and quotas per server (needs FeatherWings). */
+    server_bandwidth_enabled?: string;
     server_proxy_max_per_server: string;
     server_allow_cross_realm_spell_change: string;
     avatar_provider: 'gravatar' | 'panel_logo' | 'ui_avatars' | 'robohash' | 'dicebear' | 'custom';
@@ -157,6 +172,8 @@ export interface AppSettings {
     app_pwa_vapid_public: string;
     /** Optional: default background image URL for all users (used as a starting point, users can still customize unless locked). */
     app_background_image_url?: string;
+    /** Public source of the running code (AGPL-3.0 section 13). Empty means the upstream repository. */
+    app_source_code_url?: string;
     /** When 'true', force the configured background image URL for all users. */
     app_background_lock?: string;
     /** Default UI locale for users who have not chosen a language (e.g. en, de). */
@@ -210,6 +227,7 @@ export interface AppSettings {
     login_methods_order?: string;
     /** Comma-separated login method ids to hide on the login page */
     login_hidden_methods?: string;
+    oidc_allow_unverified_id_token?: string;
     /** Auth marketing tagline (auth-only; never falls back to SEO) */
     auth_shell_tagline?: string;
     /** Optional heading under brand on the marketing panel */

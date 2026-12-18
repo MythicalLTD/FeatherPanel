@@ -269,7 +269,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                         <label className='text-sm font-medium'>{t('admin.servers.transfer.destination_node')}</label>
                         <Button
                             variant='outline'
-                            className='h-11 w-full justify-between px-4'
+                            className='w-full justify-between px-4'
                             onClick={() => {
                                 fetchNodes();
                                 setNodeModalOpen(true);
@@ -422,7 +422,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                             </label>
                             <Button
                                 variant='outline'
-                                className='h-11 w-full justify-between px-4'
+                                className='w-full justify-between px-4'
                                 onClick={() => {
                                     if (selectedNode) {
                                         fetchAllocations(selectedNode.id);
@@ -507,7 +507,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                                 setNodeSearch(e.target.value);
                                 fetchNodes(e.target.value);
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -529,7 +529,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>{node.name}</p>
+                                            <p className='text-sm font-semibold'>{node.name}</p>
                                             <p className='text-muted-foreground text-xs'>
                                                 <Sensitive>{node.fqdn}</Sensitive>
                                             </p>
@@ -567,7 +567,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                                 setAllocationSearch(e.target.value);
                                 if (selectedNode) fetchAllocations(selectedNode.id, e.target.value);
                             }}
-                            className='h-11 pl-10'
+                            className='pl-9'
                         />
                     </div>
                     <div className='custom-scrollbar max-h-87.5 space-y-2 overflow-y-auto pr-1'>
@@ -595,7 +595,7 @@ export function TransferServerDialog({ server, open, onOpenChange, onCompleted }
                                 >
                                     <div className='flex items-center justify-between'>
                                         <div>
-                                            <p className='text-sm font-bold'>
+                                            <p className='text-sm font-semibold'>
                                                 <Sensitive>{maskEndpoint(allc.ip, allc.port, false)}</Sensitive>
                                             </p>
                                             <p className='text-muted-foreground text-xs'>

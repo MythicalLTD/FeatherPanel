@@ -131,13 +131,14 @@ export function QrResultScreen({
 
     return (
         <div className='animate-fade-in-up mx-auto flex min-h-[70svh] w-full max-w-md flex-col justify-center px-1 pb-[max(1rem,env(safe-area-inset-bottom))]'>
-            <div className='fp-surface space-y-5 rounded-2xl border p-6 text-center'>
+            <div className='fp-surface space-y-5 rounded-lg border p-6 text-center'>
                 <div
                     className={cn(
                         'animate-qr-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full',
-                        variant === 'approved' && 'bg-emerald-500/15 text-emerald-500',
+                        variant === 'approved' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                         variant === 'denied' && 'bg-destructive/15 text-destructive',
-                        (variant === 'expired' || variant === 'error') && 'bg-amber-500/15 text-amber-500',
+                        (variant === 'expired' || variant === 'error') &&
+                            'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                     )}
                 >
                     {icon}
@@ -147,14 +148,14 @@ export function QrResultScreen({
                     <p className='text-muted-foreground text-sm leading-relaxed'>{description}</p>
                 </div>
                 <div className='space-y-2.5 pt-1'>
-                    <Button type='button' className='h-12 w-full text-base' onClick={onPrimary}>
+                    <Button type='button' className='w-full' onClick={onPrimary}>
                         {primaryLabel}
                     </Button>
                     {secondaryLabel && onSecondary ? (
                         <Button
                             type='button'
                             variant='outline'
-                            className='h-11 w-full tracking-normal normal-case'
+                            className='w-full tracking-normal normal-case'
                             onClick={onSecondary}
                         >
                             {secondaryLabel}
@@ -222,9 +223,9 @@ export function QrApprovePrompt({
                     <div className='relative mx-auto flex h-16 w-16 items-center justify-center'>
                         <span
                             aria-hidden
-                            className='border-primary/30 animate-qr-ring absolute inset-0 rounded-2xl border'
+                            className='border-primary/30 animate-qr-ring absolute inset-0 rounded-lg border'
                         />
-                        <div className='bg-primary/12 text-primary animate-qr-pop relative flex h-14 w-14 items-center justify-center rounded-2xl'>
+                        <div className='bg-primary/12 text-primary animate-qr-pop relative flex h-14 w-14 items-center justify-center rounded-lg'>
                             <MonitorSmartphone className='h-7 w-7' />
                         </div>
                     </div>
@@ -234,7 +235,7 @@ export function QrApprovePrompt({
                     <p className='text-muted-foreground mx-auto max-w-xs text-sm leading-relaxed'>{subtitle}</p>
                 </div>
 
-                <div className='fp-surface space-y-4 rounded-2xl border p-4 sm:p-5'>
+                <div className='fp-surface space-y-4 rounded-lg border p-4 sm:p-5'>
                     {error ? (
                         <p className='text-destructive animate-fade-in text-center text-sm' role='alert'>
                             {error}
@@ -242,7 +243,7 @@ export function QrApprovePrompt({
                     ) : null}
 
                     {name ? (
-                        <div className='bg-muted/35 flex items-center gap-3 rounded-xl px-3 py-2.5'>
+                        <div className='bg-muted/35 flex items-center gap-3 rounded-lg px-3 py-2.5'>
                             <div className='bg-background ring-border relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1'>
                                 {src ? (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -258,11 +259,11 @@ export function QrApprovePrompt({
                         </div>
                     ) : null}
 
-                    <div className='bg-muted/40 space-y-1 rounded-xl px-4 py-3.5 text-center'>
+                    <div className='bg-muted/40 space-y-1 rounded-lg px-4 py-3.5 text-center'>
                         <p className='text-foreground text-sm font-medium'>{deviceLine}</p>
                         {desktopIp ? <p className='text-muted-foreground font-mono text-xs'>{desktopIp}</p> : null}
                         {userCode ? (
-                            <p className='text-foreground pt-1.5 font-mono text-xl tracking-[0.22em]'>{userCode}</p>
+                            <p className='text-foreground pt-1.5 font-mono text-xl tracking-wide'>{userCode}</p>
                         ) : null}
                         {secondsLeft !== null ? (
                             <p
@@ -281,7 +282,7 @@ export function QrApprovePrompt({
             <div className='mt-6 space-y-2.5'>
                 <Button
                     type='button'
-                    className='h-12 w-full text-base shadow-md'
+                    className='w-full'
                     disabled={submitting || expired}
                     loading={submitting}
                     onClick={onApprove}
@@ -291,7 +292,7 @@ export function QrApprovePrompt({
                 <Button
                     type='button'
                     variant='outline'
-                    className='h-11 w-full tracking-normal normal-case'
+                    className='w-full tracking-normal normal-case'
                     disabled={submitting || expired}
                     onClick={onDeny}
                 >

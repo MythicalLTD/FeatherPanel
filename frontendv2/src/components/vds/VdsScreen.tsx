@@ -15,9 +15,10 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { Keyboard, Loader2, Lock, Maximize2, Minimize2, Monitor, Plug, PowerOff, Send, X } from 'lucide-react';
+import { useElementFullscreen } from '@/hooks/useElementFullscreen';
 import { Button } from '@/components/featherui/Button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -81,7 +82,6 @@ export function VdsScreen({
     const vncRef = useRef<VncConsoleHandle>(null);
     const [vncStatus, setVncStatus] = useState<VncStatus | null>(null);
     const [input, setInput] = useState('');
-    const [isFullscreen, setIsFullscreen] = useState(false);
     const [extraKeysOpen, setExtraKeysOpen] = useState(false);
 
     const running = status === 'running';
@@ -91,19 +91,8 @@ export function VdsScreen({
         if (!connected) setExtraKeysOpen(false);
     }, [connected]);
 
-    useEffect(() => {
-        const onChange = () => setIsFullscreen(document.fullscreenElement === cardRef.current);
-        document.addEventListener('fullscreenchange', onChange);
-        return () => document.removeEventListener('fullscreenchange', onChange);
-    }, []);
-
-    const toggleFullscreen = useCallback(() => {
-        if (document.fullscreenElement) {
-            void document.exitFullscreen();
-        } else {
-            void cardRef.current?.requestFullscreen?.();
-        }
-    }, []);
+    // Native fullscreen where available, a pinned full-viewport frame on iPhone.
+    const { isFullscreen, toggle: toggleFullscreen } = useElementFullscreen(cardRef);
 
     const [sending, setSending] = useState(false);
     const sendInput = async () => {
@@ -150,8 +139,8 @@ export function VdsScreen({
                 };
         placeholder = (
             <div className='flex h-full flex-col items-center justify-center gap-3 p-6 text-center'>
-                <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-xl'>
-                    <Icon className='h-6 w-6' aria-hidden />
+                <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                    <Icon className='h-4 w-4' aria-hidden />
                 </div>
                 <div className='max-w-sm space-y-1'>
                     <p className='text-sm font-medium'>{title}</p>
@@ -203,7 +192,7 @@ export function VdsScreen({
                                 type='button'
                                 variant={extraKeysOpen ? 'secondary' : 'ghost'}
                                 size='sm'
-                                className='h-8 rounded-lg px-2 text-xs'
+                                className='h-8 px-2 text-xs'
                                 onClick={() => setExtraKeysOpen((o) => !o)}
                                 disabled={!connected}
                                 title={t('vds.console.extra_keys.toggle')}
@@ -226,7 +215,7 @@ export function VdsScreen({
                             type='button'
                             variant='ghost'
                             size='icon'
-                            className='h-8 w-8 shrink-0 rounded-lg'
+                            className='h-8 w-8 shrink-0'
                             onClick={toggleFullscreen}
                             aria-label={t('vds.console.screen.fullscreen')}
                             title={t('vds.console.screen.fullscreen')}
@@ -242,7 +231,7 @@ export function VdsScreen({
                                 type='button'
                                 variant='ghost'
                                 size='icon'
-                                className='h-8 w-8 shrink-0 rounded-lg'
+                                className='h-8 w-8 shrink-0'
                                 onClick={() => {
                                     setVncStatus(null);
                                     onClose();
@@ -285,11 +274,11 @@ export function VdsScreen({
                 >
                     <div
                         className={cn(
-                            'border-border/50 bg-muted/20 focus-within:border-primary/40 focus-within:ring-primary/15 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 transition-all focus-within:ring-2',
+                            'fp-surface-inset focus-within:border-primary/40 focus-within:ring-primary/15 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5 transition-all focus-within:ring-2',
                             !connected && 'opacity-60',
                         )}
                     >
-                        <span className='text-primary shrink-0 font-mono text-xs font-bold select-none' aria-hidden>
+                        <span className='text-primary shrink-0 font-mono text-xs font-semibold select-none' aria-hidden>
                             &gt;
                         </span>
                         <input
@@ -311,7 +300,7 @@ export function VdsScreen({
                         type='submit'
                         variant='outline'
                         size='icon'
-                        className='text-primary hover:bg-primary/10 hover:text-primary border-primary/35 focus:ring-primary/15 h-9 w-9 shrink-0 rounded-lg focus:ring-2'
+                        className='text-primary hover:bg-primary/10 hover:text-primary border-primary/35 focus:ring-primary/15 h-9 w-9 shrink-0 focus:ring-2'
                         disabled={!connected || !input || sending}
                         aria-label={t('vds.console.screen.send')}
                     >

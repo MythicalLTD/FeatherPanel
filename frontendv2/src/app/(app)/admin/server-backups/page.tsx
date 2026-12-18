@@ -25,6 +25,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -33,8 +34,9 @@ import { formatBytes } from '@/lib/format';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSession } from '@/contexts/SessionContext';
 import Permissions from '@/lib/permissions';
+import { FailedBackupDeletions } from '@/components/admin/FailedBackupDeletions';
 
-type Scope = 'kept' | 'all';
+type Scope = 'kept' | 'all' | 'failed';
 
 type AdminBackup = {
     uuid: string;
@@ -67,6 +69,7 @@ export default function AdminServerBackupsPage() {
     const [totalRecords, setTotalRecords] = useState(0);
     const [backups, setBackups] = useState<AdminBackup[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
 
     const canCreate =
@@ -82,9 +85,21 @@ export default function AdminServerBackupsPage() {
         return () => clearTimeout(timer);
     }, [search]);
 
+    const [refreshToken, setRefreshToken] = useState(0);
+    const [failedTotal, setFailedTotal] = useState<number | null>(null);
+
+    useEffect(() => {
+        axios
+            .get('/api/admin/backups/failed-deletions', { params: { page: 1, limit: 1 } })
+            .then(({ data }) => setFailedTotal(Number(data?.data?.pagination?.total_records ?? 0)))
+            .catch(() => setFailedTotal(null));
+    }, []);
+
     const load = useCallback(async () => {
+        if (scope === 'failed') return;
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/server-backups', {
                 params: { scope, search: debouncedSearch || undefined, page, limit: 20 },
             });
@@ -92,7 +107,7 @@ export default function AdminServerBackupsPage() {
             setTotalPages(Number(data?.data?.pagination?.total_pages ?? 1));
             setTotalRecords(Number(data?.data?.pagination?.total_records ?? 0));
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.serverBackups.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.serverBackups.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -146,7 +161,12 @@ export default function AdminServerBackupsPage() {
                 description={t('admin.serverBackups.description')}
                 icon={Archive}
                 actions={
-                    <Button variant='outline' size='icon' onClick={() => void load()} title={t('common.refresh')}>
+                    <Button
+                        variant='outline'
+                        size='icon'
+                        onClick={() => (scope === 'failed' ? setRefreshToken((n) => n + 1) : void load())}
+                        title={t('common.refresh')}
+                    >
                         <RefreshCw className='h-4 w-4' />
                     </Button>
                 }
@@ -160,9 +180,17 @@ export default function AdminServerBackupsPage() {
                         setPage(1);
                     }}
                 >
-                    <TabsList className='fp-surface flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border p-1 sm:w-auto'>
+                    <TabsList className='flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto [&>button]:h-8'>
                         <TabsTrigger value='kept'>{t('admin.serverBackups.tabKept')}</TabsTrigger>
                         <TabsTrigger value='all'>{t('admin.serverBackups.tabAll')}</TabsTrigger>
+                        <TabsTrigger value='failed' data-testid='tab-failed-deletions'>
+                            {t('admin.serverBackups.tabFailed')}
+                            {failedTotal !== null && failedTotal > 0 && (
+                                <span className='bg-destructive/15 text-destructive ml-1.5 rounded-md px-1.5 text-xs font-semibold tabular-nums'>
+                                    {failedTotal}
+                                </span>
+                            )}
+                        </TabsTrigger>
                     </TabsList>
                 </Tabs>
                 <div className='w-full sm:w-80'>
@@ -175,8 +203,17 @@ export default function AdminServerBackupsPage() {
                 </div>
             </div>
 
-            {loading ? (
+            {scope === 'failed' ? (
+                <FailedBackupDeletions
+                    key={refreshToken}
+                    search={debouncedSearch}
+                    canRetry={canDelete}
+                    onTotalChange={setFailedTotal}
+                />
+            ) : loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && backups.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
             ) : backups.length === 0 ? (
                 <EmptyState
                     icon={Archive}
@@ -198,11 +235,11 @@ export default function AdminServerBackupsPage() {
                                 backup.kept
                                     ? {
                                           label: t('admin.serverBackups.badgeKept'),
-                                          className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                                          className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                       }
                                     : {
                                           label: t('admin.serverBackups.badgeLive'),
-                                          className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                                          className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                                       },
                             ];
                             if (!backup.is_successful) {

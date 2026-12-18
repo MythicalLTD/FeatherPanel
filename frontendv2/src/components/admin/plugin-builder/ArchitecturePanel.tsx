@@ -248,7 +248,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                 return (
                                     <label
                                         key={flag.id}
-                                        className='bg-muted/40 flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm'
+                                        className='fp-surface-inset flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm'
                                     >
                                         <input
                                             type='checkbox'
@@ -296,7 +296,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         {spec.settings.map((setting, index) => (
                             <div
                                 key={`${setting.name}-${index}`}
-                                className='fp-surface grid gap-3 rounded-2xl border p-3 md:grid-cols-2'
+                                className='fp-surface grid gap-3 rounded-lg border p-3 md:grid-cols-2'
                             >
                                 <Field label={t('admin.dev.plugin_builder.fields.name')}>
                                     <Input
@@ -438,6 +438,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                                                     />
                                                 </Field>
                                                 <Button
+                                                    aria-label={t('common.delete')}
                                                     type='button'
                                                     size='sm'
                                                     variant='ghost'
@@ -553,7 +554,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                 </TabsContent>
 
                 <TabsContent value='events' className='space-y-6'>
-                    <div className='fp-surface space-y-3 rounded-2xl border p-4'>
+                    <div className='fp-surface space-y-3 rounded-lg border p-4'>
                         <h3 className='text-sm font-semibold'>
                             {t('admin.dev.plugin_builder.architecture.events_help_title')}
                         </h3>
@@ -648,7 +649,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         }
                     >
                         {spec.events.length === 0 ? (
-                            <p className='text-muted-foreground rounded-xl border border-dashed px-4 py-6 text-center text-sm'>
+                            <p className='text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-center text-sm'>
                                 {t('admin.dev.plugin_builder.architecture.event_listeners_empty')}
                             </p>
                         ) : null}
@@ -664,7 +665,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                         ))}
                     </ListEditor>
 
-                    <details className='fp-surface rounded-2xl border p-4'>
+                    <details className='fp-surface rounded-lg border p-4'>
                         <summary className='cursor-pointer text-sm font-semibold'>
                             {t('admin.dev.plugin_builder.architecture.custom_events_advanced')}
                         </summary>
@@ -1212,7 +1213,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                     </ListEditor>
                 </TabsContent>
                 <TabsContent value='assets'>
-                    <div className='fp-surface space-y-4 rounded-2xl border p-4' data-testid='plugin-builder-assets'>
+                    <div className='fp-surface space-y-4 rounded-lg border p-4' data-testid='plugin-builder-assets'>
                         <Field label={t('admin.dev.plugin_builder.fields.css')}>
                             <Textarea
                                 className='min-h-40 font-mono text-sm'
@@ -1405,6 +1406,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             <div key={`cmd-${index}`} className='fp-arch-card space-y-3'>
                                 <div className='flex justify-end'>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         size='sm'
                                         variant='ghost'
@@ -1555,6 +1557,7 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
                             <div key={`pwr-${index}`} className='fp-arch-card space-y-3'>
                                 <div className='flex justify-end'>
                                     <Button
+                                        aria-label={t('common.delete')}
                                         type='button'
                                         size='sm'
                                         variant='ghost'
@@ -1629,10 +1632,8 @@ export function ArchitecturePanel({ spec, catalog, onChange }: ArchitecturePanel
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
     return (
         <div className='space-y-1'>
-            <Label className='text-[10px] font-semibold tracking-wide text-[var(--fpb-faint,#5c5c68)] uppercase'>
-                {label}
-            </Label>
-            {hint ? <p className='text-muted-foreground text-[11px] leading-snug'>{hint}</p> : null}
+            <Label className='text-xs font-medium text-[var(--fpb-faint,#5c5c68)]'>{label}</Label>
+            {hint ? <p className='text-muted-foreground text-xs leading-snug'>{hint}</p> : null}
             {children}
         </div>
     );
@@ -1989,7 +1990,7 @@ function RouteCard({
                             return (
                                 <label
                                     key={setting.name}
-                                    className='bg-muted/40 flex items-center gap-2 rounded-xl border px-3 py-1.5 text-sm'
+                                    className='fp-surface-inset flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm'
                                 >
                                     <input
                                         type='checkbox'
@@ -2112,6 +2113,7 @@ function TableCard({
                             </Select>
                         </Field>
                         <Button
+                            aria-label={t('common.delete')}
                             type='button'
                             size='sm'
                             variant='ghost'
@@ -2185,10 +2187,10 @@ function EventListenerCard({
         : event.event;
 
     return (
-        <div className='fp-surface space-y-4 rounded-2xl border p-4' data-testid='plugin-builder-listener-card'>
+        <div className='fp-surface space-y-4 rounded-lg border p-4' data-testid='plugin-builder-listener-card'>
             <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
-                    <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>
+                    <p className='text-muted-foreground text-xs font-medium'>
                         {t('admin.dev.plugin_builder.architecture.listener_card')}
                     </p>
                     <p className='text-foreground truncate text-sm font-semibold'>{selectedLabel}</p>
@@ -2205,7 +2207,7 @@ function EventListenerCard({
             </div>
 
             <div className='grid gap-4'>
-                <div className='space-y-2 rounded-xl border border-dashed p-3'>
+                <div className='space-y-2 rounded-lg border border-dashed p-3'>
                     <p className='text-xs font-semibold'>1. {t('admin.dev.plugin_builder.architecture.step_when')}</p>
                     <EventPicker
                         value={event.event}
@@ -2215,7 +2217,7 @@ function EventListenerCard({
                     />
                 </div>
 
-                <div className='space-y-2 rounded-xl border border-dashed p-3'>
+                <div className='space-y-2 rounded-lg border border-dashed p-3'>
                     <p className='text-xs font-semibold'>2. {t('admin.dev.plugin_builder.architecture.step_how')}</p>
                     <Field
                         label={t('admin.dev.plugin_builder.fields.mode')}
@@ -2236,7 +2238,7 @@ function EventListenerCard({
                     </Field>
                 </div>
 
-                <div className='space-y-2 rounded-xl border border-dashed p-3'>
+                <div className='space-y-2 rounded-lg border border-dashed p-3'>
                     <p className='text-xs font-semibold'>3. {t('admin.dev.plugin_builder.architecture.step_do')}</p>
                     <Field
                         label={t('admin.dev.plugin_builder.fields.action')}
@@ -2392,7 +2394,7 @@ function EventPicker({
             {selectValue === '__custom__' ? (
                 <Input value={value} placeholder='plugin.my-event' onChange={(e) => onChange(e.target.value)} />
             ) : (
-                <p className='text-muted-foreground text-[11px]'>
+                <p className='text-muted-foreground text-xs'>
                     {t('admin.dev.plugin_builder.architecture.event_selected_hint', {
                         event: friendlyEventLabel(
                             catalogEvents.find((item) => item.id === value) ??

@@ -21,17 +21,22 @@ use App\Chat\Node;
 use App\Chat\Mount;
 use App\Chat\Realm;
 use App\Chat\Spell;
+use App\Chat\Device;
 use App\Chat\Server;
 use App\Chat\Allocation;
 use App\Chat\ServerVariable;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
 use OpenApi\Attributes as OA;
+use App\Helpers\ServerBandwidth;
 use App\Chat\ServerCustomVariable;
+use App\Services\Server\CrashPolicy;
 use App\Helpers\WingsFileTrashConfig;
+use App\Chat\SpellConfigurationOverride;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Spells\SpellConfigurationResolver;
 
 #[OA\Schema(
     schema: 'RemoteServersResponse',
@@ -148,6 +153,9 @@ class WingsServerListController
         $allocationsById = Allocation::getAllocationsByIds(array_keys($allocationIds));
         $allocationsByServerId = Allocation::getByServerIds($serverIds);
 
+        // Spell configurations are loaded once for the whole page
+        $spellConfigurations = SpellConfigurationOverride::enabled();
+
         // Build the response data
         $data = [];
         foreach ($servers as $server) {
@@ -166,6 +174,8 @@ class WingsServerListController
 
                 return $spellsById[$id];
             });
+            $scoped = SpellConfigurationResolver::forServer($spell, $server, $node, $spellConfigurations);
+            $spell = $scoped['spell'];
 
             // Get all allocations for this server
             $allAllocations = $allocationsByServerId[(int) $server['id']] ?? [];
@@ -180,6 +190,9 @@ class WingsServerListController
             }
 
             $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id'], (int) $server['spell_id']);
+            if ($scoped['environment'] !== []) {
+                $environment = array_replace($environment, $scoped['environment']);
+            }
 
             // Add default environment variables
             $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';
@@ -194,7 +207,9 @@ class WingsServerListController
 
             // Parse spell startup configuration (from spell.startup field)
             // Prefer server-specific startup command if set, otherwise fallback to spell startup
-            if (!empty($server['startup'])) {
+            if ($scoped['startup'] !== null) {
+                $startupCommand = $scoped['startup'] . ' # Added by FeatherPanel (Spell Configuration)';
+            } elseif (!empty($server['startup'])) {
                 $startupCommand = $server['startup'] . ' # Added by FeatherPanel (Server Startup)';
             } elseif (!empty($spell['startup'])) {
                 $startupCommand = $spell['startup'] . ' # Added by FeatherPanel (Spell Startup)';
@@ -241,6 +256,9 @@ class WingsServerListController
                 if ($resolvedImage !== null) {
                     $dockerImage = $resolvedImage;
                 }
+            }
+            if ($scoped['docker_image'] !== null) {
+                $dockerImage = $scoped['docker_image'];
             }
 
             // Parse spell config files
@@ -367,8 +385,6 @@ class WingsServerListController
                     'requires_rebuild' => false,
                 ],
                 'file_trash' => WingsFileTrashConfig::forWings(),
-                // Crash auto restart is opt-out per server; Wings skips the restart when false.
-                'crash_detection_enabled' => (int) ($server['crash_auto_restart'] ?? 1) === 1,
                 'fastdl' => [
                     'enabled' => !empty($server['fastdl_enabled']),
                     'directory' => (string) ($server['fastdl_directory'] ?? 'fastdl'),
@@ -378,10 +394,19 @@ class WingsServerListController
                     'manually_stopped' => !empty($server['manually_stopped']),
                     'delay' => (int) ($server['auto_start_delay'] ?? 0),
                 ],
+                // Transfer quota and speed limit; Wings without bandwidth support ignores it.
+                'bandwidth' => ServerBandwidth::forWings($server),
             ];
             $listMounts = Mount::getWingsMountsForServer((int) $server['id']);
             // Always include mounts (even empty): Calagopus wings-rs requires the field.
             $settingsInner['mounts'] = $listMounts;
+            // Crash auto restart (crash_detection_enabled) and restart limits from the crash policy.
+            $settingsInner = CrashPolicy::applyToWingsPayload($settingsInner, $server, $spell ?: null);
+            // Host devices are only sent when the server has any.
+            $settingsInnerDevices = Device::getWingsDevicesForServer((int) $server['id'], (int) $server['node_id']);
+            if ($settingsInnerDevices !== []) {
+                $settingsInner['devices'] = $settingsInnerDevices;
+            }
 
             // Build server configuration
             $serverConfig = [

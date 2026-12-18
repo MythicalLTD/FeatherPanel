@@ -77,7 +77,7 @@ export function SupportTicketsWidget() {
             {state === 'forbidden' && (
                 <div className='flex flex-col items-center gap-3 py-3 text-center'>
                     <Lock className='text-muted-foreground h-5 w-5' />
-                    <p className='text-sm font-bold'>{t('admin.support_tickets.no_permission')}</p>
+                    <p className='text-sm font-semibold'>{t('admin.support_tickets.no_permission')}</p>
                     <p className='text-muted-foreground max-w-xs text-xs font-medium'>
                         {t('admin.support_tickets.no_permission_desc')}
                     </p>
@@ -86,7 +86,7 @@ export function SupportTicketsWidget() {
 
             {(state === 'empty' || state === 'error') && (
                 <div className='flex flex-col items-center gap-3 py-3 text-center'>
-                    <p className='text-sm font-bold'>
+                    <p className='text-sm font-semibold'>
                         {state === 'error' ? t('admin.support_tickets.error') : t('admin.support_tickets.empty')}
                     </p>
                     {state === 'error' && (

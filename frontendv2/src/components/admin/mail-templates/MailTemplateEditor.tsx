@@ -257,7 +257,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={mode === 'builder' ? 'default' : 'ghost'}
+                            variant={mode === 'builder' ? 'selected' : 'ghost'}
                             onClick={() => handleModeChange('builder')}
                         >
                             {t('admin.mail_templates.editor.visual')}
@@ -265,7 +265,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={mode === 'html' ? 'default' : 'ghost'}
+                            variant={mode === 'html' ? 'selected' : 'ghost'}
                             onClick={() => handleModeChange('html')}
                         >
                             {t('admin.mail_templates.editor.html')}
@@ -285,7 +285,7 @@ export function MailTemplateEditor({
                 )}
 
                 {customHtmlWarning && (
-                    <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100'>
+                    <div className='text-foreground fp-surface-inset rounded-lg border px-3 py-2 text-sm'>
                         {t('admin.mail_templates.editor.custom_html_warning')}
                     </div>
                 )}
@@ -343,7 +343,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={viewport === 'desktop' ? 'default' : 'ghost'}
+                            variant={viewport === 'desktop' ? 'selected' : 'ghost'}
                             aria-label={t('admin.mail_templates.editor.desktop')}
                             onClick={() => setViewport('desktop')}
                         >
@@ -352,7 +352,7 @@ export function MailTemplateEditor({
                         <Button
                             type='button'
                             size='sm'
-                            variant={viewport === 'mobile' ? 'default' : 'ghost'}
+                            variant={viewport === 'mobile' ? 'selected' : 'ghost'}
                             aria-label={t('admin.mail_templates.editor.mobile')}
                             onClick={() => setViewport('mobile')}
                         >
@@ -366,7 +366,7 @@ export function MailTemplateEditor({
                         <span className='text-foreground font-medium'>{preview.subject}</span>
                     </p>
                 )}
-                <div className='overflow-hidden rounded-xl border' style={{ backgroundColor: '#f7f7f8' }}>
+                <div className='overflow-hidden rounded-lg border' style={{ backgroundColor: '#f7f7f8' }}>
                     <div className={cn('mx-auto', viewport === 'mobile' ? 'max-w-[390px]' : 'w-full')}>
                         <MailHtmlFrame
                             html={

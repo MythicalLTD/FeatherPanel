@@ -34,14 +34,16 @@ export function BackupStorageBadge({ backup }: { backup: BackupItem }) {
         return (
             <span
                 className={cn(
-                    'inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
-                    bad
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                        : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+                    'border-border text-foreground/85 inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium',
                 )}
                 title={bad ? t(`serverBackups.storageTarget.state.${state}`) : undefined}
             >
-                <Icon className='h-3.5 w-3.5 shrink-0' />
+                <Icon
+                    className={cn(
+                        'h-3.5 w-3.5 shrink-0',
+                        bad ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
+                    )}
+                />
                 <span className='truncate'>{dest.name ?? t('serverBackups.storageTarget.unknown')}</span>
                 {bad ? <span className='shrink-0'>· {t(`serverBackups.storageTarget.state.${state}`)}</span> : null}
             </span>

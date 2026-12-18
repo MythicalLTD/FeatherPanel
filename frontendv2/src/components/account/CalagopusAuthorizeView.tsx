@@ -91,9 +91,9 @@ export function CalagopusAuthorizeView({
     if (completedKey !== undefined && completedKey !== null) {
         return (
             <div className='flex min-h-[70vh] items-center justify-center p-6'>
-                <div className='fp-surface w-full max-w-2xl space-y-6 rounded-xl border border-emerald-500/30 p-6 md:p-8'>
+                <div className='fp-surface w-full max-w-2xl space-y-6 rounded-lg border border-emerald-500/30 p-6 md:p-8'>
                     <div className='flex min-w-0 items-center gap-4'>
-                        <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15'>
+                        <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15'>
                             <CheckCircle2 className='h-6 w-6 text-emerald-400' />
                         </div>
                         <div className='min-w-0'>
@@ -105,13 +105,14 @@ export function CalagopusAuthorizeView({
                     </div>
 
                     {completedKey ? (
-                        <div className='border-border/60 bg-background/40 space-y-2 rounded-lg border p-3'>
+                        <div className='fp-surface-inset space-y-2 rounded-lg border p-3'>
                             <p className='text-muted-foreground text-sm'>{t('account.calagopus.apiKeyLabel')}</p>
                             <div className='flex items-start gap-2'>
                                 <code className='bg-muted/60 flex-1 rounded-md px-3 py-2 font-mono text-xs break-all'>
                                     {completedKey}
                                 </code>
                                 <Button
+                                    aria-label={t('common.copy')}
                                     type='button'
                                     variant='outline'
                                     size='icon'
@@ -144,9 +145,9 @@ export function CalagopusAuthorizeView({
 
     return (
         <div className='flex min-h-[70vh] items-center justify-center p-6'>
-            <div className='fp-surface w-full max-w-2xl space-y-6 rounded-xl border p-6 md:p-8'>
+            <div className='fp-surface w-full max-w-2xl space-y-6 rounded-lg border p-6 md:p-8'>
                 <div className='flex min-w-0 items-center gap-4'>
-                    <div className='bg-muted flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border'>
+                    <div className='bg-muted flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border'>
                         <Code2 className='text-muted-foreground h-6 w-6' />
                     </div>
                     <div className='min-w-0'>
@@ -156,34 +157,32 @@ export function CalagopusAuthorizeView({
                 </div>
 
                 {errorMessage ? (
-                    <div className='flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-100'>
+                    <div className='text-foreground fp-surface-inset flex gap-3 rounded-lg border p-4 text-sm [&_svg]:text-amber-500'>
                         <TriangleAlert className='mt-0.5 h-4 w-4 shrink-0' />
                         <p>{errorMessage}</p>
                     </div>
                 ) : (
-                    <div className='rounded-xl border border-amber-500/30 bg-amber-500/10 p-4'>
-                        <p className='text-sm font-medium text-amber-900 dark:text-amber-100'>
-                            {t('account.calagopus.permissionsNote')}
-                        </p>
+                    <div className='fp-surface-inset rounded-lg border p-4'>
+                        <p className='text-foreground text-sm font-medium'>{t('account.calagopus.permissionsNote')}</p>
                     </div>
                 )}
 
                 <div className='grid gap-3 text-sm md:grid-cols-2'>
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3'>
+                    <div className='fp-surface-inset rounded-lg border p-3'>
                         <p className='text-muted-foreground'>{t('account.calagopus.keyName')}</p>
                         <p className='font-medium break-all'>{keyName}</p>
                     </div>
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3'>
+                    <div className='fp-surface-inset rounded-lg border p-3'>
                         <p className='text-muted-foreground'>{t('account.calagopus.client')}</p>
                         <p className='font-medium break-all'>{t('account.calagopus.clientValue')}</p>
                     </div>
                     {callbackUrl ? (
-                        <div className='border-border/60 bg-background/40 rounded-lg border p-3 md:col-span-2'>
+                        <div className='fp-surface-inset rounded-lg border p-3 md:col-span-2'>
                             <p className='text-muted-foreground'>{t('account.calagopus.returnTo')}</p>
                             <p className='font-medium break-all'>{safeHost(callbackUrl)}</p>
                         </div>
                     ) : null}
-                    <div className='border-border/60 bg-background/40 rounded-lg border p-3 md:col-span-2'>
+                    <div className='fp-surface-inset rounded-lg border p-3 md:col-span-2'>
                         <p className='text-muted-foreground'>{t('account.calagopus.accessTitle')}</p>
                         <p className='font-medium'>{accessLines.join(' · ')}</p>
                     </div>
@@ -253,7 +252,7 @@ function PermissionChips({ title, items }: { title: string; items: string[] }) {
             <p className='text-muted-foreground text-xs'>{title}</p>
             <div className='flex flex-wrap gap-1.5'>
                 {items.map((item) => (
-                    <Badge key={item} variant='secondary' className='font-mono text-[11px] font-normal'>
+                    <Badge key={item} variant='secondary' className='font-mono text-xs font-normal'>
                         {item}
                     </Badge>
                 ))}

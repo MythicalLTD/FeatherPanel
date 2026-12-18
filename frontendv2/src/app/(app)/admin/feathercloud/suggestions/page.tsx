@@ -154,7 +154,7 @@ export default function FeatherCloudSuggestionsPage() {
                     <PageCard title={t('admin.feathercloud.suggestions.form_title')} icon={Send}>
                         <div className='space-y-4'>
                             <div>
-                                <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                     {t('admin.feathercloud.suggestions.idea_title')}
                                 </label>
                                 <Input
@@ -165,7 +165,7 @@ export default function FeatherCloudSuggestionsPage() {
                                 />
                             </div>
                             <div>
-                                <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                     {t('admin.feathercloud.suggestions.what_should_it_do')}
                                 </label>
                                 <Textarea
@@ -177,7 +177,7 @@ export default function FeatherCloudSuggestionsPage() {
                                 />
                             </div>
                             <div>
-                                <label className='text-muted-foreground mb-1 block text-xs font-semibold uppercase'>
+                                <label className='text-muted-foreground mb-1 block text-xs font-medium'>
                                     {t('admin.feathercloud.suggestions.why_it_helps')}
                                 </label>
                                 <Textarea

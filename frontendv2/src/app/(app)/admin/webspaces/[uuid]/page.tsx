@@ -612,7 +612,7 @@ export default function AdminWebSpaceDetailPage() {
                     {backups.length === 0 ? (
                         <p className='text-muted-foreground text-sm'>{t('admin.webSpaces.backups_ui.empty')}</p>
                     ) : (
-                        <ul className='divide-border divide-y rounded-xl border'>
+                        <ul className='divide-border divide-y rounded-lg border'>
                             {backups.map((b) => (
                                 <li
                                     key={b.uuid}

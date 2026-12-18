@@ -110,17 +110,13 @@ export function LocalStorageManagerDialog({
                 <DialogContent className='flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'>
                     <DialogHeader className='border-border/50 bg-muted/15 space-y-0 border-b px-4 py-4 text-left sm:px-5'>
                         <div className='flex gap-3'>
-                            <div className='border-border/50 bg-card/80 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-sm'>
+                            <div className='border-border/50 bg-card/80 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border'>
                                 <Database className='h-5 w-5' aria-hidden />
                             </div>
                             <div className='min-w-0 flex-1 space-y-1'>
-                                <DialogTitle className='text-base sm:text-lg'>
-                                    {tx('navbar.localStorageTitle')}
-                                </DialogTitle>
-                                <DialogDescription className='text-xs leading-relaxed sm:text-sm'>
-                                    {tx('navbar.localStorageDesc')}
-                                </DialogDescription>
-                                <p className='text-muted-foreground/90 pt-1 text-[11px]'>
+                                <DialogTitle>{tx('navbar.localStorageTitle')}</DialogTitle>
+                                <DialogDescription>{tx('navbar.localStorageDesc')}</DialogDescription>
+                                <p className='text-muted-foreground/90 pt-1 text-xs'>
                                     {tx('navbar.localStorageFootnote')}
                                 </p>
                             </div>
@@ -132,10 +128,10 @@ export function LocalStorageManagerDialog({
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder={tx('navbar.localStorageSearch')}
-                            className='border-border/60 bg-background/50 sm:max-w-55'
+                            className='sm:max-w-55'
                         />
                         <div className='flex flex-wrap items-center gap-2 sm:justify-end'>
-                            <span className='border-border/50 bg-muted/20 text-muted-foreground inline-flex items-center rounded-md border px-2 py-1 text-[11px] tabular-nums'>
+                            <span className='border-border/50 bg-muted/20 text-muted-foreground inline-flex items-center rounded-md border px-2 py-1 text-xs tabular-nums'>
                                 {tx('navbar.localStorageSummary', {
                                     keys: String(entries.length),
                                     chars: String(totalChars),
@@ -149,7 +145,7 @@ export function LocalStorageManagerDialog({
                     </div>
 
                     <div className='min-h-0 flex-1 overflow-y-auto px-3 py-2 sm:px-4'>
-                        <div className='border-border/50 bg-card/40 rounded-xl border'>
+                        <div className='border-border/50 bg-card/40 rounded-lg border'>
                             {filtered.length === 0 ? (
                                 <p className='text-muted-foreground p-8 text-center text-sm'>
                                     {tx('navbar.localStorageEmpty')}
@@ -166,12 +162,12 @@ export function LocalStorageManagerDialog({
                                                 <div className='flex items-start justify-between gap-2'>
                                                     <div className='min-w-0 flex-1'>
                                                         <p
-                                                            className='text-foreground font-mono text-[11px] font-semibold break-all sm:text-xs'
+                                                            className='text-foreground font-mono text-xs font-semibold break-all sm:text-xs'
                                                             title={e.key}
                                                         >
                                                             {e.key}
                                                         </p>
-                                                        <p className='text-muted-foreground mt-0.5 text-[10px]'>
+                                                        <p className='text-muted-foreground mt-0.5 text-xs'>
                                                             {tx('navbar.localStorageChars', { n: String(e.size) })}
                                                         </p>
                                                     </div>
@@ -190,7 +186,7 @@ export function LocalStorageManagerDialog({
                                                             type='button'
                                                             variant='ghost'
                                                             size='sm'
-                                                            className='text-destructive hover:text-destructive h-8 w-8 p-0'
+                                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                                             aria-label={tx('navbar.localStorageDelete')}
                                                             onClick={() => handleDelete(e.key)}
                                                         >
@@ -219,7 +215,7 @@ export function LocalStorageManagerDialog({
                                                 </div>
                                                 <p
                                                     className={cn(
-                                                        'border-border/30 bg-muted/15 text-muted-foreground mt-2 rounded-md border px-2 py-1.5 font-mono text-[10px] break-all sm:text-[11px]',
+                                                        'border-border/30 bg-muted/15 text-muted-foreground mt-2 rounded-md border px-2 py-1.5 font-mono text-[11px] break-all sm:text-[11px]',
                                                         !isOpen && 'line-clamp-2',
                                                     )}
                                                 >
@@ -233,7 +229,7 @@ export function LocalStorageManagerDialog({
                         </div>
                     </div>
 
-                    <DialogFooter className='border-border/50 bg-muted/10 flex-col gap-2 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5'>
+                    <DialogFooter className='bg-muted/10 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5'>
                         <Button
                             type='button'
                             variant='destructive'

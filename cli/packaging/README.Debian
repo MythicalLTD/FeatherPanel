@@ -2,7 +2,7 @@ FeatherCli for Debian
 =====================
 
 FeatherCli is the official FeatherPanel CLI and Pterodactyl/Pelican migration agent.
-The binary is installed to `/usr/local/bin/feathercli`.
+Stable installs `/usr/local/bin/feathercli`; development installs `/usr/local/bin/feathercli-dev`.
 
 Quick start
 -----------
@@ -24,7 +24,7 @@ Channels
 - `feathercli` — stable releases (GitHub `v*` tags with the panel)
 - `feathercli-dev` — per-commit / nightly builds
 
-These packages conflict with each other and cannot be installed together.
+Current packages can be installed together.
 
 Support
 -------

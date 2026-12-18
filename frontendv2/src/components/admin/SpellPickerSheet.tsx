@@ -220,7 +220,7 @@ export function SpellPickerSheet({
             showBrowseChrome={pickerMode === 'browse'}
             className='overflow-y-auto sm:max-w-3xl'
             toolbar={
-                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-xl border p-1'>
+                <div className='border-border/60 bg-muted/30 flex gap-1 rounded-lg border p-1'>
                     <button
                         type='button'
                         onClick={() => setPickerMode('browse')}
@@ -257,7 +257,7 @@ export function SpellPickerSheet({
                             <SearchIcon className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                             <Input
                                 placeholder={t('admin.marketplace.spells.search_placeholder')}
-                                className='h-11 pl-10'
+                                className='pl-9'
                                 value={cloudSearch}
                                 onChange={(e) => setCloudSearch(e.target.value)}
                                 onKeyDown={(e) => {
@@ -311,11 +311,11 @@ export function SpellPickerSheet({
                                 return (
                                     <article
                                         key={spell.identifier}
-                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-2xl border ring-1'
+                                        className='fp-surface ring-border/40 flex flex-col overflow-hidden rounded-lg border ring-1'
                                     >
                                         <div className='flex flex-1 flex-col gap-3 p-4'>
                                             <div className='flex items-start gap-3'>
-                                                <div className='bg-muted relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl'>
+                                                <div className='bg-muted relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
                                                     {spell.icon ? (
                                                         <Image
                                                             src={spell.icon}
@@ -330,18 +330,19 @@ export function SpellPickerSheet({
                                                 </div>
                                                 <div className='min-w-0 flex-1'>
                                                     <h3 className='truncate text-sm font-semibold'>{spell.name}</h3>
-                                                    <p className='text-muted-foreground truncate font-mono text-[11px]'>
+                                                    <p className='text-muted-foreground truncate font-mono text-xs'>
                                                         {spell.identifier}
                                                     </p>
                                                 </div>
                                                 <div className='flex shrink-0 flex-col items-end gap-1'>
                                                     {installed ? (
-                                                        <span className='rounded-md bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400'>
+                                                        <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
                                                             {t('admin.marketplace.plugins.installed')}
                                                         </span>
                                                     ) : null}
                                                     {spell.verified ? (
-                                                        <span className='rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400'>
+                                                        <span className='border-border text-foreground/80 inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs font-medium'>
+                                                            <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500' />
                                                             {t('ui.components.admin.spellPickerSheet.verified')}
                                                         </span>
                                                     ) : null}
@@ -352,7 +353,7 @@ export function SpellPickerSheet({
                                                 {spell.description || t('admin.marketplace.spells.grid.no_description')}
                                             </p>
 
-                                            <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]'>
+                                            <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
                                                 {spell.author ? (
                                                     <span>
                                                         {t('admin.marketplace.common.by_author', {
@@ -376,7 +377,7 @@ export function SpellPickerSheet({
                                             </div>
 
                                             {!spell.verified ? (
-                                                <p className='text-[11px] text-amber-700 dark:text-amber-400'>
+                                                <p className='text-xs text-amber-700 dark:text-amber-400'>
                                                     {t('admin.marketplace.spells.grid.external_source')}
                                                 </p>
                                             ) : null}
@@ -449,10 +450,10 @@ export function SpellPickerSheet({
                         key={spell.id}
                         type='button'
                         onClick={() => onSelectSpell(spell)}
-                        className='fp-surface fp-surface-interactive w-full cursor-pointer rounded-xl border p-4 text-left transition'
+                        className='fp-surface fp-surface-interactive w-full cursor-pointer rounded-lg border p-4 text-left transition'
                     >
                         <div className='flex items-start gap-3'>
-                            <div className='bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
+                            <div className='bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-lg'>
                                 <Sparkles className='text-muted-foreground h-4 w-4' />
                             </div>
                             <div className='min-w-0 flex-1'>

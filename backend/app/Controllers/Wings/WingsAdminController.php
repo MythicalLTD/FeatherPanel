@@ -19,6 +19,7 @@ namespace App\Controllers\Wings;
 
 use App\Chat\Node;
 use App\Helpers\ApiResponse;
+use App\Helpers\FeatureFlags;
 use App\Services\Wings\Wings;
 use OpenApi\Attributes as OA;
 use App\Helpers\WingsUrlHelper;
@@ -126,6 +127,11 @@ class WingsAdminController
     )]
     public function utilization(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_VIEWER);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $admin = $request->attributes->get('user');
         $node = Node::getNodeById($id);
         if (!$node) {
@@ -193,6 +199,11 @@ class WingsAdminController
     )]
     public function getDockerDiskUsage(Request $request, int $id): Response
     {
+        $disabled = FeatureFlags::check(FeatureFlags::NODE_VIEWER);
+        if ($disabled !== null) {
+            return $disabled;
+        }
+
         $admin = $request->attributes->get('user');
         $node = Node::getNodeById($id);
         if (!$node) {

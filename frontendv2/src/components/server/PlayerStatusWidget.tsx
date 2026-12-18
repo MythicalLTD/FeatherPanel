@@ -92,19 +92,19 @@ export default function PlayerStatusWidget({ uuidShort, pollingInterval = 30000 
     // Color based on fill
     const getBarColor = () => {
         if (fillPercent >= 90) return 'bg-red-500';
-        if (fillPercent >= 70) return 'bg-yellow-500';
+        if (fillPercent >= 70) return 'bg-amber-500';
         return 'bg-emerald-500';
     };
 
     const getDotColor = () => {
         if (data.player_count === 0) return 'text-muted-foreground';
         if (fillPercent >= 90) return 'text-red-500';
-        if (fillPercent >= 70) return 'text-yellow-600 dark:text-yellow-400';
+        if (fillPercent >= 70) return 'text-amber-600 dark:text-amber-400';
         return 'text-emerald-500';
     };
 
     return (
-        <div className='fp-surface rounded-xl border p-6'>
+        <div className='fp-surface rounded-lg border p-6'>
             {/* Header */}
             <div className='mb-4 flex items-center justify-between'>
                 <h3 className='text-muted-foreground flex items-center gap-2 text-sm font-medium'>
@@ -114,14 +114,14 @@ export default function PlayerStatusWidget({ uuidShort, pollingInterval = 30000 
                 <div className='flex items-center gap-2'>
                     {data.is_stale && (
                         <div className='group relative'>
-                            <AlertTriangle className='h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400' />
+                            <AlertTriangle className='h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
                             <div className='bg-popover text-popover-foreground pointer-events-none absolute top-full right-0 z-50 mt-1 rounded border px-2 py-1 text-xs whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover:opacity-100'>
                                 {t('servers.console.players.stale')}
                             </div>
                         </div>
                     )}
                     {data.version && (
-                        <span className='text-muted-foreground bg-muted rounded px-1.5 py-0.5 font-mono text-[10px]'>
+                        <span className='text-muted-foreground bg-muted rounded px-1.5 py-0.5 font-mono text-xs'>
                             {data.version}
                         </span>
                     )}
@@ -133,7 +133,7 @@ export default function PlayerStatusWidget({ uuidShort, pollingInterval = 30000 
                 <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-2'>
                         <Circle className={`h-2.5 w-2.5 fill-current ${getDotColor()}`} />
-                        <span className='text-2xl font-bold tabular-nums'>{data.player_count}</span>
+                        <span className='text-2xl font-semibold tabular-nums'>{data.player_count}</span>
                         <span className='text-muted-foreground text-sm'>/ {data.max_players}</span>
                     </div>
                     <span className='text-muted-foreground text-xs'>{t('servers.console.players.online')}</span>
@@ -173,9 +173,7 @@ export default function PlayerStatusWidget({ uuidShort, pollingInterval = 30000 
                     ))}
                 </div>
             ) : data.player_count > 0 ? (
-                <p className='text-muted-foreground px-2 text-xs italic'>
-                    {t('servers.console.players.names_unavailable')}
-                </p>
+                <p className='text-muted-foreground px-2 text-xs'>{t('servers.console.players.names_unavailable')}</p>
             ) : (
                 <p className='text-muted-foreground px-2 text-xs'>{t('servers.console.players.empty')}</p>
             )}

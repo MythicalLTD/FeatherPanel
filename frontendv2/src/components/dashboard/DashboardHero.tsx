@@ -77,7 +77,7 @@ interface DashboardHeroProps {
     onArrange?: () => void;
 }
 
-/** Greeting card: panel name, a hello with the user's name in the accent colour, a live clock and search. */
+/** Page greeting: panel name, a hello with the user's name, the date and time, and search. */
 export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutral', onArrange }: DashboardHeroProps) {
     const { t } = useTranslation();
     const { setOpen } = useGlobalSearch();
@@ -96,23 +96,20 @@ export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutr
     const [before, after] = name ? t(greetingKey, { name: NAME_MARK }).split(NAME_MARK) : ['', ''];
 
     return (
-        <section
-            data-tour='dashboard-hero'
-            className='fp-surface relative min-w-0 overflow-hidden rounded-2xl border p-5 sm:p-6'
-        >
-            <div className='flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between'>
+        <section data-tour='dashboard-hero' className='relative min-w-0 pt-1'>
+            <div className='flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
                 <div className='min-w-0'>
                     <p className='text-muted-foreground truncate text-xs font-medium'>{panelName}</p>
-                    <h1 className='mt-1 text-2xl font-semibold tracking-tight wrap-break-word sm:text-3xl'>
+                    <h1 className='mt-1 text-xl font-semibold tracking-tight wrap-break-word sm:text-[1.375rem]'>
                         {name === null ? (
                             <span
-                                className='bg-muted/50 inline-block h-8 w-64 animate-pulse rounded-md align-middle'
+                                className='bg-muted/50 inline-block h-6 w-56 animate-pulse rounded-md align-middle'
                                 aria-busy='true'
                             />
                         ) : name ? (
                             <>
                                 {before}
-                                <span className='text-primary'>{name}</span>
+                                <span>{name}</span>
                                 {after}
                             </>
                         ) : (
@@ -120,28 +117,28 @@ export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutr
                         )}
                     </h1>
                     {subtitle && (
-                        <p
-                            className={cn(
-                                'mt-1.5 text-sm',
-                                subtitleTone === 'warning'
-                                    ? 'text-amber-600 dark:text-amber-400'
-                                    : subtitleTone === 'good'
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-muted-foreground',
+                        <p className={cn('text-muted-foreground mt-1 flex items-center gap-2 text-sm')}>
+                            {subtitleTone !== 'neutral' && (
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'h-1.5 w-1.5 shrink-0 rounded-full',
+                                        subtitleTone === 'warning' ? 'bg-amber-500' : 'bg-emerald-500',
+                                    )}
+                                />
                             )}
-                        >
                             {subtitle}
                         </p>
                     )}
-                    <div className='mt-4 flex flex-wrap items-center gap-2'>
+                    <div className='mt-3 flex flex-wrap items-center gap-1.5'>
                         <button
                             type='button'
                             onClick={() => setOpen(true)}
-                            className='border-border/70 bg-background hover:border-primary/40 hover:bg-muted/40 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors'
+                            className='border-border text-foreground/90 hover:bg-foreground/[0.05] inline-flex h-8 items-center gap-2 rounded-md border px-2.5 text-[13px] font-medium transition-colors'
                         >
-                            <Search className='h-4 w-4' aria-hidden />
+                            <Search className='text-muted-foreground h-3.5 w-3.5' aria-hidden />
                             {t('dashboard.hero.jump')}
-                            <kbd className='border-border/70 bg-muted/60 text-muted-foreground hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline'>
+                            <kbd className='border-border text-muted-foreground hidden rounded border px-1 font-mono text-xs sm:inline'>
                                 {t('dashboard.hero.jump_shortcut')}
                             </kbd>
                         </button>
@@ -150,19 +147,19 @@ export function DashboardHero({ panelName, name, subtitle, subtitleTone = 'neutr
                                 type='button'
                                 data-tour='dashboard-arrange'
                                 onClick={onArrange}
-                                className='text-muted-foreground hover:text-foreground hover:bg-muted/40 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors'
+                                className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium transition-colors'
                             >
-                                <LayoutGrid className='h-4 w-4' aria-hidden />
+                                <LayoutGrid className='h-3.5 w-3.5' aria-hidden />
                                 {t('dashboard.arrange.open')}
                             </button>
                         )}
                     </div>
                 </div>
                 <div className='shrink-0 sm:text-right' aria-live='off'>
-                    <p className='text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl'>
+                    <p className='text-foreground/90 text-sm font-medium tabular-nums'>
                         {now ? formatClock(now, locale, timeZone) : '\u00a0'}
                     </p>
-                    <p className='text-muted-foreground mt-1 text-sm'>
+                    <p className='text-muted-foreground text-xs'>
                         {now ? formatLongDate(now, locale, timeZone) : '\u00a0'}
                     </p>
                 </div>

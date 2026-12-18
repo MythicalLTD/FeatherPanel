@@ -102,13 +102,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                 icon={Settings2}
                 action={
                     <div className='flex items-center gap-3'>
-                        <Button
-                            variant='outline'
-                            size='sm'
-                            onClick={fetchConfig}
-                            disabled={loading || saving}
-                            className='h-10 rounded-xl'
-                        >
+                        <Button variant='outline' size='sm' onClick={fetchConfig} disabled={loading || saving}>
                             <RotateCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                             {t('common.reload')}
                         </Button>
@@ -116,7 +110,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                             size='sm'
                             onClick={handleSave}
                             disabled={loading || saving || !isDirty}
-                            className='h-10 rounded-xl'
+
                             data-fp-save-shortcut
                         >
                             {saving ? (
@@ -131,22 +125,22 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
             >
                 <div className='space-y-6'>
                     {error ? (
-                        <div className='border-destructive/20 bg-destructive/5 rounded-2xl border p-6 text-center'>
+                        <div className='border-destructive/20 bg-destructive/5 rounded-lg border p-6 text-center'>
                             <AlertTriangle className='text-destructive mx-auto mb-3 h-8 w-8' />
-                            <h3 className='text-destructive mb-1 text-sm font-bold'>
+                            <h3 className='text-destructive mb-1 text-sm font-semibold'>
                                 {t('admin.node.view.config.load_failed_title')}
                             </h3>
                             <p className='text-destructive/80 mb-4 text-xs'>{error}</p>
-                            <Button variant='outline' size='sm' onClick={fetchConfig} className='rounded-xl'>
+                            <Button variant='outline' size='sm' onClick={fetchConfig}>
                                 {t('common.retry')}
                             </Button>
                         </div>
                     ) : (
                         <>
                             <SensitiveBlock className='h-[500px]'>
-                                <div className='border-border/50 bg-card relative h-[500px] overflow-hidden rounded-2xl border shadow-xl'>
+                                <div className='border-border/50 bg-card relative h-[500px] overflow-hidden rounded-lg border shadow-sm'>
                                     {loading && (
-                                        <div className='bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm'>
+                                        <div className='bg-background/80 absolute inset-0 z-10 flex items-center justify-center'>
                                             <Loader2 className='text-primary h-8 w-8 animate-spin' />
                                         </div>
                                     )}
@@ -170,7 +164,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                                 </div>
                             </SensitiveBlock>
 
-                            <div className='border-border/50 bg-muted/30 rounded-2xl border p-4'>
+                            <div className='fp-surface-inset rounded-lg border p-4'>
                                 <div className='flex items-center space-x-3'>
                                     <Checkbox
                                         id='restart-wings'
@@ -181,7 +175,7 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                                     <div className='grid gap-1.5 leading-none'>
                                         <label
                                             htmlFor='restart-wings'
-                                            className='cursor-pointer text-sm leading-none font-bold select-none'
+                                            className='cursor-pointer text-sm leading-none font-semibold select-none'
                                         >
                                             {t('admin.node.view.config.restart_checkbox')}
                                         </label>
@@ -196,16 +190,16 @@ export function WingsConfigTab({ node }: WingsConfigTabProps) {
                 </div>
             </PageCard>
 
-            <div className='fp-surface rounded-2xl border p-4'>
+            <div className='fp-surface rounded-lg border p-4'>
                 <div className='flex items-start gap-4'>
-                    <div className='rounded-xl bg-blue-500/10 p-2'>
-                        <Settings2 className='h-5 w-5 text-blue-500' />
+                    <div className='rounded-lg bg-sky-500/10 p-2'>
+                        <Settings2 className='h-5 w-5 text-sky-500' />
                     </div>
                     <div className='flex-1'>
-                        <div className='mb-1 text-sm font-bold text-blue-600 dark:text-blue-500'>
+                        <div className='mb-1 text-sm font-semibold text-sky-600 dark:text-sky-500'>
                             {t('admin.node.view.config.info_title')}
                         </div>
-                        <p className='text-xs leading-relaxed text-blue-600/80 dark:text-blue-400/70'>
+                        <p className='text-xs leading-relaxed text-sky-600/80 dark:text-sky-400/70'>
                             {t('admin.node.view.config.info_description')}
                         </p>
                     </div>

@@ -1,0 +1,280 @@
+name: FeatherPanel Nightly
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: featherpanel-nightly
+  cancel-in-progress: true
+
+jobs:
+  feathercli:
+    name: FeatherCLI
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: feathercli-publish-nuget-${{ hashFiles('cli/FeatherCli.csproj') }}
+          restore-keys: feathercli-publish-nuget-
+
+      - name: Build development packages and binaries
+        working-directory: cli
+        env:
+          PACKAGE_CHANNEL: dev
+          ARCHES: amd64 arm64 armhf
+        run: |
+          bash scripts/build-deb.sh
+          VERSION="$(cat dist/.deb-version)"
+          VERSION="${VERSION/\~/-}"
+          VERSION="$VERSION" bash scripts/publish-binaries.sh
+          bash scripts/write-update-manifest.sh dev "$(cat dist/.deb-version)" "$GITHUB_SHA"
+
+      - name: Upload FeatherCLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-feathercli
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            cli/dist/feathercli-linux-x64
+            cli/dist/feathercli-linux-arm64
+            cli/dist/feathercli-linux-arm
+            cli/dist/feathercli-osx-x64
+            cli/dist/feathercli-osx-arm64
+            cli/dist/feathercli-win-x64.exe
+            cli/dist/feathercli-win-arm64.exe
+            cli/dist/feathercli-win-x86.exe
+            cli/dist/feathercli-version.json
+            cli/scripts/install-feathercli.sh
+            cli/scripts/Install-FeatherCLI.ps1
+
+      - name: Upload development packages to Nexus
+        working-directory: cli
+        env:
+          NEXUS_HOST: https://apt.mythicalsystems.org
+          NEXUS_REPOSITORY: MythicalSystems
+          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          if [ -z "$NEXUS_USERNAME" ] || [ -z "$NEXUS_PASSWORD" ]; then
+            echo "Nexus credentials are not configured; skipping APT upload."
+            exit 0
+          fi
+          for deb in dist/feathercli-dev_*.deb; do
+            bash scripts/nexus-upload-deb.sh "$deb" || {
+              code=$?
+              if [ "$code" -ne 2 ]; then exit "$code"; fi
+            }
+          done
+
+  async-runner:
+    name: Async Runner (${{ matrix.arch }})
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+          - arch: "386"
+            platform: linux/386
+            runner: ubuntu-latest
+          - arch: armv7
+            platform: linux/arm/v7
+            runner: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build Async Runner
+        uses: docker/build-push-action@v6
+        with:
+          context: ./runner
+          platforms: ${{ matrix.platform }}
+          target: ci
+          outputs: type=local,dest=dist
+          cache-from: type=gha,scope=async-runner-ci-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=async-runner-ci-${{ matrix.arch }}
+
+      - name: Rename binary
+        run: mv dist/async-runner "dist/async-runner-linux-${{ matrix.arch }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-async-runner-${{ matrix.arch }}
+          path: dist/async-runner-linux-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+
+  frontend:
+    name: Frontend
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontendv2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontendv2/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build:next
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Package frontend.zip
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
+          cd .next/standalone
+          zip -qry "$GITHUB_WORKSPACE/frontend.zip" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-frontend
+          path: frontend.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  backend:
+    name: Backend
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: bcmath, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip
+          tools: composer
+
+      - name: Install production dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+
+      - name: Record the commit
+        # Read by App\Helpers\BuildInfo: shown in the panel and compared with the latest nightly.
+        run: echo "$GITHUB_SHA" > .build-commit
+
+      - name: Package backend.zip
+        run: zip -qry "$GITHUB_WORKSPACE/backend.zip" . -x "tests/*" ".phpunit*" ".php-cs-fixer*"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-backend
+          path: backend.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  mcp:
+    name: MCP
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mcp/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Package mcp.zip
+        run: |
+          rm -rf node_modules
+          pnpm install --prod --frozen-lockfile --config.node-linker=hoisted
+          zip -qry "$GITHUB_WORKSPACE/mcp.zip" dist node_modules package.json pnpm-lock.yaml README.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-mcp
+          path: mcp.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Publish FeatherPanel Nightly
+    needs: [feathercli, async-runner, frontend, backend, mcp]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nightly-*
+          path: assets
+          merge-multiple: true
+
+      - name: Move nightly tag to this commit
+        run: |
+          git tag -f featherpanel-nightly "$GITHUB_SHA"
+          git push -f origin refs/tags/featherpanel-nightly
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: featherpanel-nightly
+          name: FeatherPanel Nightly
+          prerelease: true
+          make_latest: false
+          body: "Nightly build from commit ${{ github.sha }}."
+          fail_on_unmatched_files: true
+          files: |
+            assets/dist/*
+            assets/scripts/*
+            assets/async-runner-linux-*
+            assets/frontend.zip
+            assets/backend.zip
+            assets/mcp.zip

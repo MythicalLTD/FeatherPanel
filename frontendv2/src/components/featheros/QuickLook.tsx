@@ -23,12 +23,6 @@ import type { FileObject } from '@/types/server';
 import { useFeatherOs } from './FeatherOsContext';
 import { baseName, formatBytes, isTextLike, stripAnsi } from './utils';
 
-export interface QuickLookTarget {
-    serverUuid: string;
-    path: string;
-    isFile: boolean;
-}
-
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|svg|ico)$/i;
 const VIDEO_RE = /\.(mp4|webm|ogg|mov)$/i;
 const AUDIO_RE = /\.(mp3|wav|ogg|m4a|flac)$/i;

@@ -298,11 +298,19 @@ class PluginBuilderController
             return ApiResponse::error('Pick a logic graph to test', 'BUILDER_SPEC_INVALID', 400);
         }
         $result = PluginBuilderGraph::dryRun($spec, $graphId, $input);
+        $response = $result['response'] ?? null;
+        $responseStatus = $response instanceof Response ? $response->getStatusCode() : null;
+        $responseBody = $response instanceof Response ? json_decode((string) $response->getContent(), true) : null;
 
         return ApiResponse::success([
             'result' => $result['result'],
             'trace' => $result['trace'],
             'error' => $result['error'],
+            // Status and message of the response the graph finished with (json_response), if any.
+            'response_status' => $responseStatus,
+            'response_message' => is_array($responseBody) && is_string($responseBody['message'] ?? null)
+                ? $responseBody['message']
+                : null,
         ], $result['error'] === null ? 'Graph ran' : 'Graph finished with an error', 200);
     }
 

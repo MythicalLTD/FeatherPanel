@@ -37,6 +37,7 @@ use App\Helpers\FeatherQuilldClient;
 use App\Helpers\WebSpacePluginEvents;
 use App\Helpers\WebSpaceScheduleTasks;
 use App\Helpers\WebSpaceActivityLogger;
+use App\Services\NodeVisibilityService;
 use App\Helpers\WebSpaceHostingMaturity;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Plugins\Events\Events\WebSpaceEvent;
@@ -61,14 +62,18 @@ class WebSpacesController
         $searchFilter = is_string($search) && trim($search) !== '' ? trim($search) : null;
         $nodeFilter = $nodeId > 0 ? $nodeId : null;
         $ownerFilter = $ownerId > 0 ? $ownerId : null;
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+        if ($nodeFilter !== null && !NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $nodeFilter)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
 
-        $total = WebSpace::countAll($searchFilter, $nodeFilter, $ownerFilter);
+        $total = WebSpace::countAll($searchFilter, $nodeFilter, $ownerFilter, $allowedWebNodeIds);
         $totalPages = max(1, (int) ceil($total / $limit));
         $from = $total === 0 ? 0 : (($page - 1) * $limit) + 1;
         $to = min($page * $limit, $total);
 
         return ApiResponse::success([
-            'webspaces' => WebSpace::listAll($page, $limit, $searchFilter, $nodeFilter, $ownerFilter),
+            'webspaces' => WebSpace::listAll($page, $limit, $searchFilter, $nodeFilter, $ownerFilter, $allowedWebNodeIds),
             'pagination' => [
                 'current_page' => $page,
                 'per_page' => $limit,
@@ -85,18 +90,23 @@ class WebSpacesController
     #[OA\Get(path: '/api/admin/webspaces/infrastructure-readiness', summary: 'WebSpace infrastructure readiness', tags: ['Admin - WebSpaces'])]
     public function infrastructureReadiness(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
         $ssl = filter_var($request->query->get('ssl', false), FILTER_VALIDATE_BOOLEAN);
         $databaseLimit = max(0, (int) $request->query->get('database_limit', 0));
         $mailboxLimit = max(0, (int) $request->query->get('mailbox_limit', 0));
         $hasDomains = filter_var($request->query->get('has_domains', false), FILTER_VALIDATE_BOOLEAN);
 
         $payload = WebSpaceInfrastructureReadiness::inspect(
-            $webNodeId > 0 ? $webNodeId : null,
+            $webNodeId,
             $ssl,
             $databaseLimit,
             $mailboxLimit,
             $hasDomains,
+            $allowedWebNodeIds,
         );
 
         return ApiResponse::success($payload, 'OK', 200);
@@ -105,19 +115,33 @@ class WebSpacesController
     #[OA\Get(path: '/api/admin/webspaces/hosting-maturity', summary: 'Web hosting platform maturity', tags: ['Admin - WebSpaces'])]
     public function hostingMaturity(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
-        $payload = WebSpaceHostingMaturity::assess($webNodeId > 0 ? $webNodeId : null);
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
 
-        return ApiResponse::success($payload, 'OK', 200);
+        return ApiResponse::success(
+            WebSpaceHostingMaturity::assess($webNodeId, $allowedWebNodeIds),
+            'OK',
+            200
+        );
     }
 
     #[OA\Get(path: '/api/admin/webspaces/hosting-setup/wizard', summary: 'Admin first-node setup wizard steps', tags: ['Admin - WebSpaces'])]
     public function hostingSetupWizard(Request $request): Response
     {
-        $webNodeId = (int) $request->query->get('web_node_id', 0);
-        $payload = WebSpaceHostingMaturity::wizardSteps($webNodeId > 0 ? $webNodeId : null);
+        $webNodeId = $this->resolveVisibleWebNodeId($request);
+        if ($webNodeId instanceof Response) {
+            return $webNodeId;
+        }
+        $allowedWebNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
 
-        return ApiResponse::success($payload, 'OK', 200);
+        return ApiResponse::success(
+            WebSpaceHostingMaturity::wizardSteps($webNodeId, $allowedWebNodeIds),
+            'OK',
+            200
+        );
     }
 
     public function installPanelWebmail(Request $request): Response
@@ -177,7 +201,8 @@ class WebSpacesController
         // written just before the regular fields; if the regular write fails they are put
         // back, so a rejected request never leaves half of its changes behind.
         $panelOnly = [];
-        $savePanelOnly = static function () use (&$panelOnly, $uuid): ?Response {
+        $actor = $request->attributes->get('user');
+        $savePanelOnly = static function () use (&$panelOnly, $uuid, $actor): ?Response {
             if (array_key_exists('external_id', $panelOnly) && $panelOnly['external_id'] !== null) {
                 $externalId = (string) $panelOnly['external_id'];
                 $lock = ExternalIdLock::acquire('ws', $externalId);
@@ -186,9 +211,13 @@ class WebSpacesController
                 }
                 $holder = WebSpace::getByExternalId($externalId);
                 if ($holder && (string) $holder['uuid'] !== $uuid) {
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => (string) $holder['uuid'],
-                    ]);
+                    if (NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
+
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
                 try {
                     $ok = WebSpace::setExternalId($uuid, $externalId);
@@ -198,9 +227,13 @@ class WebSpacesController
                     }
                     $holder = WebSpace::getByExternalId($externalId);
 
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => $holder ? (string) $holder['uuid'] : null,
-                    ]);
+                    if ($holder && NodeVisibilityService::canViewNode($actor, 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
+
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
                 $lock->release();
                 if (!$ok) {
@@ -234,9 +267,13 @@ class WebSpacesController
             if ($newExternalId !== null) {
                 $holder = WebSpace::getByExternalId($newExternalId);
                 if ($holder && (string) $holder['uuid'] !== (string) $space['uuid']) {
-                    return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
-                        'uuid' => (string) $holder['uuid'],
-                    ]);
+                    if (NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($holder['web_node_id'] ?? 0))) {
+                        return ApiResponse::error('Another WebSpace already uses this external_id', 'EXTERNAL_ID_IN_USE', 409, [
+                            'uuid' => (string) $holder['uuid'],
+                        ]);
+                    }
+
+                    return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
                 }
             }
             $panelOnly['external_id'] = $newExternalId;
@@ -497,9 +534,13 @@ class WebSpacesController
             }
             $existing = WebSpace::getByExternalId($externalId);
             if ($existing) {
-                return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
-                    'uuid' => (string) $existing['uuid'],
-                ]);
+                if (NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', (int) ($existing['web_node_id'] ?? 0))) {
+                    return ApiResponse::error('A WebSpace with this external_id already exists', 'EXTERNAL_ID_IN_USE', 409, [
+                        'uuid' => (string) $existing['uuid'],
+                    ]);
+                }
+
+                return ApiResponse::error('External ID is already in use', 'EXTERNAL_ID_IN_USE', 409);
             }
         }
 
@@ -537,6 +578,9 @@ class WebSpacesController
             return ApiResponse::error('Owner user not found', 'OWNER_NOT_FOUND', 400);
         }
 
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $webNodeId)) {
+            return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
         $webNode = WebNode::getWebNodeById($webNodeId);
         if (!$webNode) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
@@ -1832,6 +1876,9 @@ class WebSpacesController
         if ($destId <= 0) {
             return ApiResponse::error('dest_web_node_id is required', 'MISSING_DEST', 400);
         }
+        if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $destId)) {
+            return ApiResponse::error('Destination web node not found', 'WEB_NODE_NOT_FOUND', 404);
+        }
 
         $startOnCompletion = array_key_exists('start_on_completion', $content)
             ? (bool) $content['start_on_completion']
@@ -2035,5 +2082,33 @@ class WebSpacesController
         }
 
         return [\App\WebSpaceSubuserPermissions::CONSOLE_OUTPUT];
+    }
+
+    /**
+     * Resolve an explicitly selected node for a global Web Hosting helper.
+     * With no selection, pass the allowlist through so assessments can choose a healthy node within scope.
+     */
+    private function resolveVisibleWebNodeId(Request $request): int | Response | null
+    {
+        $requestedNodeId = (int) $request->query->get('web_node_id', 0);
+        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'web');
+
+        if ($requestedNodeId > 0) {
+            if (!NodeVisibilityService::canViewNode($request->attributes->get('user'), 'web', $requestedNodeId)) {
+                return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
+            }
+
+            return $requestedNodeId;
+        }
+
+        if ($allowedNodeIds === null) {
+            return null;
+        }
+        if ($allowedNodeIds === []) {
+            return ApiResponse::error('No web nodes are available in your visibility scope', 'NO_VISIBLE_WEB_NODES', 403);
+        }
+
+        // Let maturity/wizard assessments choose the healthiest node within the allowlist.
+        return null;
     }
 }

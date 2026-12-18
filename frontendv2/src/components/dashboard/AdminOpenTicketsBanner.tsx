@@ -86,36 +86,29 @@ export function AdminOpenTicketsBanner({ className }: { className?: string }) {
     }
 
     return (
-        <div
-            className={cn(
-                'relative shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/15 p-4 text-amber-950 shadow-sm backdrop-blur-md dark:bg-amber-500/20 dark:text-amber-50',
-                className,
-            )}
-        >
+        <div className={cn('fp-surface relative shrink-0 rounded-lg border p-4', className)}>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
                 <div className='flex min-w-0 flex-1 items-start gap-3 pr-8 sm:pr-0'>
-                    <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300' />
+                    <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                     <div className='min-w-0'>
-                        <h3 className='text-sm font-semibold tracking-wide uppercase'>
-                            {t('tickets.adminOpenTicketsTitle')}
-                        </h3>
-                        <p className='mt-1 text-sm text-amber-950/80 dark:text-amber-50/85'>
+                        <h3 className='text-sm font-semibold'>{t('tickets.adminOpenTicketsTitle')}</h3>
+                        <p className='text-muted-foreground mt-0.5 text-sm'>
                             {t('tickets.adminOpenTicketsDescription').replace('{count}', String(openCount))}
                         </p>
                     </div>
                 </div>
                 <div className='flex shrink-0 flex-wrap gap-2 sm:justify-end'>
-                    <Button asChild variant='outline' size='sm' className='bg-background/70 border-amber-500/40'>
+                    <Button asChild variant='outline' size='sm'>
                         <Link href='/dashboard/tickets'>{t('tickets.adminViewOpenTickets')}</Link>
                     </Button>
-                    <Button asChild size='sm' className='bg-amber-600 text-white hover:bg-amber-600/90'>
+                    <Button asChild size='sm'>
                         <Link href='/admin/tickets'>{t('tickets.adminManageTickets')}</Link>
                     </Button>
                     <Button
                         type='button'
                         variant='ghost'
                         size='sm'
-                        className='hidden text-amber-900 hover:bg-amber-500/20 sm:inline-flex dark:text-amber-100'
+                        className='hidden sm:inline-flex'
                         onClick={handleDismiss}
                     >
                         {t('tickets.adminDismissOpenTicketsBanner')}
@@ -125,7 +118,7 @@ export function AdminOpenTicketsBanner({ className }: { className?: string }) {
             <button
                 type='button'
                 onClick={handleDismiss}
-                className='absolute top-3 right-3 rounded-lg p-1 transition-colors hover:bg-amber-500/15 sm:hidden'
+                className='hover:bg-foreground/[0.05] absolute top-3 right-3 rounded-md p-1 transition-colors sm:hidden'
                 aria-label={t('tickets.adminDismissOpenTicketsBanner')}
             >
                 <X className='h-4 w-4 opacity-70' />

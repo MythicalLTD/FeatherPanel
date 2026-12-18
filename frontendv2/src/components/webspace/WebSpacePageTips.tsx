@@ -33,10 +33,10 @@ import {
     ShieldCheck,
     Upload,
     Users,
-    X,
 } from 'lucide-react';
 import { TipCard, TipGrid } from '@/components/featherui/TipCard';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { cn } from '@/lib/utils';
 
 type Tip = { icon: ComponentType<{ className?: string }>; key: string };
 
@@ -112,30 +112,19 @@ export function WebSpacePageTips({ page, className }: { page: WebSpaceTipsPage; 
     }
 
     return (
-        <div className='clear-both space-y-3'>
-            <div className='flex items-center justify-between gap-3'>
-                <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-                    {t('server.tips.title')}
-                </p>
-                <button
-                    type='button'
-                    className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors'
-                    onClick={() => {
-                        window.localStorage.setItem(storageKey, 'hidden');
-                        setHidden(true);
-                    }}
-                >
-                    <X className='h-3.5 w-3.5' />
-                    {t('server.tips.hide')}
-                </button>
-            </div>
-            <TipGrid className={className}>
-                {tips.map((tip) => (
-                    <TipCard key={tip.key} icon={tip.icon} title={t(`webSpaces.tips.${tip.key}_title`)}>
-                        <p>{t(`webSpaces.tips.${tip.key}_body`)}</p>
-                    </TipCard>
-                ))}
-            </TipGrid>
-        </div>
+        <TipGrid
+            className={cn('clear-both', className)}
+            dismissLabel={t('server.tips.hide')}
+            onDismiss={() => {
+                window.localStorage.setItem(storageKey, 'hidden');
+                setHidden(true);
+            }}
+        >
+            {tips.map((tip) => (
+                <TipCard key={tip.key} icon={tip.icon} title={t(`webSpaces.tips.${tip.key}_title`)}>
+                    <p>{t(`webSpaces.tips.${tip.key}_body`)}</p>
+                </TipCard>
+            ))}
+        </TipGrid>
     );
 }

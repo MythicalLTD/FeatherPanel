@@ -26,7 +26,7 @@ import ThemeCustomizer from '@/components/layout/ThemeCustomizer';
 import { PrivacyModeButton } from '@/components/common/PrivacyModeButton';
 import { useGlobalSearch } from '@/contexts/GlobalSearchContext';
 import { SidebarCollapseToggle } from '@/components/sidebar/SidebarCollapseToggle';
-import { GlobalSearchTrigger } from '@/components/global-search/GlobalSearchDialog';
+import { GlobalSearchTrigger } from '@/components/global-search/GlobalSearchTrigger';
 import { cn } from '@/lib/utils';
 import type { SidebarPosition, SidebarTogglePlacement, SidebarGlow } from '@/hooks/useSidebarPreferences';
 import { getChromeGlowClass } from '@/lib/sidebarLayout';
@@ -98,7 +98,7 @@ function NavbarMobileSearchButton({ t, compact }: { t: NavbarChromeProps['t']; c
             type='button'
             onClick={() => setOpen(true)}
             className={cn(
-                'text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background flex shrink-0 items-center justify-center rounded-xl p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+                'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background flex shrink-0 items-center justify-center rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
                 compact ? 'lg:hidden' : 'md:hidden',
             )}
             aria-label={t('globalSearch.open')}
@@ -165,12 +165,12 @@ function NavbarActionsCluster({
             className={cn(
                 'text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background hidden shrink-0 items-center gap-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:flex',
                 isModern
-                    ? 'hover:bg-muted/50 rounded-lg px-2 py-1.5 sm:rounded-xl sm:px-2.5 sm:py-2'
+                    ? 'hover:bg-foreground/[0.05] rounded-md px-2 py-1.5'
                     : 'hover:bg-accent/50 sm:hover:bg-accent rounded-lg p-2 sm:px-3',
             )}
             title={t('navbar.adminPanelTooltip')}
         >
-            <ShieldCheck className={cn('shrink-0', isModern ? 'h-4 w-4 sm:h-[1.05rem] sm:w-[1.05rem]' : 'h-5 w-5')} />
+            <ShieldCheck className={cn('shrink-0', isModern ? 'h-4 w-4' : 'h-5 w-5')} />
             <span className='hidden xl:inline'>{t('navbar.adminArea')}</span>
         </button>
     ) : null;
@@ -179,12 +179,12 @@ function NavbarActionsCluster({
         return (
             <div className='relative z-10 flex shrink-0 items-center gap-1 sm:gap-2'>
                 <NavbarMobileSearchButton t={t} compact={compactSearch} />
-                <div className='sm:bg-muted/20 flex items-center gap-0.5 rounded-xl sm:p-1'>
+                <div className='flex items-center gap-0.5'>
                     {adminButton}
                     {showAdminAreaButton && (
-                        <div className='bg-border/50 hidden h-6 w-px sm:block xl:hidden' aria-hidden />
+                        <div className='bg-border hidden h-5 w-px sm:block xl:hidden' aria-hidden />
                     )}
-                    <div className='flex items-center [&>button]:rounded-lg sm:[&>button]:rounded-xl [&>div>button]:rounded-lg sm:[&>div>button]:rounded-xl'>
+                    <div className='flex items-center [&>button]:rounded-md [&>div>button]:rounded-md'>
                         <NotificationBell />
                         <PrivacyModeButton className='hidden sm:flex' />
                         <div className='hidden sm:contents'>
@@ -419,14 +419,14 @@ export function NavbarModernChrome(props: NavbarChromeProps) {
         >
             <div
                 className={cn(
-                    'fp-chrome-surface mx-auto flex h-12 w-full max-w-(--fp-content-max,80rem) items-center gap-x-2 rounded-2xl border px-2.5 sm:h-13 sm:gap-x-3 sm:px-3.5',
+                    'fp-chrome-surface mx-auto flex h-12 w-full max-w-(--fp-content-max,80rem) items-center gap-x-2 rounded-lg border px-2.5 sm:gap-x-3 sm:px-3',
                     navbarGlowClass,
                 )}
             >
                 <button
                     type='button'
                     className={cn(
-                        'text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background flex shrink-0 touch-manipulation items-center justify-center rounded-xl border border-transparent p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 lg:hidden',
+                        'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background flex shrink-0 touch-manipulation items-center justify-center rounded-md border border-transparent p-2 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:hidden',
                         // Mobile drawer opens from the chosen side, so the button that opens it sits there too.
                         toggleOnRight && 'order-last',
                     )}
@@ -447,10 +447,7 @@ export function NavbarModernChrome(props: NavbarChromeProps) {
                 )}
 
                 {showSidebarToggle && !toggleOnRight && (
-                    <div
-                        className='via-border/80 hidden h-6 w-px bg-linear-to-b from-transparent to-transparent sm:block'
-                        aria-hidden='true'
-                    />
+                    <div className='bg-border hidden h-5 w-px sm:block' aria-hidden='true' />
                 )}
 
                 <NavbarMainRow

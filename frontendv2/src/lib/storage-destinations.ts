@@ -70,13 +70,6 @@ export interface StorageCapabilities {
     max_destinations: number;
 }
 
-export interface BackupDestinationRef {
-    id: number;
-    name: string | null;
-    provider: string | null;
-    state: 'active' | 'error' | 'revoked' | 'orphaned' | null;
-}
-
 export async function fetchStorageDestinations(): Promise<{
     destinations: StorageDestination[];
     capabilities: StorageCapabilities;

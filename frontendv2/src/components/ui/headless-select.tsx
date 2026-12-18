@@ -77,7 +77,7 @@ export function HeadlessSelect({
             disabled={disabled}
         >
             <Field className={clsx('relative', className)}>
-                {label && <Label className='text-foreground mb-2 block text-sm font-semibold'>{label}</Label>}
+                {label && <Label className='text-foreground mb-1.5 block text-sm font-medium'>{label}</Label>}
                 {description && <Description className='text-muted-foreground mb-2 text-sm'>{description}</Description>}
                 {searchable && (
                     <div className='relative mb-2'>
@@ -87,17 +87,17 @@ export function HeadlessSelect({
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={searchPlaceholder}
                             aria-label={searchPlaceholder}
-                            className='bg-muted/20 border-border/70 placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-primary h-10 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1'
+                            className='fp-surface-inset placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-primary h-10 w-full rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-1'
                         />
                     </div>
                 )}
 
                 <Listbox.Button
                     className={clsx(
-                        'bg-muted/30 focus-visible:outline-primary relative h-12 w-full cursor-pointer rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2',
+                        'bg-foreground/[0.02] focus-visible:outline-primary relative h-9 w-full cursor-pointer rounded-md border py-1.5 pr-9 pl-3 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2',
                         error
                             ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
-                            : 'border-border/50 focus:border-primary focus:ring-primary/20 hover:border-border',
+                            : 'border-border hover:border-foreground/20',
                         disabled && 'bg-muted/30 cursor-not-allowed opacity-50',
                         !disabled && 'group',
                         buttonClassName,
@@ -111,16 +111,12 @@ export function HeadlessSelect({
                             <img src={selectedImage} alt='' className='h-5 w-5 rounded object-cover' />
                         )}
                         <span
-                            className={clsx(
-                                selectedOption
-                                    ? 'text-foreground font-semibold tabular-nums'
-                                    : 'text-muted-foreground font-medium',
-                            )}
+                            className={clsx(selectedOption ? 'text-foreground tabular-nums' : 'text-muted-foreground')}
                         >
                             {selectedOption ? selectedOption.name : placeholder}
                         </span>
                     </span>
-                    <span className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4'>
+                    <span className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3'>
                         <ChevronDown
                             className='text-muted-foreground group-hover:text-foreground h-4 w-4 transition-colors'
                             aria-hidden='true'
@@ -133,7 +129,7 @@ export function HeadlessSelect({
                     transition
                     style={{ maxHeight: 'min(12rem, calc(100vh - 14rem))' }}
                     className={clsx(
-                        'fp-menu-surface custom-scrollbar z-50 w-[var(--button-width)] overflow-auto overscroll-contain rounded-xl border p-1 text-base focus:outline-none sm:text-sm',
+                        'fp-menu-surface custom-scrollbar z-50 w-[var(--button-width)] overflow-auto overscroll-contain rounded-lg border p-1 text-base [--anchor-gap:4px] focus:outline-none sm:text-sm',
                         'transition duration-200 ease-out data-closed:scale-95 data-closed:opacity-0',
                         anchorPosition === 'top' ? 'origin-bottom' : 'origin-top',
                     )}
@@ -146,30 +142,26 @@ export function HeadlessSelect({
                                 key={option.id}
                                 className={({ active, selected }) =>
                                     clsx(
-                                        'group relative mx-0.5 my-0.5 cursor-pointer rounded-lg py-1.5 pr-10 pl-3 transition-colors duration-200 select-none',
+                                        'group relative cursor-pointer rounded-md py-1.5 pr-9 pl-2.5 transition-colors duration-100 select-none',
                                         active
-                                            ? 'bg-primary scale-[1.02] text-white'
+                                            ? 'bg-foreground/[0.06] text-foreground'
                                             : selected
-                                              ? 'bg-primary/10 text-primary'
-                                              : 'text-foreground/80 hover:bg-muted/50',
+                                              ? 'text-foreground font-medium'
+                                              : 'text-foreground/80',
                                     )
                                 }
                                 value={option.id}
                             >
-                                {({ selected, active }) => (
+                                {({ selected }) => (
                                     <div className='flex items-center gap-3'>
                                         {optionImage && (
                                             /* eslint-disable-next-line @next/next/no-img-element */
-                                            <img
-                                                src={optionImage}
-                                                alt=''
-                                                className='h-6 w-6 rounded-lg object-cover ring-2 ring-white/10'
-                                            />
+                                            <img src={optionImage} alt='' className='h-5 w-5 rounded object-cover' />
                                         )}
                                         <span
                                             className={clsx(
                                                 'block truncate text-sm',
-                                                selected ? 'font-bold' : 'font-medium',
+                                                selected ? 'font-medium' : 'font-normal',
                                             )}
                                         >
                                             {option.name}
@@ -177,11 +169,10 @@ export function HeadlessSelect({
                                         {selected ? (
                                             <span
                                                 className={clsx(
-                                                    'absolute inset-y-0 right-0 flex items-center pr-4 transition-colors',
-                                                    active ? 'text-white' : 'text-primary',
+                                                    'text-foreground absolute inset-y-0 right-0 flex items-center pr-2.5',
                                                 )}
                                             >
-                                                <Check className='h-4 w-4 stroke-[3px]' aria-hidden='true' />
+                                                <Check className='h-4 w-4' aria-hidden='true' />
                                             </span>
                                         ) : null}
                                     </div>

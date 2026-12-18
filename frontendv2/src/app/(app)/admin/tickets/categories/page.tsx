@@ -24,6 +24,7 @@ import axios from 'axios';
 import { Plus, Pencil, Trash2, Ticket as TicketIcon, Tags, Info, HelpCircle } from 'lucide-react';
 import Image from 'next/image';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { TicketSettingsTabs } from '@/components/admin/TicketSettingsTabs';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
@@ -229,6 +230,7 @@ export default function TicketCategoriesPage() {
                         </Button>
                     }
                 />
+                <TicketSettingsTabs />
 
                 <AdminListToolbar
                     searchPlaceholder={t('admin.tickets.categories.search_placeholder')}
@@ -264,7 +266,7 @@ export default function TicketCategoriesPage() {
                                 icon={({ className }: { className?: string }) => (
                                     <div
                                         className={cn(
-                                            'bg-primary/10 relative flex items-center justify-center overflow-hidden rounded-xl',
+                                            'relative flex items-center justify-center overflow-hidden rounded-lg',
                                             className,
                                         )}
                                     >
@@ -277,7 +279,7 @@ export default function TicketCategoriesPage() {
                                                 unoptimized
                                             />
                                         ) : (
-                                            <div className='bg-primary/10 text-primary flex h-8 w-8 items-center justify-center rounded-lg'>
+                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg'>
                                                 <TicketIcon className='h-4 w-4' />
                                             </div>
                                         )}
@@ -285,24 +287,40 @@ export default function TicketCategoriesPage() {
                                 )}
                                 title={category.name}
                                 subtitle={category.support_email}
-                                style={{ borderLeft: `4px solid ${category.color}` }}
                                 description={
-                                    <div className='text-muted-foreground flex items-center gap-4 text-sm'>
-                                        <span>
-                                            {t('admin.tickets.categories.form.open_hours')}:{' '}
-                                            {category.open_hours || 'N/A'}
-                                        </span>
+                                    <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
+                                        {category.color && (
+                                            <span className='inline-flex items-center gap-1.5'>
+                                                <span
+                                                    aria-hidden
+                                                    className='h-2 w-2 rounded-full'
+                                                    style={{ backgroundColor: category.color }}
+                                                />
+                                                <span className='font-mono text-xs'>{category.color}</span>
+                                            </span>
+                                        )}
+                                        {category.open_hours && (
+                                            <span>
+                                                {t('admin.tickets.categories.form.open_hours')}: {category.open_hours}
+                                            </span>
+                                        )}
                                     </div>
                                 }
                                 actions={
                                     <div className='flex items-center gap-2'>
-                                        <Button size='sm' variant='ghost' onClick={() => openEdit(category)}>
+                                        <Button
+                                            aria-label={t('common.edit')}
+                                            size='sm'
+                                            variant='ghost'
+                                            onClick={() => openEdit(category)}
+                                        >
                                             <Pencil className='h-4 w-4' />
                                         </Button>
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
                                             variant='ghost'
-                                            className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                            className='hover:text-destructive hover:bg-destructive/10'
                                             onClick={() => handleDelete(category.id)}
                                         >
                                             <Trash2 className='h-4 w-4' />
@@ -354,7 +372,7 @@ export default function TicketCategoriesPage() {
                                         type='color'
                                         value={formData.color}
                                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                                        className='h-11 w-12 p-1'
+                                        className='w-12 p-1'
                                     />
                                     <Input
                                         value={formData.color}
@@ -429,7 +447,7 @@ export default function TicketCategoriesPage() {
                                         type='color'
                                         value={formData.color}
                                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                                        className='h-11 w-12 p-1'
+                                        className='w-12 p-1'
                                     />
                                     <Input
                                         value={formData.color}

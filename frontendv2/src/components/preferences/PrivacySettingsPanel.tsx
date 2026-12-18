@@ -15,48 +15,39 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { EyeOff } from 'lucide-react';
-import { PageCard } from '@/components/featherui/PageCard';
 import { HideIpsToggle } from '@/components/preferences/HideIpsToggle';
 import { usePreferences } from '@/contexts/PreferencesContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { HIDDEN_IP_PLACEHOLDER } from '@/lib/ip-mask';
 
-/**
- * Account-wide privacy settings. Kept separate from the appearance panel so
- * the switch is easy to find when a user gets ready to stream or record.
- */
+/** Account-wide privacy settings, shown as the Privacy section of the preferences page. */
 export default function PrivacySettingsPanel() {
     const { t } = useTranslation();
     const { hideServerIps } = usePreferences();
 
     return (
-        <PageCard title={t('privacy.title')} description={t('privacy.description')} icon={EyeOff}>
-            <div className='space-y-4'>
-                <HideIpsToggle />
+        <div className='space-y-4'>
+            <HideIpsToggle />
 
-                <div className='fp-surface-inset rounded-xl border p-4'>
-                    <p className='text-muted-foreground mb-2 text-[10px] font-black tracking-widest uppercase'>
-                        {t('privacy.example')}
-                    </p>
-                    <div className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm'>
-                        <span>
-                            {t('privacy.exampleAddress')}:{' '}
-                            <span className='text-foreground/80 font-bold'>
-                                {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10:25565'}
-                            </span>
+            <div className='fp-surface-inset rounded-lg border p-4'>
+                <p className='text-muted-foreground mb-2 text-xs font-semibold'>{t('privacy.example')}</p>
+                <div className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm'>
+                    <span>
+                        {t('privacy.exampleAddress')}:{' '}
+                        <span className='text-foreground/80 font-semibold'>
+                            {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10:25565'}
                         </span>
-                        <span>
-                            {t('privacy.exampleHost')}:{' '}
-                            <span className='text-foreground/80 font-bold'>
-                                {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10'}
-                            </span>
+                    </span>
+                    <span>
+                        {t('privacy.exampleHost')}:{' '}
+                        <span className='text-foreground/80 font-semibold'>
+                            {hideServerIps ? HIDDEN_IP_PLACEHOLDER : '203.0.113.10'}
                         </span>
-                    </div>
+                    </span>
                 </div>
-
-                <p className='text-muted-foreground text-xs leading-relaxed'>{t('privacy.onlyYouHint')}</p>
             </div>
-        </PageCard>
+
+            <p className='text-muted-foreground text-xs leading-relaxed'>{t('privacy.onlyYouHint')}</p>
+        </div>
     );
 }

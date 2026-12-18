@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { PageLoading } from '@/components/featherui/PageLoading';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
@@ -23,15 +24,10 @@ import {
     Archive,
     CalendarClock,
     Clock,
-    ChevronLeft,
-    ChevronRight,
     Database,
     Edit,
-    Eye,
     FileText,
-    Loader2,
     Mail,
-    MoreVertical,
     Pause,
     Play,
     RefreshCw,
@@ -39,25 +35,20 @@ import {
     Search,
     Server,
     Trash2,
-    User,
     Users,
 } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { WebSpacePageHeader as PageHeader } from '@/components/webspace/WebSpacePageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ActivityFeed } from '@/components/featherui/ActivityFeed';
+import { ListPagination } from '@/components/featherui/ListPagination';
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
-import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { formatDateTimeInTz } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
+import { COLOUR_TONE_TEXT, toneFromClasses } from '@/lib/status-tone';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 
 type ActivityMetadata = Record<string, unknown>;
@@ -87,13 +78,17 @@ function normalizeMetadata(m: unknown): ActivityMetadata | null {
 }
 
 function formatEvent(event: string) {
-    return event
-        .replace(/_/g, ' ')
-        .replace(/[.:]/g, ' ')
+    // Every event here belongs to this webspace, so its namespace adds nothing.
+    const words = event
+        .replace(/^web(space)?:/, '')
+        .replace(/[_:.]/g, ' ')
         .split(' ')
         .filter(Boolean)
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
+        .map((word) =>
+            ['ssl', 'ftp', 'sftp', 'php', 'dns', 'ip', 'url', 'id'].includes(word) ? word.toUpperCase() : word,
+        );
+    const text = words.join(' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function getEventIcon(event: string) {
@@ -112,19 +107,26 @@ function getEventIcon(event: string) {
     return Server;
 }
 
+function eventToneText(event: string) {
+    const tone = toneFromClasses(getEventIconClass(event));
+    return tone ? COLOUR_TONE_TEXT[tone] : undefined;
+}
+
 function getEventIconClass(event: string) {
     const e = event.toLowerCase();
-    if (e.includes('backup')) return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
-    if (['start', 'play'].some((x) => e.includes(x))) return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-    if (['stop', 'kill'].some((x) => e.includes(x))) return 'text-red-500 bg-red-500/10 border-red-500/20';
-    if (e.includes('restart')) return 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20';
+    if (e.includes('backup')) return 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400';
+    if (['start', 'play'].some((x) => e.includes(x)))
+        return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400';
+    if (['stop', 'kill'].some((x) => e.includes(x)))
+        return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
+    if (e.includes('restart')) return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
     if (e.includes('file') || e.includes('wordpress') || e.includes('app'))
-        return 'text-orange-500 bg-orange-500/10 border-orange-500/20';
+        return 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400';
     if (e.includes('database')) return 'text-primary bg-primary/10 border-primary/20';
     if (e.includes('schedule')) return 'text-primary bg-primary/10 border-primary/20';
-    if (e.includes('mail')) return 'text-sky-500 bg-sky-500/10 border-sky-500/20';
-    if (['subuser', 'user'].some((x) => e.includes(x))) return 'text-cyan-500 bg-cyan-500/10 border-cyan-500/20';
-    if (e.includes('delete')) return 'text-red-500 bg-red-500/10 border-red-500/20';
+    if (e.includes('mail')) return 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400';
+    if (['subuser', 'user'].some((x) => e.includes(x))) return 'text-sky-500 bg-sky-500/10 border-sky-500/20';
+    if (e.includes('delete')) return 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400';
     return 'text-primary bg-primary/10 border-primary/20';
 }
 
@@ -210,12 +212,7 @@ export default function WebSpaceActivitiesPage() {
         : [];
 
     if (loading && items.length === 0) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
@@ -223,14 +220,7 @@ export default function WebSpaceActivitiesPage() {
             <div className='space-y-8 pb-12'>
                 <PageHeader
                     title={t('webSpaces.activities.title')}
-                    description={
-                        <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                            <span>{t('webSpaces.activities.description')}</span>
-                            <span className='bg-primary/5 text-primary border-primary/20 rounded-full border px-3 py-1 text-[10px] font-black tracking-widest whitespace-nowrap uppercase'>
-                                {pagination.total} {t('serverActivities.events')}
-                            </span>
-                        </div>
-                    }
+                    description={t('webSpaces.activities.description')}
                     actions={
                         <Button
                             variant='glass'
@@ -238,18 +228,18 @@ export default function WebSpaceActivitiesPage() {
                             disabled={loading}
                             aria-label={t('common.refresh')}
                         >
-                            <RefreshCw className={cn('h-5 w-5 sm:mr-2', loading && 'animate-spin')} />
+                            <RefreshCw className={cn('h-4 w-4 sm:mr-2', loading && 'animate-spin')} />
                             <span className='hidden sm:inline'>{t('common.refresh')}</span>
                         </Button>
                     }
                 />
 
                 <div className='group relative'>
-                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('webSpaces.activities.searchPlaceholder')}
                         variant='surface'
-                        className='h-14 pl-12 text-base'
+                        className='pl-9'
                         value={search}
                         onChange={(e) => {
                             setPage(1);
@@ -269,96 +259,39 @@ export default function WebSpaceActivitiesPage() {
                         }
                     />
                 ) : (
-                    <div className='grid grid-cols-1 gap-4'>
-                        {items.map((item) => (
-                            <ResourceCard
-                                key={item.id}
-                                icon={getEventIcon(item.event)}
-                                iconWrapperClassName={getEventIconClass(item.event)}
-                                title={formatEvent(item.event)}
-                                description={
-                                    <>
-                                        <p className='text-muted-foreground mb-2 line-clamp-1 w-full font-medium opacity-80'>
-                                            {displayMessage(item)}
-                                        </p>
-                                        <div className='border-border/10 flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t pt-1'>
-                                            <div className='text-muted-foreground flex items-center gap-2'>
-                                                <User className='h-4 w-4 opacity-50' />
-                                                <span className='text-sm font-bold tracking-tight uppercase'>
-                                                    {item.user?.username || t('webSpaces.activities.system')}
-                                                </span>
-                                            </div>
-                                            <div className='text-muted-foreground flex items-center gap-2'>
-                                                <Clock className='h-4 w-4 opacity-50' />
-                                                <span className='text-sm font-semibold'>
-                                                    {item.timestamp
-                                                        ? formatRelativeTime(item.timestamp, dateOpts)
-                                                        : '-'}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </>
-                                }
-                                actions={
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                            <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent
-                                            align='end'
-                                            className='bg-card/90 border-border/40 w-56 rounded-2xl p-2'
-                                        >
-                                            <DropdownMenuItem
-                                                onClick={() => {
-                                                    setSelectedItem(item);
-                                                    setDetailsOpen(true);
-                                                }}
-                                                className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
-                                            >
-                                                <Eye className='text-primary h-4 w-4' />
-                                                <span className='font-bold'>{t('serverActivities.viewDetails')}</span>
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                }
-                            />
-                        ))}
-                    </div>
+                    <ActivityFeed
+                        total={pagination.total}
+                        loading={loading}
+                        onOpen={(rowId) => {
+                            const found = items.find((item) => item.id === rowId);
+                            if (!found) return;
+                            setSelectedItem(found);
+                            setDetailsOpen(true);
+                        }}
+                        rows={items.map((item) => {
+                            const message = displayMessage(item);
+                            const title = formatEvent(item.event);
+                            return {
+                                id: item.id,
+                                title,
+                                summary: message !== title ? message : undefined,
+                                icon: getEventIcon(item.event),
+                                iconClassName: getEventIconClass(item.event),
+                                who: item.user?.username || t('webSpaces.activities.system'),
+                                avatar: item.user?.avatar,
+                                timestamp: item.timestamp,
+                            };
+                        })}
+                    />
                 )}
 
                 {pagination.last_page > 1 && (
-                    <div className='border-border/40 flex items-center justify-between border-t px-6 py-8'>
-                        <p className='text-sm font-bold tracking-widest uppercase opacity-40'>
-                            {t('serverActivities.pagination.showing', {
-                                from: String(pagination.from || (page - 1) * pagination.per_page + 1),
-                                to: String(pagination.to || Math.min(page * pagination.per_page, pagination.total)),
-                                total: String(pagination.total),
-                            })}
-                        </p>
-                        <div className='flex items-center gap-3'>
-                            <Button
-                                variant='glass'
-                                size='sm'
-                                disabled={page <= 1 || loading}
-                                onClick={() => setPage((p) => p - 1)}
-                                className='h-10 w-10 rounded-xl p-0'
-                            >
-                                <ChevronLeft className='h-5 w-5' />
-                            </Button>
-                            <span className='bg-primary/5 text-primary border-primary/20 flex h-10 min-w-12 items-center justify-center rounded-xl border px-4 text-sm font-black'>
-                                {pagination.current_page} / {pagination.last_page}
-                            </span>
-                            <Button
-                                variant='glass'
-                                size='sm'
-                                disabled={page >= pagination.last_page || loading}
-                                onClick={() => setPage((p) => p + 1)}
-                                className='h-10 w-10 rounded-xl p-0'
-                            >
-                                <ChevronRight className='h-5 w-5' />
-                            </Button>
-                        </div>
-                    </div>
+                    <ListPagination
+                        page={page}
+                        totalPages={pagination.last_page}
+                        disabled={loading}
+                        onPageChange={setPage}
+                    />
                 )}
 
                 <Dialog open={detailsOpen} onClose={() => setDetailsOpen(false)} className='max-w-3xl'>
@@ -366,31 +299,22 @@ export default function WebSpaceActivitiesPage() {
                         <div className='space-y-6 p-2'>
                             <DialogHeader className='mb-0'>
                                 <div className='flex items-start gap-4'>
-                                    <div
-                                        className={cn(
-                                            'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border',
-                                            getEventIconClass(selectedItem.event),
-                                        )}
-                                    >
+                                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                         {React.createElement(getEventIcon(selectedItem.event), {
-                                            className: 'h-6 w-6',
+                                            className: cn('h-5 w-5', eventToneText(selectedItem.event)),
                                         })}
                                     </div>
                                     <div className='min-w-0 flex-1 space-y-1'>
-                                        <DialogTitle className='text-foreground text-xl leading-tight font-bold'>
-                                            {formatEvent(selectedItem.event)}
-                                        </DialogTitle>
-                                        <DialogDescription className='text-sm'>
-                                            {displayMessage(selectedItem)}
-                                        </DialogDescription>
+                                        <DialogTitle>{formatEvent(selectedItem.event)}</DialogTitle>
+                                        <DialogDescription>{displayMessage(selectedItem)}</DialogDescription>
                                     </div>
                                 </div>
                             </DialogHeader>
 
-                            <div className='border-border/50 bg-card/40 space-y-4 rounded-2xl border p-5'>
+                            <div className='fp-surface-inset space-y-4 rounded-lg border p-5'>
                                 <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='text-sm font-semibold'>
@@ -398,7 +322,7 @@ export default function WebSpaceActivitiesPage() {
                                         </dd>
                                     </div>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.timestamp')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -412,8 +336,8 @@ export default function WebSpaceActivitiesPage() {
                             </div>
 
                             {detailsPairs.length > 0 && (
-                                <div className='border-border/50 bg-card/40 space-y-3 rounded-2xl border p-5'>
-                                    <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                <div className='fp-surface-inset space-y-3 rounded-lg border p-5'>
+                                    <h3 className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverActivities.details.metadataPayload')}
                                     </h3>
                                     <dl className='space-y-4'>
@@ -422,7 +346,7 @@ export default function WebSpaceActivitiesPage() {
                                                 key={pair.key}
                                                 className='border-border/30 space-y-1.5 border-b pb-4 last:border-0 last:pb-0'
                                             >
-                                                <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                                <dt className='text-muted-foreground text-xs font-semibold'>
                                                     {pair.key.replace(/_/g, ' ')}
                                                 </dt>
                                                 <dd className='text-foreground font-mono text-sm break-all'>

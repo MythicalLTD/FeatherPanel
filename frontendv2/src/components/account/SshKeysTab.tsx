@@ -18,6 +18,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -28,6 +29,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { Sensitive } from '@/components/common/Sensitive';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface SshKey {
     id: number;
@@ -195,9 +197,9 @@ export default function SshKeysTab() {
 
     return (
         <div className='space-y-5'>
-            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                <div className='border-border/50 bg-muted/20 min-w-0 flex-1 rounded-xl border p-4'>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.sshKeys.title')}</h3>
+            <div className='border-border flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='min-w-0 flex-1'>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.sshKeys.title')}</h3>
                     <p className='text-muted-foreground mt-1 text-sm'>{t('account.sshKeys.description')}</p>
                 </div>
                 <div className='flex flex-wrap gap-2 sm:ml-3 sm:shrink-0 sm:justify-end'>
@@ -212,32 +214,35 @@ export default function SshKeysTab() {
                 </div>
             </div>
 
-            <div className='relative'>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                 <Input
                     type='text'
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('account.sshKeys.searchPlaceholder')}
+                    aria-label={t('account.sshKeys.searchPlaceholder')}
+                    className='min-w-0 flex-1'
                 />
-            </div>
-
-            <div className='text-muted-foreground text-center text-sm'>
-                {t('account.sshKeys.totalKeys', { count: String(filteredKeys.length) })}
+                <span className='text-muted-foreground shrink-0 px-1 text-sm'>
+                    {t('account.sshKeys.totalKeys', { count: String(filteredKeys.length) })}
+                </span>
             </div>
 
             {filteredKeys.length === 0 ? (
-                <div className='border-border bg-muted/20 rounded-lg border-2 border-dashed p-12 text-center'>
-                    <Key className='text-muted-foreground mx-auto mb-4 h-12 w-12' />
-                    <h4 className='text-foreground mb-2 text-sm font-semibold'>{t('account.sshKeys.noKeys')}</h4>
-                    <p className='text-muted-foreground mb-4 text-sm'>{t('account.sshKeys.createFirst')}</p>
-                    <Button onClick={() => setIsOpen(true)} variant='outline'>
-                        {t('account.sshKeys.addKey')}
-                    </Button>
-                </div>
+                <EmptyState
+                    icon={Key}
+                    title={t('account.sshKeys.noKeys')}
+                    description={t('account.sshKeys.createFirst')}
+                    action={
+                        <Button onClick={() => setIsOpen(true)} variant='outline' size='sm'>
+                            {t('account.sshKeys.addKey')}
+                        </Button>
+                    }
+                />
             ) : (
                 <div className='space-y-3'>
                     {filteredKeys.map((key) => (
-                        <div key={key.id} className='fp-surface-inset rounded-xl border p-4'>
+                        <div key={key.id} className='fp-surface-inset rounded-lg border p-4'>
                             <div className='mb-3 flex items-start justify-between'>
                                 <div className='flex-1'>
                                     <h4 className='text-foreground text-sm font-semibold'>{key.name}</h4>
@@ -245,16 +250,15 @@ export default function SshKeysTab() {
                                         {key.fingerprint || t('common.unknown')}
                                     </p>
                                     <p className='text-muted-foreground mt-2 text-xs'>
-                                        {t('account.sshKeys.createdAt')}:{' '}
-                                        {new Date(key.created_at).toLocaleDateString()}
+                                        {t('account.sshKeys.createdAt')}: {formatApiDate(key.created_at)}
                                     </p>
                                 </div>
                                 <div
                                     className={cn(
                                         'rounded px-2 py-1 text-xs font-medium',
                                         key.deleted_at
-                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-green-200'
-                                            : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+                                            ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-emerald-200'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
                                     )}
                                 >
                                     {key.deleted_at

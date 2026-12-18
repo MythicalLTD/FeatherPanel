@@ -93,7 +93,7 @@ export default function LogoutPage() {
                         {[1, 2, 3].map((i) => (
                             <div
                                 key={i}
-                                className='bg-primary h-2 w-2 animate-bounce rounded-full'
+                                className='bg-muted-foreground h-1.5 w-1.5 animate-pulse rounded-full'
                                 style={{ animationDelay: `${(i - 1) * 0.1}s` }}
                             />
                         ))}

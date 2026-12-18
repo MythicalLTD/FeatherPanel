@@ -12,6 +12,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-backend:
     name: Build & Push Backend (Dev) - ${{ matrix.platform }}
@@ -80,6 +84,8 @@ jobs:
         with:
           context: ./backend
           platforms: ${{ matrix.platform }}
+          build-args: |
+            FEATHERPANEL_COMMIT=${{ github.sha }}
           push: true
           pull: true
           cache-from: |
@@ -330,6 +336,12 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
             cache-key: arm64
+          - platform: linux/386
+            runner: ubuntu-latest
+            cache-key: "386"
+          - platform: linux/arm/v7
+            runner: ubuntu-latest
+            cache-key: armv7
 
     steps:
       - name: Checkout code
@@ -352,6 +364,12 @@ jobs:
           echo "branch=$BRANCH_NAME" >> $GITHUB_OUTPUT
           echo "full=dev-$BRANCH_NAME-$SHORT_SHA" >> $GITHUB_OUTPUT
 
+      - name: Set up QEMU
+        if: matrix.platform == 'linux/arm/v7' || matrix.platform == 'linux/386'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm,386
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -369,7 +387,7 @@ jobs:
           echo "tag=$PLATFORM_TAG" >> $GITHUB_OUTPUT
 
       - name: Build & Push Async Runner
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: ./runner
           file: ./runner/Dockerfile
@@ -428,16 +446,15 @@ jobs:
           sleep 10
 
       - name: Create and push manifest
+        env:
+          BRANCH: ${{ steps.tags.outputs.branch }}
+          SHA: ${{ steps.tags.outputs.sha }}
         run: |
-          docker buildx imagetools create --tag ghcr.io/mythicalltd/featherpanel-async-runner:dev \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-amd64 \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-arm64
-          docker buildx imagetools create --tag ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }} \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-amd64 \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-arm64
-          docker buildx imagetools create --tag ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }} \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-amd64 \
-            ghcr.io/mythicalltd/featherpanel-async-runner:dev-${{ steps.tags.outputs.branch }}-${{ steps.tags.outputs.sha }}-linux-arm64
+          IMAGE=ghcr.io/mythicalltd/featherpanel-async-runner
+          SOURCE="$IMAGE:dev-$BRANCH-$SHA"
+          docker buildx imagetools create \
+            --tag "$IMAGE:dev" --tag "$IMAGE:dev-$BRANCH" --tag "$SOURCE" \
+            "$SOURCE-linux-amd64" "$SOURCE-linux-arm64" "$SOURCE-linux-386" "$SOURCE-linux-arm-v7"
 
   build-mcp:
     name: Build & Push MCP (Dev) - ${{ matrix.platform }}

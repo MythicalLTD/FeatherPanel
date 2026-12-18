@@ -6,15 +6,14 @@ using FeatherCli.Core.Commands;
 using FeatherCli.Core.Configuration;
 using FeatherCli.Core.Api;
 using FeatherCli.Core.Api.Services;
+using FeatherCli.Core.Update;
 using Spectre.Console;
 
 // Check for version flag before parsing
 if (args.Contains("--version") || args.Contains("-v"))
 {
-    var version = Assembly.GetExecutingAssembly()
-        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-        .InformationalVersion ?? "1.1.3";
-    Console.WriteLine($"FeatherCli v{version}");
+    Console.WriteLine($"FeatherCli v{UpdateService.CurrentVersion}");
+    Console.WriteLine($"Channel: {UpdateService.CurrentChannel} (commit {UpdateService.CurrentCommit})");
     Console.WriteLine("Built with .NET 10.0");
     Console.WriteLine("https://github.com/MythicalLTD/FeatherPanel");
     return 0;
@@ -86,17 +85,46 @@ try
     var versionCommand = new Command("version", "Show version information");
     versionCommand.SetHandler(() =>
     {
-        var version = Assembly.GetExecutingAssembly()
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-            .InformationalVersion ?? "1.1.3";
-        AnsiConsole.MarkupLine($"[bold blue]FeatherCli v{version}[/]");
-        AnsiConsole.MarkupLine("[dim]Built with .NET 9.0[/]");
+        AnsiConsole.MarkupLine($"[bold blue]FeatherCli v{Markup.Escape(UpdateService.CurrentVersion)}[/]");
+        AnsiConsole.MarkupLine($"[dim]Channel: {UpdateService.CurrentChannel} (commit {UpdateService.CurrentCommit})[/]");
+        AnsiConsole.MarkupLine("[dim]Built with .NET 10.0[/]");
         AnsiConsole.MarkupLine("[dim]https://github.com/MythicalLTD/FeatherPanel[/]");
     });
     rootCommand.AddCommand(versionCommand);
+    rootCommand.AddCommand(FeatherCli.Commands.Completion.CompletionCommandModule.Create());
+
+    UpdateService.CleanupPreviousUpdate();
+
+    // Check for a newer build in the background (at most once a day) and mention it after the command.
+    using var noticeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    Task<string?>? notice = null;
+    var skipNotice = args.Length == 0
+        || args[0] is "update" or "version" or "completion" or "--help" or "-h" or "-?"
+        || args[0].StartsWith("[suggest", StringComparison.Ordinal) // tab completion: no network, no extra output
+        || Console.IsErrorRedirected
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FEATHERCLI_NO_UPDATE_CHECK"));
+    if (!skipNotice)
+    {
+        var noticeHttp = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient();
+        var updater = new UpdateService(noticeHttp, serviceProvider.GetRequiredService<ConfigManager>().ConfigDirectory);
+        notice = updater.GetNoticeAsync(noticeCts.Token);
+    }
 
     // Run the command
-    return await rootCommand.InvokeAsync(args);
+    var exitCode = await rootCommand.InvokeAsync(args);
+    if (exitCode == 0)
+    {
+        exitCode = Environment.ExitCode;
+    }
+
+    if (notice != null && await Task.WhenAny(notice, Task.Delay(1500)) == notice && notice.Result is { } message)
+    {
+        Console.Error.WriteLine();
+        Console.Error.WriteLine(message);
+    }
+
+    return exitCode;
 }
 catch (Exception ex)
 {

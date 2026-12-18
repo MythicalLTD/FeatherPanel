@@ -89,7 +89,7 @@ export function SizeInput({
         <div className='space-y-1.5'>
             <div
                 className={cn(
-                    'border-border/50 bg-muted/30 focus-within:border-primary focus-within:ring-primary/20 hover:border-border flex h-12 w-full min-w-0 items-center rounded-xl border p-1 shadow-sm transition-all focus-within:ring-4',
+                    'border-border bg-foreground/[0.02] focus-within:border-primary/60 focus-within:ring-primary/15 hover:border-foreground/20 flex h-9 w-full min-w-0 items-center rounded-md border p-0.5 transition-colors focus-within:ring-2',
                     showError && 'border-destructive focus-within:border-destructive focus-within:ring-destructive/20',
                 )}
             >
@@ -114,12 +114,12 @@ export function SizeInput({
                               ? 'common.sizeInput.placeholderGb'
                               : 'common.sizeInput.placeholderTb',
                     )}
-                    className='placeholder:text-muted-foreground/50 text-foreground h-full min-w-0 flex-1 bg-transparent px-3 text-sm font-semibold outline-none'
+                    className='placeholder:text-muted-foreground/50 text-foreground h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none'
                 />
                 <div
                     role='group'
                     aria-label={t('common.sizeInput.selectUnit', { field: ariaLabel })}
-                    className='border-border/50 bg-background/70 flex shrink-0 items-center gap-0.5 rounded-lg border p-0.5'
+                    className='flex shrink-0 items-center gap-0.5'
                 >
                     {DISPLAY_UNITS.map((choice) => (
                         <button
@@ -152,9 +152,9 @@ export function SizeInput({
                                 onValidityChange?.(nextValid);
                             }}
                             className={cn(
-                                'focus-visible:ring-primary h-8 min-w-9 cursor-pointer rounded-md px-2 text-[11px] font-bold transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                'focus-visible:ring-primary h-7 min-w-8 cursor-pointer rounded-[5px] px-1.5 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
                                 displayUnit === choice
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
+                                    ? 'bg-foreground/[0.08] text-foreground'
                                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                             )}
                         >

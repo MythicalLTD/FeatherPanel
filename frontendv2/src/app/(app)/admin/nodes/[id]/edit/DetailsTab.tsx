@@ -71,7 +71,7 @@ export function DetailsTab({
             <div className='grid grid-cols-1 gap-8 md:grid-cols-2'>
                 <div className='space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.name')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.name')}</Label>
                         <Input
                             placeholder={t('admin.node.form.name_placeholder')}
                             value={form.name}
@@ -82,7 +82,7 @@ export function DetailsTab({
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.description')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.description')}</Label>
                         <Textarea
                             placeholder={t('admin.node.form.description_placeholder')}
                             value={form.description}
@@ -95,12 +95,12 @@ export function DetailsTab({
                 </div>
                 <div className='space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.location')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.location')}</Label>
                         <div className='flex gap-2'>
                             <div
                                 role='button'
                                 tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                 onClick={openLocationModal}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -120,16 +120,20 @@ export function DetailsTab({
                                     </span>
                                 )}
                             </div>
-                            <Button type='button' size='icon' onClick={openLocationModal}>
+                            <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
+                                type='button'
+                                size='icon'
+                                onClick={openLocationModal}
+                            >
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>
-                        {errors.location_id && (
-                            <p className='mt-1 text-[10px] font-bold text-red-500 uppercase'>{errors.location_id}</p>
-                        )}
+                        {errors.location_id && <p className='text-destructive mt-1 text-xs'>{errors.location_id}</p>}
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.form.visibility')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.form.visibility')}</Label>
                         <Select
                             value={form.public}
                             onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -139,9 +143,7 @@ export function DetailsTab({
                             <option value='true'>{t('admin.node.form.visibility_public')}</option>
                             <option value='false'>{t('admin.node.form.visibility_private')}</option>
                         </Select>
-                        <p className='text-muted-foreground/70 text-xs italic'>
-                            {t('admin.node.form.visibility_help')}
-                        </p>
+                        <p className='text-muted-foreground text-xs'>{t('admin.node.form.visibility_help')}</p>
                     </div>
                 </div>
             </div>

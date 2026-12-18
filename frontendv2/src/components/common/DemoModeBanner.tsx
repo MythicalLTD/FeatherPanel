@@ -57,9 +57,7 @@ export function DemoModeBanner() {
     return (
         <div
             role='status'
-            className={cn(
-                'border-border/60 bg-muted/80 text-muted-foreground z-40 border-b px-3 py-1.5 backdrop-blur-sm',
-            )}
+            className={cn('border-border/60 bg-muted/80 text-muted-foreground z-40 border-b px-3 py-1.5')}
         >
             <div className='mx-auto flex max-w-7xl items-center gap-2'>
                 <p className='min-w-0 flex-1 truncate text-xs sm:text-sm'>

@@ -154,7 +154,7 @@ class Saas extends App implements CommandBuilder
         $firstName = $args[4];
         $lastName = $args[5];
         $password = $args[6];
-        $roleId = (int) ($args[7] ?? 1);
+        $roleId = (int) ($args[7] ?? (\App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1));
 
         // Validate email
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -201,7 +201,7 @@ class Saas extends App implements CommandBuilder
             'email' => $email,
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($password),
             'uuid' => $uuid,
             'remember_token' => User::generateAccountToken(),
             'role_id' => $roleId,
@@ -424,7 +424,7 @@ class Saas extends App implements CommandBuilder
         }
 
         $updateData = [
-            'password' => password_hash($newPassword, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($newPassword),
             'remember_token' => User::generateAccountToken(),
         ];
 

@@ -593,35 +593,6 @@ export function hydrateSpec(spec: PluginSpec): PluginSpec {
     };
 }
 
-export function emptyPage(): PageSurface {
-    return {
-        id: 'overview',
-        title: 'Overview',
-        area: 'admin',
-        path: '/overview',
-        icon: 'puzzle',
-        description: '',
-        group: '',
-        permission: '',
-        allowed_spells: [],
-        blocks: [],
-    };
-}
-
-export function emptyWidget(): WidgetSurface {
-    return {
-        id: 'widget',
-        title: 'Widget',
-        page: 'dashboard',
-        location: 'after-header',
-        size: 'full',
-        card: true,
-        min_height: 120,
-        priority: 100,
-        blocks: [],
-    };
-}
-
 export function isContainer(type: string): boolean {
     return CONTAINER_BLOCKS.includes(type as BlockType);
 }
@@ -745,12 +716,6 @@ export function canDropAt(
     return findBlock(blocks, targetId) !== null;
 }
 
-export function getSurface(spec: PluginSpec, ref: SurfaceRef | null): PageSurface | WidgetSurface | null {
-    if (!ref) return null;
-    const list = ref.kind === 'page' ? spec.pages : spec.widgets;
-    return list.find((item) => item.id === ref.id) ?? null;
-}
-
 export function firstSurface(spec: PluginSpec): SurfaceRef | null {
     if (spec.pages[0]) return { kind: 'page', id: spec.pages[0].id };
     if (spec.widgets[0]) return { kind: 'widget', id: spec.widgets[0].id };
@@ -768,9 +733,4 @@ export function uniqueId(base: string, used: string[]): string {
 export function strProp(props: Record<string, unknown>, key: string, fallback = ''): string {
     const value = props[key];
     return typeof value === 'string' ? value : fallback;
-}
-
-export function numProp(props: Record<string, unknown>, key: string, fallback = 0): number {
-    const value = props[key];
-    return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }

@@ -134,3 +134,7 @@ _NCrunch*
 
 .env-example
 .migration-progress.json
+# The CLI unit tests (the repository root ignores every "tests" folder)
+!tests/
+tests/**/bin/
+tests/**/obj/

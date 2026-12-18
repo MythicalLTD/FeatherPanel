@@ -92,7 +92,7 @@ export function VdsHostIsoCard({ vmId, features, canSettings, onChanged }: VdsHo
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle className='flex items-center gap-2 text-base font-semibold tracking-tight'>
+                    <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
                         <Server className='text-primary h-4 w-4' />
                         {t('vds.settings.iso.title')}
                     </CardTitle>
@@ -111,8 +111,8 @@ export function VdsHostIsoCard({ vmId, features, canSettings, onChanged }: VdsHo
                                 {t('vds.settings.iso.loading')}
                             </div>
                         ) : mountedIso ? (
-                            <div className='border-border/50 bg-muted/20 flex flex-col gap-1 rounded-xl border px-3 py-2'>
-                                <div className='truncate font-mono text-sm font-bold'>
+                            <div className='fp-surface-inset flex flex-col gap-1 rounded-lg border px-3 py-2'>
+                                <div className='truncate font-mono text-sm font-semibold'>
                                     {mountedIso.filename ?? mountedIso.volid}
                                 </div>
                                 <div className='text-muted-foreground text-xs'>
@@ -121,7 +121,7 @@ export function VdsHostIsoCard({ vmId, features, canSettings, onChanged }: VdsHo
                                 </div>
                             </div>
                         ) : (
-                            <p className='text-muted-foreground text-sm italic'>{t('vds.settings.iso.none')}</p>
+                            <p className='text-muted-foreground text-sm'>{t('vds.settings.iso.none')}</p>
                         )}
 
                         <div className='flex justify-end pt-3'>

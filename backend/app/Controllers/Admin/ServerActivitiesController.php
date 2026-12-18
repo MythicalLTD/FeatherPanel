@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\Chat\ServerActivity;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Services\NodeVisibilityService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -146,6 +147,11 @@ class ServerActivitiesController
         $nodeId = $nodeId !== null ? (int) $nodeId : null;
         $userId = $userId !== null ? (int) $userId : null;
 
+        $actor = $request->attributes->get('user');
+        if ($nodeId !== null && !NodeVisibilityService::canViewNode($actor, 'wings', $nodeId)) {
+            return ApiResponse::error('Node not found', 'NODE_NOT_FOUND', 404);
+        }
+
         $result = ServerActivity::getActivitiesWithPagination(
             page: $page,
             perPage: $limit,
@@ -153,6 +159,7 @@ class ServerActivitiesController
             serverId: $serverId,
             nodeId: $nodeId,
             userId: $userId,
+            allowedNodeIds: NodeVisibilityService::getEffectiveAllowedNodeIds($actor, 'wings'),
         );
 
         $activities = [];

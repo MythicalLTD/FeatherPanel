@@ -84,7 +84,7 @@ export function FileTransfersPanel({
     if (visible.length === 0) return null;
 
     return (
-        <div className='fp-surface space-y-2 rounded-xl border p-3'>
+        <div className='fp-surface space-y-2 rounded-lg border p-3'>
             <p className='flex items-center gap-2 text-sm font-semibold'>
                 <ArrowRightLeft className='text-primary h-4 w-4' />
                 {t('files.transfer.panel_title')}

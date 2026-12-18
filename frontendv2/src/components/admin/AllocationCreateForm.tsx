@@ -125,13 +125,13 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
         <div className='space-y-6'>
             {isLoadingIps && <p className='text-muted-foreground text-xs'>{t('admin.node.health.checking')}</p>}
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.node.allocations.create.mode')}</Label>
-                <div className='bg-muted/50 flex gap-1 rounded-xl p-1'>
+                <Label className='text-sm font-medium'>{t('admin.node.allocations.create.mode')}</Label>
+                <div className='bg-muted/50 flex gap-1 rounded-lg p-1'>
                     <Button
                         type='button'
                         variant='ghost'
                         className={cn(
-                            'h-9 flex-1 rounded-lg text-xs',
+                            'h-9 flex-1 text-xs',
                             createMode === 'manual' && 'bg-background hover:bg-background shadow-sm',
                         )}
                         onClick={() => setCreateMode('manual')}
@@ -142,7 +142,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                         type='button'
                         variant='ghost'
                         className={cn(
-                            'h-9 flex-1 rounded-lg text-xs',
+                            'h-9 flex-1 text-xs',
                             createMode === 'preset' && 'bg-background hover:bg-background shadow-sm',
                         )}
                         onClick={() => setCreateMode('preset')}
@@ -153,7 +153,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
             </div>
 
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.node.allocations.ip_address')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_address')}</Label>
                 {!customIP ? (
                     <div className='flex gap-2'>
                         <HeadlessSelect
@@ -163,10 +163,11 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                             className='flex-1'
                         />
                         <Button
+                            aria-label={t('common.add')}
                             type='button'
                             variant='outline'
                             size='icon'
-                            className='h-11 w-11 shrink-0'
+                            className='h-9 w-9 shrink-0'
                             onClick={() => setCustomIP(true)}
                         >
                             <Plus className='h-4 w-4' />
@@ -178,7 +179,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                             placeholder='0.0.0.0'
                             data-fp-sensitive=''
                             value={createForm.ip}
-                            className='h-11 font-mono'
+                            className='font-mono'
                             onChange={(e) => setCreateForm((prev) => ({ ...prev, ip: e.target.value }))}
                         />
                         <Button
@@ -197,9 +198,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
             {createMode === 'preset' ? (
                 <div className='space-y-6'>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>
-                            {t('admin.node.allocations.create.game_preset')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.create.game_preset')}</Label>
                         <HeadlessSelect
                             value={selectedGamePreset}
                             onChange={(val) => setSelectedGamePreset(String(val))}
@@ -210,17 +209,17 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                         />
                     </div>
                     <div className='space-y-2'>
-                        <Label className='text-sm font-semibold'>{t('admin.node.allocations.create.port_count')}</Label>
+                        <Label className='text-sm font-medium'>{t('admin.node.allocations.create.port_count')}</Label>
                         <Input
                             type='number'
                             value={presetPortCount}
-                            className='h-11'
+
                             min={1}
                             max={1000}
                             onChange={(e) => setPresetPortCount(Number(e.target.value))}
                         />
                     </div>
-                    <div className='bg-muted/30 border-border/50 flex items-center gap-2 rounded-2xl border p-4'>
+                    <div className='fp-surface-inset flex items-center gap-2 rounded-lg border p-4'>
                         <input
                             type='checkbox'
                             id='includeDefaultAllocationCreate'
@@ -233,7 +232,7 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                                 {t('admin.node.allocations.create.include_default')}
                             </span>
                             {selectedGamePreset && (
-                                <span className='text-muted-foreground mt-0.5 block text-[10px] font-bold tracking-wider uppercase'>
+                                <span className='text-muted-foreground mt-0.5 block text-xs font-semibold'>
                                     {includeDefaultPort
                                         ? t('admin.node.allocations.create.include_default_help', {
                                               port: String(
@@ -258,38 +257,38 @@ export function AllocationCreateForm({ nodeId, onCreated, onCancel, showFooter =
                 </div>
             ) : (
                 <div className='space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.node.allocations.port')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.node.allocations.port')}</Label>
                     <Input
                         placeholder='25565 or 25565:25700'
                         value={createForm.port}
-                        className='h-11 font-mono'
+                        className='font-mono'
                         onChange={(e) => setCreateForm((prev) => ({ ...prev, port: e.target.value }))}
                     />
-                    <p className='text-muted-foreground text-[10px] italic'>
+                    <p className='text-muted-foreground text-xs'>
                         {t('admin.node.allocations.create.port_range_help')}
                     </p>
                 </div>
             )}
 
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.node.allocations.ip_alias')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.node.allocations.ip_alias')}</Label>
                 <Input
                     placeholder='domain.com'
                     value={createForm.ip_alias}
-                    className='h-11 font-mono'
+                    className='font-mono'
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, ip_alias: e.target.value }))}
                 />
             </div>
 
             <div className='space-y-2'>
-                <Label className='text-sm font-semibold'>{t('admin.node.allocations.notes')}</Label>
+                <Label className='text-sm font-medium'>{t('admin.node.allocations.notes')}</Label>
                 <Textarea
                     placeholder={t('admin.node.allocations.notes_placeholder')}
                     value={createForm.notes}
                     className='min-h-25'
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, notes: e.target.value }))}
                 />
-                <p className='text-muted-foreground text-[10px] italic'>{t('admin.node.allocations.notes_help')}</p>
+                <p className='text-muted-foreground text-xs'>{t('admin.node.allocations.notes_help')}</p>
             </div>
 
             {showFooter && (

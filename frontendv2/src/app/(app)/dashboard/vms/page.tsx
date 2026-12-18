@@ -16,23 +16,30 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { EmptyState } from '@/components/featherui/EmptyState';
 import { useState, useEffect, useCallback } from 'react';
 import {
     RefreshCw,
     LayoutGrid,
     List,
-    TriangleAlert,
     Server,
     ChevronLeft,
     ChevronRight,
     MonitorCog,
+    Search,
+    Loader2,
 } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useVmsState } from '@/hooks/useVmsState';
 import { vmsApi, VmInstance, VmPagination } from '@/lib/vms-api';
 import { VmCard } from '@/components/vms/VmCard';
 import { cn } from '@/lib/utils';
-import { Listbox } from '@headlessui/react';
+import { HeadlessSelect } from '@/components/ui/headless-select';
+import { Input } from '@/components/featherui/Input';
+import { Button } from '@/components/ui/button';
+import { filterChipClass } from '@/components/ui/filter-chip';
+import { getApiErrorMessage } from '@/lib/api-errors';
 
 interface SortOption {
     id: 'name' | 'status' | 'created' | 'updated';
@@ -94,7 +101,7 @@ export default function VmsPage() {
                 }
             } catch (err) {
                 console.error('Failed to fetch VMs:', err);
-                setError(err instanceof Error ? err.message : t('vms.errorLoading'));
+                setError(getApiErrorMessage(err, t, 'vms.errorLoading'));
             } finally {
                 setLoading(false);
             }
@@ -119,131 +126,109 @@ export default function VmsPage() {
         <div className='space-y-6 pb-12'>
             <PageHeader title={t('vms.title')} description={t('vms.description')} icon={MonitorCog} />
 
-            {/* Controls two rows on mobile, one row on desktop */}
-            <div className='fp-surface space-y-2 rounded-xl border p-3'>
-                {/* Row 1: search */}
-                <input
-                    type='text'
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t('vms.searchPlaceholder')}
-                    className='bg-background border-border focus:ring-primary w-full rounded-xl border px-4 py-2 text-sm transition-all focus:ring-2 focus:outline-none'
-                />
-
-                {/* Row 2: sort / layout / running / refresh */}
+            <div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+                <div className='relative min-w-0 flex-1'>
+                    <Search
+                        className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2'
+                        aria-hidden
+                    />
+                    <Input
+                        type='text'
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={t('vms.searchPlaceholder')}
+                        aria-label={t('vms.searchPlaceholder')}
+                        className='pl-9'
+                    />
+                </div>
                 <div className='flex flex-wrap items-center gap-2'>
-                    {/* Sort */}
-                    <Listbox value={selectedSortOption} onChange={(option) => setSelectedSort(option.id)}>
-                        <div className='relative'>
-                            <Listbox.Button className='bg-background border-border hover:bg-muted flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors'>
-                                {selectedSortOption.name}
-                                <span className='text-xs opacity-50'>▼</span>
-                            </Listbox.Button>
-                            <Listbox.Options className='bg-card border-border absolute left-0 z-50 mt-1 w-44 rounded-lg border py-1 shadow-lg'>
-                                {sortOptions.map((option) => (
-                                    <Listbox.Option
-                                        key={option.id}
-                                        value={option}
-                                        className='hover:bg-primary/10 cursor-pointer px-3 py-2 text-sm'
-                                    >
-                                        {option.name}
-                                    </Listbox.Option>
-                                ))}
-                            </Listbox.Options>
-                        </div>
-                    </Listbox>
-
-                    {/* Layout toggle */}
-                    <div className='border-border flex items-center overflow-hidden rounded-xl border'>
+                    <HeadlessSelect
+                        value={selectedSortOption.id}
+                        onChange={(v) => setSelectedSort(String(v) as typeof selectedSort)}
+                        options={sortOptions.map((o) => ({ id: o.id, name: o.name }))}
+                        className='w-40'
+                    />
+                    <button
+                        type='button'
+                        aria-pressed={showOnlyRunning}
+                        onClick={() => setShowOnlyRunning(!showOnlyRunning)}
+                        className={filterChipClass(showOnlyRunning, 'h-9 px-3')}
+                    >
+                        {t('vms.runningOnly')}
+                    </button>
+                    <div className='fp-surface-field flex h-9 items-center rounded-md border p-0.5'>
                         <button
+                            type='button'
+                            aria-pressed={selectedLayout === 'grid'}
                             onClick={() => setSelectedLayout('grid')}
                             className={cn(
-                                'p-2 transition-all',
+                                'flex h-full w-8 items-center justify-center rounded-[5px] transition-colors',
                                 selectedLayout === 'grid'
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-background hover:bg-muted text-muted-foreground',
+                                    ? 'bg-foreground/[0.08] text-foreground'
+                                    : 'text-muted-foreground hover:text-foreground',
                             )}
                             title={t('servers.layout.grid')}
+                            aria-label={t('servers.layout.grid')}
                         >
                             <LayoutGrid className='h-4 w-4' />
                         </button>
                         <button
+                            type='button'
+                            aria-pressed={selectedLayout === 'list'}
                             onClick={() => setSelectedLayout('list')}
                             className={cn(
-                                'p-2 transition-all',
+                                'flex h-full w-8 items-center justify-center rounded-[5px] transition-colors',
                                 selectedLayout === 'list'
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-background hover:bg-muted text-muted-foreground',
+                                    ? 'bg-foreground/[0.08] text-foreground'
+                                    : 'text-muted-foreground hover:text-foreground',
                             )}
                             title={t('servers.layout.list')}
+                            aria-label={t('servers.layout.list')}
                         >
                             <List className='h-4 w-4' />
                         </button>
                     </div>
-
-                    {/* Running only toggle */}
-                    <button
-                        onClick={() => setShowOnlyRunning(!showOnlyRunning)}
-                        className={cn(
-                            'rounded-xl border px-3 py-2 text-sm font-medium transition-all',
-                            showOnlyRunning
-                                ? 'border-green-500/40 bg-green-500/15 text-green-400'
-                                : 'bg-background border-border hover:bg-muted text-muted-foreground',
-                        )}
-                    >
-                        {t('vms.runningOnly')}
-                    </button>
-
-                    {/* Refresh */}
-                    <button
+                    <Button
+                        variant='outline'
+                        size='icon'
+                        className='h-9 w-9'
                         onClick={() => fetchVms(pagination.current_page)}
                         disabled={loading}
-                        className='bg-background border-border hover:bg-muted ml-auto rounded-xl border p-2 transition-colors disabled:opacity-50'
                         title={t('vms.refresh')}
+                        aria-label={t('vms.refresh')}
                     >
                         <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {/* Loading */}
             {loading && (
-                <div className='flex flex-col items-center justify-center gap-4 py-24'>
-                    <RefreshCw className='text-primary h-10 w-10 animate-spin' />
+                <div className='flex flex-col items-center justify-center gap-3 py-24' role='status' aria-busy='true'>
+                    <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
                     <p className='text-muted-foreground text-sm'>{t('vms.loading')}</p>
                 </div>
             )}
 
             {/* Error */}
             {error && !loading && (
-                <div className='flex flex-col items-center justify-center gap-4 py-24 text-center'>
-                    <TriangleAlert className='text-destructive h-14 w-14' />
-                    <h3 className='text-lg font-semibold'>{t('vms.errorTitle')}</h3>
-                    <p className='text-muted-foreground text-sm'>{error}</p>
-                    <button
-                        onClick={() => fetchVms(1)}
-                        className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl px-6 py-2.5 text-sm font-semibold transition-colors'
-                    >
-                        {t('vms.retry')}
-                    </button>
-                </div>
+                <ErrorState
+                    title={t('vms.errorTitle')}
+                    message={error}
+                    onRetry={() => fetchVms(1)}
+                    retryLabel={t('vms.retry')}
+                />
             )}
 
             {/* Content */}
             {!loading && !error && (
                 <>
                     {filteredVms.length === 0 ? (
-                        <div className='border-border/50 bg-card/50 flex flex-col items-center justify-center gap-4 rounded-2xl border py-16 text-center'>
-                            <div className='bg-muted/40 flex h-16 w-16 items-center justify-center rounded-2xl'>
-                                <Server className='text-muted-foreground h-8 w-8' />
-                            </div>
-                            <div>
-                                <p className='font-semibold'>{searchQuery ? t('vms.noVmsFound') : t('vms.noVms')}</p>
-                                <p className='text-muted-foreground mt-1 text-sm'>
-                                    {searchQuery ? t('vms.adjustFilters') : t('vms.getStarted')}
-                                </p>
-                            </div>
-                        </div>
+                        <EmptyState
+                            icon={Server}
+                            title={searchQuery ? t('vms.noVmsFound') : t('vms.noVms')}
+                            description={searchQuery ? t('vms.adjustFilters') : t('vms.getStarted')}
+                        />
                     ) : (
                         <div className='space-y-4'>
                             {/* Count + pagination header */}

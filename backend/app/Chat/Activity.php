@@ -25,6 +25,19 @@ class Activity
 {
     private static string $table = 'featherpanel_activity';
 
+    /**
+     * Append or replace the impersonation tag on an activity context string.
+     */
+    public static function withImpersonationContext(string $context, string $adminName, string $userName): string
+    {
+        $tag = 'admin ' . $adminName . ' as user ' . $userName;
+        if ($context === '' || !str_contains($context, ' as user ')) {
+            return $context === '' ? $tag : ($context . ' (' . $tag . ')');
+        }
+
+        return $context;
+    }
+
     public static function createActivity(array $data): int | false
     {
         // While an admin is impersonating, attribute the row to the admin (actor)
@@ -36,11 +49,8 @@ class Activity
             }
             $adminName = RequestContext::impersonatorUsername() ?? RequestContext::impersonatorUuid();
             $userName = RequestContext::effectiveUsername() ?? RequestContext::effectiveUserUuid();
-            $tag = 'admin ' . $adminName . ' as user ' . $userName;
             $context = isset($data['context']) ? (string) $data['context'] : '';
-            if ($context === '' || !str_contains($context, ' as user ')) {
-                $data['context'] = $context === '' ? $tag : ($context . ' (' . $tag . ')');
-            }
+            $data['context'] = self::withImpersonationContext($context, (string) $adminName, (string) $userName);
         }
 
         $pdo = Database::getPdoConnection();

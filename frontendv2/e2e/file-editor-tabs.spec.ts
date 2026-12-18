@@ -98,7 +98,7 @@ test('each editor tab keeps its own buffer and saves to its own file', async ({ 
     await expect(editor(page)).not.toContainText('language: english');
     await expect(editor(page)).not.toContainText('# edited config');
 
-    await page.getByRole('button', { name: /Save Changes/ }).click();
+    await page.getByRole('button', { name: /Save changes/i }).click();
     await expect.poll(() => api.callsTo('POST', `/api/user/servers/${SERVER_SHORT}/write-file`).length).toBe(1);
     const [write] = api.callsTo('POST', `/api/user/servers/${SERVER_SHORT}/write-file`);
     expect(write.query.get('path')).toBe(`${DIR}/features.sk`);
@@ -172,7 +172,7 @@ test('a later save of the same file waits for the earlier one', async ({ page, a
     await page.goto(editUrl('features.sk'));
     await expect(editor(page)).toContainText('prefix: features');
     await typeAtStart(page, '# first\n');
-    await page.getByRole('button', { name: /Save Changes/ }).click();
+    await page.getByRole('button', { name: /Save changes/i }).click();
     await expect.poll(() => writes).toBe(1);
 
     // Leave and come back while the first save is still in flight, then save again.
@@ -190,7 +190,7 @@ test('a later save of the same file waits for the earlier one', async ({ page, a
         .click();
     await expect(editor(page)).toContainText('# first');
     await typeAtStart(page, '# second\n');
-    await page.getByRole('button', { name: /Save Changes/ }).click();
+    await page.getByRole('button', { name: /Save changes/i }).click();
 
     await page.waitForTimeout(1_000);
     expect(writes).toBe(1);

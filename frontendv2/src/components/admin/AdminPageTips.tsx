@@ -206,8 +206,6 @@ const PAGE_TIPS: Record<string, Tip[]> = {
     ],
 };
 
-export type AdminTipsPage = keyof typeof PAGE_TIPS;
-
 /** Standard tip cards shown at the bottom of an admin page. */
 export function AdminPageTips({ page, className }: { page: string; className?: string }) {
     const { t } = useTranslation();

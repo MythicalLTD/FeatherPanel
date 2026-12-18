@@ -329,7 +329,7 @@ class PluginHealth
 
     public static function safeId(string $identifier): string
     {
-        return preg_replace('/[^A-Za-z0-9._-]/', '', $identifier) ?? '';
+        return trim(preg_replace('/[^A-Za-z0-9._-]/', '', $identifier) ?? '', '.');
     }
 
     private static function parseTime(mixed $value): ?int

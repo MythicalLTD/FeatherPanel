@@ -20,6 +20,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import axios from 'axios';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
@@ -48,6 +49,7 @@ interface RateLimitsResponse {
 export default function RateLimitsPage() {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [globalEnabled, setGlobalEnabled] = useState(false);
     const [rateLimits, setRateLimits] = useState<Record<string, RateLimitConfig>>({});
@@ -66,11 +68,12 @@ export default function RateLimitsPage() {
                 setGlobalEnabled(response.data.data._enabled ?? false);
                 setRateLimits(response.data.data.routes || {});
                 setChangedRoutes(new Set());
+                setLoadError(null);
             } else {
-                toast.error(getApiErrorMessageFromPayload(response.data, t, 'admin.rate_limits.messages.load_failed'));
+                setLoadError(getApiErrorMessageFromPayload(response.data, t, 'admin.rate_limits.messages.load_failed'));
             }
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'admin.rate_limits.messages.load_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.rate_limits.messages.load_failed'));
         } finally {
             setLoading(false);
         }
@@ -242,6 +245,20 @@ export default function RateLimitsPage() {
         }
     };
 
+    // Without the stored limits, the toggles would show defaults that could be saved over the real ones.
+    if (!loading && loadError && Object.keys(rateLimits).length === 0) {
+        return (
+            <div className='space-y-6'>
+                <PageHeader
+                    title={t('admin.rate_limits.title')}
+                    description={t('admin.rate_limits.description')}
+                    icon={Activity}
+                />
+                <ErrorState message={loadError} onRetry={() => void fetchRateLimits()} />
+            </div>
+        );
+    }
+
     return (
         <div className='space-y-6'>
             <WidgetRenderer widgets={getWidgets('admin-rate-limits', 'top-of-page')} />
@@ -350,7 +367,7 @@ export default function RateLimitsPage() {
                                 Object.entries(rateLimits).map(([route, config]) => (
                                     <tr
                                         key={route}
-                                        className='border-b border-[var(--fp-surface-border)] transition-colors last:border-0 hover:bg-white/5'
+                                        className='hover:bg-foreground/[0.04] border-b border-[var(--fp-surface-border)] transition-colors last:border-0'
                                     >
                                         <td className='p-4 font-medium'>{route}</td>
                                         <td className='p-4'>
@@ -364,7 +381,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_second ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_second', e.target.value)}
                                                 placeholder='-'
@@ -374,7 +391,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_minute ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_minute', e.target.value)}
                                                 placeholder='-'
@@ -384,7 +401,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_hour ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_hour', e.target.value)}
                                                 placeholder='-'
@@ -394,7 +411,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='number'
-                                                className='h-10 w-20 px-2 text-center'
+                                                className='w-20 px-2 text-center'
                                                 value={config.per_day ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'per_day', e.target.value)}
                                                 placeholder='-'
@@ -404,7 +421,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4'>
                                             <Input
                                                 type='text'
-                                                className='h-10 w-36'
+                                                className='w-36'
                                                 value={config.namespace ?? ''}
                                                 onChange={(e) => handleRouteChange(route, 'namespace', e.target.value)}
                                                 placeholder='rate_limit'
@@ -414,6 +431,7 @@ export default function RateLimitsPage() {
                                         <td className='p-4 text-right'>
                                             <div className='flex justify-end gap-2'>
                                                 <Button
+                                                    aria-label={t('common.save')}
                                                     size='sm'
                                                     disabled={saving || !changedRoutes.has(route)}
                                                     onClick={() => handleSaveRoute(route)}

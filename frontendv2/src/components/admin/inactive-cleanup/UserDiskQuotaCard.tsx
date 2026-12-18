@@ -99,7 +99,7 @@ export function UserDiskQuotaCard({ userId }: { userId: number }) {
             : t('adminInactive.quota.usageUnlimited', { used: formatMb(summary.allocated_mb) });
 
     return (
-        <PageCard title={t('adminInactive.quota.cardTitle')} icon={HardDrive}>
+        <PageCard compact title={t('adminInactive.quota.cardTitle')} icon={HardDrive}>
             <div className='space-y-4'>
                 <p className='text-sm'>{effective}</p>
                 <div className='space-y-2'>
@@ -110,7 +110,7 @@ export function UserDiskQuotaCard({ userId }: { userId: number }) {
                         id='user-quota-mode'
                         value={mode}
                         disabled={!canEdit}
-                        className='rounded-xl'
+
                         onChange={(e) => setMode(e.target.value as Mode)}
                     >
                         <option value='default'>

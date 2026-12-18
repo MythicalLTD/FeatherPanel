@@ -152,7 +152,7 @@ function statusDotClass(status: string): string {
             return 'bg-amber-500 animate-pulse';
         case 'offline':
         case 'stopped':
-            return 'bg-rose-500/80';
+            return 'bg-red-500/80';
         case 'error':
             return 'bg-destructive';
         default:
@@ -179,7 +179,7 @@ type PowerButton = { action: ServerPowerAction; show: boolean; icon: LucideIcon;
 const TONE_CLASS: Record<Tone, string> = {
     start: 'text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400',
     neutral: 'text-foreground/80 hover:bg-muted/60 hover:text-foreground dark:hover:bg-muted/25',
-    stop: 'text-rose-600 hover:bg-rose-500/10 dark:text-rose-400',
+    stop: 'text-red-600 hover:bg-red-500/10 dark:text-red-400',
     kill: 'text-destructive hover:bg-destructive/10',
 };
 
@@ -241,7 +241,7 @@ export function SidebarServerPower({
                 className={cn(
                     'focus-visible:ring-ring border-border/40 bg-background/40 inline-flex min-w-0 items-center justify-center border font-medium transition-colors outline-none focus-visible:ring-2',
                     radius,
-                    iconOnly ? 'h-8 w-8' : 'h-11 flex-col gap-1 px-0.5 text-[10px] leading-none',
+                    iconOnly ? 'h-8 w-8' : 'h-11 flex-col gap-1 px-0.5 text-[11px] leading-none',
                     TONE_CLASS[b.tone],
                     'disabled:pointer-events-none disabled:opacity-40',
                 )}
@@ -292,7 +292,7 @@ export function SidebarServerPower({
             <div
                 className={cn(
                     'mx-1.5 mt-2 flex shrink-0 flex-col items-center gap-1 border py-1.5',
-                    classic ? 'rounded-md' : 'rounded-xl',
+                    classic ? 'rounded-md' : 'rounded-lg',
                     surface,
                 )}
                 role='group'
@@ -311,7 +311,7 @@ export function SidebarServerPower({
         <div
             className={cn(
                 'shrink-0 border px-2 py-2',
-                classic ? 'mx-3 mt-3 rounded-md' : 'mx-2 mt-3 rounded-xl',
+                classic ? 'mx-3 mt-3 rounded-md' : 'mx-2 mt-3 rounded-lg',
                 surface,
             )}
             role='group'
@@ -319,9 +319,7 @@ export function SidebarServerPower({
             data-fp-sidebar-power=''
         >
             <div className='flex items-center justify-between gap-2'>
-                <span className='text-muted-foreground text-[10px] font-semibold tracking-wider uppercase'>
-                    {t('sidebar.server_power.title')}
-                </span>
+                <span className='text-muted-foreground text-xs font-semibold'>{t('sidebar.server_power.title')}</span>
                 <span className='inline-flex min-w-0 items-center gap-1.5 text-xs font-medium' aria-live='polite'>
                     <span className={cn('h-2 w-2 shrink-0 rounded-full', statusDotClass(model.status))} aria-hidden />
                     <span className='truncate'>{model.statusLabel}</span>

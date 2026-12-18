@@ -51,7 +51,7 @@ function WebSpaceAvatar({ webspace, className }: { webspace: WebSpace; className
     return (
         <div
             className={cn(
-                'bg-primary/15 text-primary ring-primary/20 flex shrink-0 items-center justify-center rounded-md text-xs font-bold ring-1',
+                'bg-primary/15 text-primary ring-primary/20 flex shrink-0 items-center justify-center rounded-md text-xs font-semibold ring-1',
                 className,
             )}
             aria-hidden='true'
@@ -175,7 +175,7 @@ export function WebSpaceSwitcher({ fallbackTitle }: WebSpaceSwitcherProps) {
             <MenuButton
                 type='button'
                 className={cn(
-                    'group flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl px-1 py-0.5 text-left transition-colors outline-none',
+                    'group flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 text-left transition-colors outline-none',
                     'hover:bg-muted/40 focus-visible:ring-primary/40 focus-visible:ring-2',
                 )}
                 title={t('navbar.webspace_switcher.switch')}
@@ -197,7 +197,7 @@ export function WebSpaceSwitcher({ fallbackTitle }: WebSpaceSwitcherProps) {
                         )}
                     </span>
                     {currentWebSpace && (
-                        <span className='text-muted-foreground hidden items-center gap-1 text-[11px] sm:flex'>
+                        <span className='text-muted-foreground hidden items-center gap-1 text-xs sm:flex'>
                             {displayWebSpaceStatus(currentWebSpace) === 'unknown' ? (
                                 <span className='bg-muted/40 h-2.5 w-16 animate-pulse rounded-md' aria-busy='true' />
                             ) : (
@@ -234,10 +234,10 @@ export function WebSpaceSwitcher({ fallbackTitle }: WebSpaceSwitcherProps) {
                 <MenuItems
                     anchor='bottom start'
                     modal={false}
-                    className='border-border/40 bg-card/95 z-50 mt-1 flex max-h-[min(28rem,75vh)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border shadow-2xl focus:outline-none'
+                    className='border-border/40 bg-card/95 z-50 mt-1 flex max-h-[min(28rem,75vh)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border shadow-sm focus:outline-none'
                 >
                     <div className='border-border/40 shrink-0 border-b px-3 py-2.5'>
-                        <p className='text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase'>
+                        <p className='text-muted-foreground mb-2 text-xs font-semibold'>
                             {t('navbar.webspace_switcher.title')}
                         </p>
 
@@ -309,7 +309,7 @@ export function WebSpaceSwitcher({ fallbackTitle }: WebSpaceSwitcherProps) {
                                         {tab.count !== undefined && tab.count > 0 && (
                                             <span
                                                 className={cn(
-                                                    'rounded-full px-1 text-[10px] tabular-nums',
+                                                    'rounded-full px-1 text-[11px] tabular-nums',
                                                     isActive ? 'bg-primary/20' : 'bg-muted/60',
                                                 )}
                                             >
@@ -366,7 +366,7 @@ export function WebSpaceSwitcher({ fallbackTitle }: WebSpaceSwitcherProps) {
                                                                 <Star className='text-primary h-3 w-3 shrink-0 fill-current' />
                                                             )}
                                                         </span>
-                                                        <span className='text-muted-foreground flex items-center gap-1.5 text-[11px]'>
+                                                        <span className='text-muted-foreground flex items-center gap-1.5 text-xs'>
                                                             {status === 'unknown' ? (
                                                                 <span
                                                                     className='bg-muted/40 h-2.5 w-14 animate-pulse rounded-md'

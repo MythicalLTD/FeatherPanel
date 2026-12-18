@@ -316,7 +316,7 @@ async function handleConsentComplete(
         .json({ error: "invalid_grant", error_description: message });
       return;
     }
-    res.status(401).send(`Invalid API key: ${message}`);
+    res.status(401).type("text/plain").send("Invalid API key");
     return;
   }
 
@@ -335,7 +335,7 @@ async function handleConsentComplete(
         .json({ error: "server_error", error_description: message });
       return;
     }
-    res.status(400).send(message);
+    res.status(400).type("text/plain").send("Consent failed");
   }
 }
 

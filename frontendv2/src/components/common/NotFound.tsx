@@ -37,19 +37,17 @@ export default function NotFound() {
                 </div>
 
                 <div className='relative z-10 w-full max-w-md'>
-                    <div className='bg-card/90 rounded-3xl border border-white/15 p-8 backdrop-blur-2xl sm:p-10'>
+                    <div className='fp-surface rounded-lg border p-8'>
                         <div className='flex flex-col items-center text-center'>
-                            <div className='bg-muted/40 text-muted-foreground border-border/50 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border'>
-                                <FileQuestion className='h-7 w-7' strokeWidth={1.5} />
+                            <div className='text-muted-foreground mb-4 flex items-center justify-center'>
+                                <FileQuestion className='h-6 w-6' strokeWidth={1.5} />
                             </div>
 
-                            <p className='text-muted-foreground mb-2 font-mono text-xs tracking-[0.25em] uppercase'>
-                                404
-                            </p>
-                            <h1 className='text-foreground mb-3 text-2xl font-bold tracking-tight sm:text-3xl'>
+                            <p className='text-muted-foreground mb-1 font-mono text-xs'>404</p>
+                            <h1 className='text-foreground mb-2 text-xl font-semibold tracking-tight'>
                                 {t('errors.404.title')}
                             </h1>
-                            <p className='text-muted-foreground mb-8 max-w-sm text-sm leading-relaxed'>
+                            <p className='text-muted-foreground mb-6 max-w-sm text-sm leading-relaxed'>
                                 {t('errors.404.message')}
                             </p>
 

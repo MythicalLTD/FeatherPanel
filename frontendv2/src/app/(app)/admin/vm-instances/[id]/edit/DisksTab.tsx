@@ -112,7 +112,7 @@ export function DisksTab({
                             {diskKeys.map((k) => (
                                 <li
                                     key={k}
-                                    className='border-border/50 bg-muted/20 text-foreground flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm'
+                                    className='fp-surface-inset text-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm'
                                 >
                                     <span className='font-mono'>{k}</span>
                                     <span className='text-foreground/90 min-w-0 flex-1 truncate'>
@@ -141,7 +141,7 @@ export function DisksTab({
                 )}
                 <form
                     onSubmit={onCreateDisk}
-                    className='border-border/50 bg-muted/10 flex flex-wrap items-end gap-3 rounded-xl border p-4'
+                    className='fp-surface-inset flex flex-wrap items-end gap-3 rounded-lg border p-4'
                     data-fp-save-shortcut
                 >
                     <div className='min-w-[160px]'>
@@ -171,7 +171,7 @@ export function DisksTab({
                                 value={newDiskPath}
                                 onChange={(e) => setNewDiskPath(e.target.value)}
                                 placeholder='/mnt/data'
-                                className='bg-muted/30 mt-1 h-10 w-40 rounded-xl'
+                                className='bg-muted/30 mt-1 w-40'
                             />
                         </div>
                     )}
@@ -199,7 +199,7 @@ export function DisksTab({
                                 value={resizeSize}
                                 onChange={(e) => setResizeSize(e.target.value)}
                                 placeholder={t('admin.vmInstances.disk_size_placeholder')}
-                                className='bg-muted/30 mt-1 h-10 w-32 rounded-xl'
+                                className='bg-muted/30 mt-1 w-32'
                             />
                         </div>
                         <Button type='submit' size='sm' loading={resizing} disabled={!resizeDisk || !resizeSize.trim()}>

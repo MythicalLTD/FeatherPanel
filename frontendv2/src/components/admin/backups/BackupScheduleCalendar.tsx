@@ -23,6 +23,7 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { Button } from '@/components/featherui/Button';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 type CalendarEntry = { policy_id: number; name: string; at: string; status?: string; kind: 'planned' | 'run' };
 
@@ -40,10 +41,10 @@ function dayKey(d: Date) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-    completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    failed: 'bg-red-500/15 text-red-700 dark:text-red-300',
-    partial: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-    running: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    completed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    failed: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    partial: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    running: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
 };
 
 export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) => void }) {
@@ -110,10 +111,10 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
     const time = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
     return (
-        <section className='fp-surface space-y-4 rounded-2xl border p-4'>
+        <section className='fp-surface space-y-4 rounded-lg border p-4'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
                 <h2 className='text-foreground flex items-center gap-2 text-base font-semibold'>
-                    <CalendarDays className='text-primary h-4 w-4' />
+                    <CalendarDays className='text-muted-foreground h-4 w-4' />
                     {t('adminBackupSchedules.calendar.title')}
                 </h2>
                 <div className='flex items-center gap-1'>
@@ -163,18 +164,13 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
                         >
                             <span className='text-foreground font-medium'>{date.getDate()}</span>
                             {list.length > 0 && (
-                                <span
-                                    className={cn(
-                                        'rounded px-1.5 py-0.5 text-[10px] font-semibold',
-                                        failed ? STATUS_STYLES.failed : 'bg-primary/15 text-primary',
-                                    )}
-                                >
+                                <Badge className={cn(failed ? STATUS_STYLES.failed : 'bg-primary/15 text-primary')}>
                                     {list.length}
-                                </span>
+                                </Badge>
                             )}
                             <span className='hidden w-full space-y-0.5 sm:block'>
                                 {list.slice(0, 2).map((e, idx) => (
-                                    <span key={idx} className='text-muted-foreground block truncate text-[10px]'>
+                                    <span key={idx} className='text-muted-foreground block truncate text-xs'>
                                         {time(e.date)} {e.name}
                                     </span>
                                 ))}
@@ -200,9 +196,9 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
                                     <span className='text-muted-foreground mr-2 tabular-nums'>{time(e.date)}</span>
                                     {e.name}
                                 </span>
-                                <span
+                                <Badge
                                     className={cn(
-                                        'shrink-0 rounded px-2 py-0.5 text-xs font-medium',
+                                        'shrink-0',
                                         e.kind === 'planned'
                                             ? 'bg-muted text-muted-foreground'
                                             : (STATUS_STYLES[e.status ?? ''] ?? 'bg-muted text-muted-foreground'),
@@ -211,7 +207,7 @@ export function BackupScheduleCalendar({ onOpen }: { onOpen: (policyId: number) 
                                     {e.kind === 'planned'
                                         ? t('adminBackupSchedules.calendar.planned')
                                         : (e.status ?? '')}
-                                </span>
+                                </Badge>
                             </button>
                         ))
                     )}

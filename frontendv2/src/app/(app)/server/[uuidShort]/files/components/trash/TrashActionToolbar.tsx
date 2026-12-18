@@ -55,12 +55,12 @@ export function TrashActionToolbar({
 
     return (
         <div className='sticky top-0 z-20 pb-4'>
-            <div className='fp-surface flex flex-col gap-4 rounded-xl border p-2 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='fp-surface flex flex-col gap-4 rounded-lg border p-2 sm:flex-row sm:items-center sm:justify-between'>
                 {hasSelection ? (
                     <>
                         <div className='flex items-center gap-3 px-2'>
-                            <div className='bg-primary/10 text-primary animate-in zoom-in-50 flex h-8 w-8 items-center justify-center rounded-lg duration-300'>
-                                <span className='text-xs font-bold'>{selectedCount}</span>
+                            <div className='fp-icon-tile animate-in zoom-in-50 flex h-8 w-8 items-center justify-center rounded-lg duration-300'>
+                                <span className='text-xs font-semibold'>{selectedCount}</span>
                             </div>
                             <span className='text-muted-foreground xs:inline hidden text-sm font-medium'>
                                 {t('files.toolbar.selected')}
@@ -70,19 +70,19 @@ export function TrashActionToolbar({
                                 variant='ghost'
                                 size='sm'
                                 onClick={onClearSelection}
-                                className='text-muted-foreground hover:text-foreground h-8 px-3 text-xs font-bold tracking-wider uppercase'
+                                className='text-muted-foreground hover:text-foreground h-8 px-3 text-xs font-medium'
                             >
                                 {t('files.toolbar.cancel')}
                             </Button>
                         </div>
-                        <div className='no-scrollbar flex items-center gap-1.5 overflow-x-auto pl-2'>
+                        <div className='flex flex-wrap items-center gap-1.5 pl-2'>
                             {canUpdate && (
                                 <Button
                                     variant='secondary'
                                     size='sm'
                                     onClick={onRestore}
                                     disabled={busy}
-                                    className='h-9 bg-black/5 px-4 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20'
+                                    className='h-9 px-4'
                                 >
                                     <ArchiveRestore className='mr-2 h-4 w-4' />
                                     <span className='hidden sm:inline'>{t('files.trash.restore')}</span>
@@ -109,7 +109,7 @@ export function TrashActionToolbar({
                                 asChild
                                 variant='ghost'
                                 size='sm'
-                                className='text-muted-foreground hover:text-foreground h-9 px-3 hover:bg-black/5 dark:hover:bg-white/5'
+                                className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] h-9 px-3 hover:bg-black/5'
                             >
                                 <Link href={filesHref ?? `/server/${serverUuid}/files`}>
                                     <ArrowLeft className='mr-2 h-4 w-4' />
@@ -121,7 +121,7 @@ export function TrashActionToolbar({
                                 size='sm'
                                 onClick={onRefresh}
                                 disabled={loading}
-                                className='text-muted-foreground hover:text-foreground h-9 px-3 hover:bg-black/5 dark:hover:bg-white/5'
+                                className='text-muted-foreground hover:text-foreground dark:hover:bg-foreground/[0.04] h-9 px-3 hover:bg-black/5'
                             >
                                 <RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />
                                 <span className='xs:inline hidden'>{t('files.toolbar.refresh')}</span>

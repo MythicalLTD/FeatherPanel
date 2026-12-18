@@ -17,7 +17,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import axios from 'axios';
 import { BookOpen, Gamepad2, Globe, History, LayoutGrid, LifeBuoy, MonitorCog, Server, Settings2 } from 'lucide-react';
 
@@ -62,8 +61,9 @@ import { toSeries, useDashboardResourceHistory, type ServerTrendSeries } from '@
 import {
     DashboardAttention,
     DashboardPanel,
-    DashboardStatTile,
+    DashboardStatBand,
     type AttentionItem,
+    type DashboardStatItem,
 } from '@/components/dashboard/DashboardOverview';
 import { DashboardVmRow, DashboardWebSpaceRow, serverRowStatus } from '@/components/dashboard/DashboardResourceRows';
 import {
@@ -96,6 +96,7 @@ import {
 import Permissions from '@/lib/permissions';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { toast } from 'sonner';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 /** Rows shown per VDS / web space section; the rest is one click away on the full list. */
 const SECTION_LIMIT = 6;
@@ -120,14 +121,6 @@ interface PlacedWidget {
     size: DashboardWidgetSize;
     node: ReactNode;
 }
-
-/** Stat row columns per visible tile count, so the row always spans the full width. */
-const STAT_GRID: Record<number, string> = {
-    1: 'grid-cols-1',
-    2: 'grid-cols-2',
-    3: 'grid-cols-2 lg:grid-cols-3',
-    4: 'grid-cols-2 lg:grid-cols-4',
-};
 
 export default function DashboardPage() {
     const { t } = useTranslation();
@@ -590,6 +583,8 @@ export default function DashboardPage() {
                     serverTotal > 0 && serverStatusCounts.known === serverTotal
                         ? t('dashboard.home.stats.running', { count: String(serverStatusCounts.running) })
                         : undefined,
+                running: serverStatusCounts.known === serverTotal ? serverStatusCounts.running : undefined,
+                total: serverTotal,
                 href: '/dashboard/servers',
             },
         modules.vds &&
@@ -604,6 +599,8 @@ export default function DashboardPage() {
                               count: String(vms.filter((vm) => vm.status === 'running').length),
                           })
                         : undefined,
+                running: vms.length === vmTotal ? vms.filter((vm) => vm.status === 'running').length : undefined,
+                total: vmTotal,
                 href: '/dashboard/vms',
             },
         modules.web &&
@@ -628,38 +625,13 @@ export default function DashboardPage() {
         },
     ]
         .filter(Boolean)
-        .filter((tile) => tile && config.statTiles.includes(tile.key)) as {
-        key: string;
-        icon: typeof Server;
-        label: string;
-        value: string;
-        hint?: string;
-        tone?: 'default' | 'warning';
-        href: string;
-    }[];
+        .filter((tile) => tile && config.statTiles.includes(tile.key)) as DashboardStatItem[];
 
     // Modules without resources get no tile; support stays as the way to ask for help.
     const statsBlock = loadingResources ? (
-        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4' aria-busy='true'>
-            {[0, 1, 2, 3].map((i) => (
-                <div key={i} className='fp-surface h-[6.25rem] animate-pulse rounded-xl border' />
-            ))}
-        </div>
+        <div className='fp-surface h-[7.5rem] animate-pulse rounded-lg border' aria-busy='true' />
     ) : statTiles.length > 0 ? (
-        <div className={cn('grid', STAT_GRID[statTiles.length] ?? STAT_GRID[4], compact ? 'gap-2' : 'gap-3')}>
-            {statTiles.map(({ key, ...tile }, index) => (
-                <div
-                    key={key}
-                    className={cn(
-                        'grid min-w-0',
-                        // An odd tile left over in the two column phone/tablet grid takes the whole row.
-                        statTiles.length % 2 === 1 && index === statTiles.length - 1 && 'col-span-2 lg:col-span-1',
-                    )}
-                >
-                    <DashboardStatTile {...tile} />
-                </div>
-            ))}
-        </div>
+        <DashboardStatBand items={statTiles} compact={compact} />
     ) : null;
 
     const attentionBlock =
@@ -672,7 +644,7 @@ export default function DashboardPage() {
         ) : null;
 
     const sectionSkeleton = (
-        <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-32 animate-pulse rounded' />
             {[0, 1, 2].map((i) => (
                 <div key={i} className='bg-muted/40 h-14 animate-pulse rounded-lg' style={{ opacity: 1 - i * 0.2 }} />
@@ -685,9 +657,9 @@ export default function DashboardPage() {
         .map((w) => w.id)
         .filter((id) => id === 'servers' || id === 'vds' || id === 'webspaces');
     const onboarding = (
-        <section className='fp-surface rounded-xl border p-6 text-center sm:p-8'>
-            <span className='fp-icon-tile mx-auto flex h-12 w-12 items-center justify-center rounded-xl'>
-                <Server className='h-6 w-6' aria-hidden />
+        <section className='fp-surface rounded-lg border p-6 text-center sm:p-8'>
+            <span className='fp-icon-tile mx-auto flex h-9 w-9 items-center justify-center rounded-lg'>
+                <Server className='h-4 w-4' aria-hidden />
             </span>
             <h2 className='mt-4 text-base font-semibold'>{t('dashboard.home.onboarding.title')}</h2>
             <p className='text-muted-foreground mx-auto mt-1 max-w-md text-sm'>
@@ -789,14 +761,14 @@ export default function DashboardPage() {
 
     const activityLiveBadge =
         activityLiveStatus === 'open' ? (
-            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400'>
+            <span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400'>
                 <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' aria-hidden />
                 {t('dashboard.activity.live')}
             </span>
         ) : null;
 
     const activityBlock = loadingActivity ? (
-        <div className='fp-surface space-y-2 rounded-xl border p-4' aria-busy='true'>
+        <div className='fp-surface space-y-2 rounded-lg border p-4' aria-busy='true'>
             <div className='bg-muted h-4 w-28 animate-pulse rounded' />
             {[0, 1, 2].map((i) => (
                 <div key={i} className='bg-muted/40 h-10 animate-pulse rounded-lg' />
@@ -824,22 +796,19 @@ export default function DashboardPage() {
     const profileBlock = user ? (
         <Link
             href='/dashboard/account'
-            className='fp-surface fp-surface-interactive flex min-w-0 items-center gap-3 rounded-xl border p-4'
+            className='fp-surface fp-surface-interactive flex min-w-0 items-center gap-3 rounded-lg border p-4'
         >
-            {user.avatar ? (
-                <Image
-                    src={user.avatar}
-                    alt=''
-                    width={48}
-                    height={48}
-                    unoptimized
-                    className='border-primary/20 h-12 w-12 rounded-full border object-cover'
-                />
-            ) : (
-                <span className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold'>
-                    {`${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()}
-                </span>
-            )}
+            <FallbackImg
+                src={user.avatar}
+                width={48}
+                height={48}
+                className='border-primary/20 h-12 w-12 rounded-full border object-cover'
+                fallback={
+                    <span className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold'>
+                        {`${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()}
+                    </span>
+                }
+            />
             <div className='min-w-0 flex-1'>
                 <p className='truncate font-semibold'>
                     {user.first_name} {user.last_name}

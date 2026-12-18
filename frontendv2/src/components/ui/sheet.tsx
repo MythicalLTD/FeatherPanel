@@ -55,14 +55,14 @@ export function Sheet({ open, onOpenChange, children, className, enableSaveShort
             <HeadlessDialog as='div' className='relative z-50' onClose={() => onOpenChange(false)}>
                 <TransitionChild
                     as={React.Fragment}
-                    enter='ease-in-out duration-500'
+                    enter='ease-out duration-300'
                     enterFrom='opacity-0'
                     enterTo='opacity-100'
-                    leave='ease-in-out duration-500'
+                    leave='ease-in duration-200'
                     leaveFrom='opacity-100'
                     leaveTo='opacity-0'
                 >
-                    <div className='fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity' />
+                    <div className='fp-scrim fixed inset-0 transition-opacity' aria-hidden='true' />
                 </TransitionChild>
 
                 <div className='fixed inset-0 overflow-hidden'>
@@ -70,10 +70,10 @@ export function Sheet({ open, onOpenChange, children, className, enableSaveShort
                         <div className='pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10'>
                             <TransitionChild
                                 as={React.Fragment}
-                                enter='transform transition ease-in-out duration-500 sm:duration-700'
+                                enter='transform transition ease-out duration-300'
                                 enterFrom='translate-x-full'
                                 enterTo='translate-x-0'
-                                leave='transform transition ease-in-out duration-500 sm:duration-700'
+                                leave='transform transition ease-in duration-200'
                                 leaveFrom='translate-x-0'
                                 leaveTo='translate-x-full'
                             >
@@ -85,14 +85,14 @@ export function Sheet({ open, onOpenChange, children, className, enableSaveShort
                                 >
                                     <div
                                         ref={contentRef}
-                                        className='bg-background/95 border-border/50 flex h-full flex-col overflow-y-scroll border-l py-6 shadow-2xl backdrop-blur-xl'
+                                        className='bg-background border-border flex h-full flex-col overflow-y-scroll border-l py-6 shadow-2xl'
                                     >
                                         <div className='px-4 sm:px-6'>
                                             <div className='flex items-start justify-between'>
                                                 <div className='absolute top-6 right-6 z-20 ml-3 flex h-7 items-center'>
                                                     <button
                                                         type='button'
-                                                        className='bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted relative rounded-xl p-2 transition-all focus:outline-hidden'
+                                                        className='text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] relative rounded-md p-1.5 transition-colors'
                                                         onClick={() => onOpenChange(false)}
                                                     >
                                                         <span className='absolute -inset-2.5' />
@@ -119,7 +119,7 @@ export function SheetHeader({ children, className }: { children: React.ReactNode
 }
 
 export function SheetTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-    return <h2 className={cn('text-2xl font-bold tracking-tight', className)}>{children}</h2>;
+    return <h2 className={cn('text-lg font-semibold tracking-tight', className)}>{children}</h2>;
 }
 
 export function SheetDescription({ children, className }: { children: React.ReactNode; className?: string }) {

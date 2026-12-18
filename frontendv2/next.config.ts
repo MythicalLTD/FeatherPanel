@@ -100,6 +100,7 @@ const nextConfig: NextConfig = {
     },
 
     images: {
+        unoptimized: process.env.FEATHERPANEL_UNOPTIMIZED_IMAGES === '1',
         remotePatterns: [
             {
                 protocol: 'https',

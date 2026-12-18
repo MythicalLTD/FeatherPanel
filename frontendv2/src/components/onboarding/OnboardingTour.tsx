@@ -157,7 +157,7 @@ export function OnboardingTour() {
             {rect ? (
                 <div
                     aria-hidden
-                    className='ring-primary pointer-events-none absolute rounded-xl ring-2 transition-all duration-300'
+                    className='ring-primary pointer-events-none absolute rounded-lg ring-2 transition-all duration-300'
                     style={{
                         top: rect.top - pad,
                         left: rect.left - pad,
@@ -167,18 +167,18 @@ export function OnboardingTour() {
                     }}
                 />
             ) : (
-                <div aria-hidden className='absolute inset-0 bg-black/55' />
+                <div aria-hidden className='fp-scrim absolute inset-0' />
             )}
 
             <div
                 className={cn(
-                    'fp-menu-surface absolute rounded-2xl border p-5 shadow-2xl',
+                    'fp-menu-surface absolute rounded-lg border p-5 shadow-sm',
                     !rect && 'top-1/2 left-1/2 w-[min(24rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2',
                 )}
                 style={cardStyle}
             >
                 <div className='flex items-start gap-3'>
-                    <div className='fp-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl'>
+                    <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                         <step.icon className='h-5 w-5' />
                     </div>
                     <div className='min-w-0 flex-1'>

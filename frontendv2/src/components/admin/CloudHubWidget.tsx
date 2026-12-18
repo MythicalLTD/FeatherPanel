@@ -73,9 +73,9 @@ export function CloudHubWidget() {
             description: t('admin.cloud_hub.report_issue_desc'),
             href: '/admin/feathercloud/issues',
             icon: Bug,
-            color: 'text-rose-500',
-            bg: 'bg-rose-500/10',
-            border: 'border-rose-500/20',
+            color: 'text-red-500',
+            bg: 'bg-red-500/10',
+            border: 'border-red-500/20',
         },
         {
             name: t('admin.cloud_hub.suggest'),

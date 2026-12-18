@@ -111,13 +111,13 @@ export function RecentServersWidget() {
             {state === 'forbidden' && (
                 <div className='flex flex-col items-center gap-3 py-3 text-center'>
                     <Lock className='text-muted-foreground h-5 w-5' />
-                    <p className='text-sm font-bold'>{t('admin.recent_servers.no_permission')}</p>
+                    <p className='text-sm font-semibold'>{t('admin.recent_servers.no_permission')}</p>
                 </div>
             )}
 
             {(state === 'empty' || state === 'error') && (
                 <div className='flex flex-col items-center gap-3 py-3 text-center'>
-                    <p className='text-sm font-bold'>
+                    <p className='text-sm font-semibold'>
                         {state === 'error' ? t('admin.recent_servers.error') : t('admin.recent_servers.empty')}
                     </p>
                     {state === 'error' && (

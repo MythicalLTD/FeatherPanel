@@ -37,7 +37,12 @@ class WebSpacePresenter
         $ownerId = (int) ($space['owner_id'] ?? 0);
         $isOwner = $userId > 0 && $ownerId === $userId;
 
-        $space['is_subuser'] = !$isOwner && WebSpaceSubuser::getByUserAndWebSpace($userId, (int) ($space['id'] ?? 0)) !== null;
+        $sub = !$isOwner ? WebSpaceSubuser::getByUserAndWebSpace($userId, (int) ($space['id'] ?? 0)) : null;
+        $teamGrant = !$isOwner ? TeamAccess::webspaceGrant($userId, (int) ($space['id'] ?? 0)) : null;
+        $space['is_subuser'] = $sub !== null || $teamGrant !== null;
+        if ($teamGrant !== null) {
+            $space['team_access'] = $teamGrant['teams'];
+        }
         $space['is_owner'] = $isOwner;
 
         $isAdmin = !empty($user['uuid']) && (
@@ -47,13 +52,12 @@ class WebSpacePresenter
         $space['can_edit_disk'] = $isOwner || $isAdmin;
 
         if ($space['is_subuser']) {
-            $sub = WebSpaceSubuser::getByUserAndWebSpace($userId, (int) ($space['id'] ?? 0));
             $perms = $sub['permissions'] ?? [];
             if (is_string($perms)) {
                 $decoded = json_decode($perms, true);
                 $perms = is_array($decoded) ? $decoded : [];
             }
-            $space['subuser_permissions'] = array_values($perms);
+            $space['subuser_permissions'] = array_values(array_unique(array_merge(array_values($perms), $teamGrant['permissions'] ?? [])));
         } else {
             $space['subuser_permissions'] = ['*'];
         }

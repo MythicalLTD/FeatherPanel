@@ -71,9 +71,7 @@ export function BackupTaskFields({
         <div className='space-y-6'>
             {!lockKind && (
                 <div className='space-y-2.5'>
-                    <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                        {t('serverTasks.backupType')}
-                    </Label>
+                    <Label className='text-sm font-medium'>{t('serverTasks.backupType')}</Label>
                     <HeadlessSelect
                         value={fields.kind}
                         onChange={(val) =>
@@ -96,9 +94,7 @@ export function BackupTaskFields({
 
             {showIgnore && (
                 <div className='space-y-2.5'>
-                    <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                        {t('serverTasks.backupIgnoredFilesLabel')}
-                    </Label>
+                    <Label className='text-sm font-medium'>{t('serverTasks.backupIgnoredFilesLabel')}</Label>
                     <Input
                         value={fields.ignored_files}
                         onChange={(e) => setFields((prev) => ({ ...prev, ignored_files: e.target.value }))}
@@ -121,9 +117,7 @@ export function BackupTaskFields({
             {showDatabasePicker && (
                 <>
                     <div className='space-y-2.5'>
-                        <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                            {t('serverTasks.databaseScope')}
-                        </Label>
+                        <Label className='text-sm font-medium'>{t('serverTasks.databaseScope')}</Label>
                         <HeadlessSelect
                             value={fields.database_scope}
                             onChange={(val) =>
@@ -143,22 +137,20 @@ export function BackupTaskFields({
 
                     {fields.database_scope === 'specific' && (
                         <div className='space-y-2.5'>
-                            <Label className='text-muted-foreground ml-1 text-[9px] font-black tracking-[0.2em] uppercase'>
-                                {t('serverTasks.databaseLabel')}
-                            </Label>
+                            <Label className='text-sm font-medium'>{t('serverTasks.databaseLabel')}</Label>
                             {mysqlDatabases.length === 0 ? (
                                 <p className='text-muted-foreground ml-1 text-xs'>
                                     {t('serverTasks.noDatabasesAvailable')}
                                 </p>
                             ) : (
-                                <div className='border-border/60 max-h-64 space-y-1 overflow-y-auto rounded-2xl border bg-black/10 p-3 dark:border-white/10'>
+                                <div className='border-border/60 max-h-64 space-y-1 overflow-y-auto rounded-lg border bg-black/10 p-3 dark:border-white/10'>
                                     {mysqlDatabases.map((db) => {
                                         const id = String(db.id);
                                         const checked = fields.database_ids.includes(id);
                                         return (
                                             <label
                                                 key={db.id}
-                                                className='hover:bg-muted/60 flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2'
+                                                className='hover:bg-muted/60 flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2'
                                             >
                                                 <Checkbox
                                                     checked={checked}
@@ -167,7 +159,7 @@ export function BackupTaskFields({
                                                 />
                                                 <span className='text-sm font-medium'>{db.database}</span>
                                                 {db.database_type && (
-                                                    <span className='text-muted-foreground text-xs uppercase'>
+                                                    <span className='text-muted-foreground text-xs'>
                                                         {db.database_type}
                                                     </span>
                                                 )}
@@ -182,8 +174,8 @@ export function BackupTaskFields({
             )}
 
             {showMetadata && (
-                <div className='border-border/60 space-y-3 rounded-2xl border bg-black/10 p-4 dark:border-white/10'>
-                    <p className='text-muted-foreground text-[9px] font-black tracking-[0.2em] uppercase'>
+                <div className='border-border/60 space-y-3 rounded-lg border bg-black/10 p-4 dark:border-white/10'>
+                    <p className='text-muted-foreground text-xs font-semibold'>
                         {t('serverTasks.fullMetadataSection')}
                     </p>
                     {(

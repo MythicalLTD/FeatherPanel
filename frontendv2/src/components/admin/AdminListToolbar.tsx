@@ -15,8 +15,8 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import type { ReactNode } from 'react';
-import { Search, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Input } from '@/components/featherui/Input';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -53,51 +53,73 @@ export function AdminListToolbar({
     className,
 }: AdminListToolbarProps) {
     const { t } = useTranslation();
+    // Phones: filters fold behind one button so the list starts near the top of the screen.
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     return (
-        <div className={cn('fp-surface fp-list-toolbar rounded-2xl border p-3 sm:p-4', className)}>
-            <div className={cn('flex flex-col items-stretch gap-3', !stacked && 'sm:flex-row sm:items-center')}>
-                <div className='group relative w-full flex-1'>
-                    <Search
-                        aria-hidden
-                        className='text-muted-foreground group-focus-within:text-primary pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors'
-                    />
-                    <Input
-                        type='search'
-                        placeholder={searchPlaceholder}
-                        aria-label={searchPlaceholder}
-                        value={searchValue}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        className='h-11 w-full pr-10 pl-10 [&::-webkit-search-cancel-button]:hidden'
-                    />
-                    {searchValue && (
+        <div className={cn('fp-list-toolbar', className)}>
+            <div className={cn('flex flex-col items-stretch gap-2', !stacked && 'sm:flex-row sm:items-center')}>
+                <div className='flex w-full flex-1 items-center gap-2'>
+                    <div className='group relative w-full flex-1'>
+                        <Search
+                            aria-hidden
+                            className='text-muted-foreground group-focus-within:text-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors'
+                        />
+                        <Input
+                            type='search'
+                            placeholder={searchPlaceholder}
+                            aria-label={searchPlaceholder}
+                            value={searchValue}
+                            onChange={(e) => onSearchChange(e.target.value)}
+                            variant='surface'
+                            className='h-9 w-full pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden'
+                        />
+                        {searchValue && (
+                            <button
+                                type='button'
+                                onClick={() => onSearchChange('')}
+                                aria-label={t('admin.list_toolbar.clear_search')}
+                                className='text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-primary/40 absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none'
+                            >
+                                <X className='h-4 w-4' aria-hidden />
+                            </button>
+                        )}
+                    </div>
+                    {children && (
                         <button
                             type='button'
-                            onClick={() => onSearchChange('')}
-                            aria-label={t('admin.list_toolbar.clear_search')}
-                            className='text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-primary/40 absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none'
+                            onClick={() => setFiltersOpen((open) => !open)}
+                            aria-expanded={filtersOpen}
+                            aria-label={
+                                filtersOpen ? t('admin.list_toolbar.hide_filters') : t('admin.list_toolbar.filters')
+                            }
+                            className={cn(
+                                'border-border text-muted-foreground hover:text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors sm:hidden',
+                                filtersOpen && 'bg-foreground/[0.08] text-foreground',
+                            )}
                         >
-                            <X className='h-4 w-4' aria-hidden />
+                            <SlidersHorizontal className='h-4 w-4' aria-hidden />
                         </button>
                     )}
                 </div>
-                {children &&
-                    (stacked ? (
-                        children
-                    ) : (
-                        <div className='flex flex-wrap items-center gap-2 [&>*]:shrink-0'>{children}</div>
-                    ))}
+                {children && (
+                    <div className={cn(!filtersOpen && 'hidden', 'sm:contents')}>
+                        {stacked ? (
+                            children
+                        ) : (
+                            <div className='flex flex-wrap items-center gap-2 [&>*]:shrink-0'>{children}</div>
+                        )}
+                    </div>
+                )}
                 {actions && <div className='flex items-center gap-2 sm:ml-auto'>{actions}</div>}
             </div>
             {selectedCount > 0 && (
                 <div
                     role='status'
-                    className='bg-primary/8 border-primary/25 animate-in fade-in slide-in-from-top-1 mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 duration-200 motion-reduce:animate-none'
+                    className='fp-surface-solid mt-2 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2'
                 >
-                    <span className='bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums'>
-                        {selectedCount}
-                    </span>
-                    <span className='text-sm font-medium'>{t('admin.list_toolbar.selected')}</span>
+                    <span className='text-foreground text-sm font-semibold tabular-nums'>{selectedCount}</span>
+                    <span className='text-muted-foreground text-sm'>{t('admin.list_toolbar.selected')}</span>
                     <div className='ml-auto flex flex-wrap items-center gap-2'>
                         {bulkActions}
                         {onClearSelection && (

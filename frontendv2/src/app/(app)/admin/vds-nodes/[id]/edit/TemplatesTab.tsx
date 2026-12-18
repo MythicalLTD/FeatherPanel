@@ -187,7 +187,13 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
                 description={t('admin.vdsNodes.templates.description')}
             >
                 <TabToolbar className='mb-4'>
-                    <Button size='sm' variant='outline' onClick={loadTemplates} loading={loading}>
+                    <Button
+                        aria-label={t('common.refresh')}
+                        size='sm'
+                        variant='outline'
+                        onClick={loadTemplates}
+                        loading={loading}
+                    >
                         <RefreshCw className='h-4 w-4' />
                     </Button>
                     <Button size='sm' onClick={() => setCreateOpen(true)}>
@@ -263,7 +269,7 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
                                                 <Button
                                                     size='sm'
                                                     variant='ghost'
-                                                    className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                                    className='hover:text-destructive hover:bg-destructive/10'
                                                     onClick={() => setDeleteConfirmId(tpl.id)}
                                                     title={t('admin.vdsNodes.templates.delete_confirm_title')}
                                                 >
@@ -280,17 +286,17 @@ export function TemplatesTab({ nodeId }: TemplatesTabProps) {
             </PageCard>
 
             <Tabs defaultValue='qemu'>
-                <TabsList className='fp-surface mb-6 grid h-auto w-full grid-cols-2 gap-2 rounded-xl border p-2'>
+                <TabsList className='mb-6 grid w-full grid-cols-2'>
                     <TabsTrigger
                         value='qemu'
-                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-xl border border-transparent py-3'
+                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-lg border border-transparent py-3'
                     >
                         <Monitor className='h-4 w-4' />
                         {t('ui.admin.vdsNodes.edit.templatesTab.qEMUKVMTutorial')}
                     </TabsTrigger>
                     <TabsTrigger
                         value='lxc'
-                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-xl border border-transparent py-3'
+                        className='data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:border-primary/10 flex items-center gap-2 rounded-lg border border-transparent py-3'
                     >
                         <Cpu className='h-4 w-4' />
                         {t('ui.admin.vdsNodes.edit.templatesTab.lXCTutorial')}

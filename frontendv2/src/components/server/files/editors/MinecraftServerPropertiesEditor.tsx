@@ -69,12 +69,12 @@ function SectionHeader({
 }) {
     return (
         <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-            <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                <Icon className='text-primary h-5 w-5' />
+            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                <Icon className='h-4 w-4' />
             </div>
             <div className='space-y-0.5'>
-                <h3 className='text-xl font-black tracking-tight uppercase italic'>{title}</h3>
-                <p className='text-muted-foreground text-xs font-medium opacity-50'>{description}</p>
+                <h3 className='text-base font-semibold tracking-tight'>{title}</h3>
+                <p className='text-muted-foreground text-xs font-medium'>{description}</p>
             </div>
         </div>
     );
@@ -94,11 +94,11 @@ function CheckboxSetting({
     disabled?: boolean;
 }) {
     return (
-        <div className='bg-muted/10 border-border/20 hover:border-border/40 space-y-3 rounded-xl border p-5 transition-all'>
+        <div className='fp-surface-inset hover:border-border/40 space-y-3 rounded-lg border p-5 transition-all'>
             <div className='flex items-start justify-between gap-4'>
                 <div className='space-y-1'>
-                    <label className='text-muted-foreground ml-1 text-xs font-medium'>{label}</label>
-                    <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>{description}</p>
+                    <label className='text-sm font-medium'>{label}</label>
+                    <p className='text-muted-foreground text-xs font-medium'>{description}</p>
                 </div>
                 <Checkbox checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
             </div>
@@ -126,7 +126,7 @@ function NumberSetting({
     icon?: ComponentType<{ className?: string }>;
 }) {
     return (
-        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
+        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
             <label className='text-muted-foreground ml-1 flex items-center gap-2 text-xs font-medium'>
                 {Icon ? <Icon className='text-primary h-3 w-3' /> : null}
                 {label}
@@ -139,7 +139,7 @@ function NumberSetting({
                 min={min}
                 max={max}
             />
-            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>{description}</p>
+            <p className='text-muted-foreground text-xs font-medium'>{description}</p>
         </div>
     );
 }
@@ -164,7 +164,7 @@ function TextSetting({
     multiline?: boolean;
 }) {
     return (
-        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
+        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
             <label className='text-muted-foreground ml-1 flex items-center gap-2 text-xs font-medium'>
                 {Icon ? <Icon className='text-primary h-3 w-3' /> : null}
                 {label}
@@ -180,7 +180,7 @@ function TextSetting({
                     placeholder={placeholder}
                 />
             )}
-            <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>{description}</p>
+            <p className='text-muted-foreground text-xs font-medium'>{description}</p>
         </div>
     );
 }
@@ -219,11 +219,11 @@ export function MinecraftServerPropertiesEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
                             {tr('files.editors.minecraftProperties.title', 'Minecraft Server Properties')}
                         </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
@@ -291,8 +291,8 @@ export function MinecraftServerPropertiesEditor({
                             readOnly={readonly}
                             min={1}
                         />
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {tr('files.editors.minecraftProperties.fields.gamemode.label', 'Default Gamemode')}
                             </label>
                             <Select
@@ -314,8 +314,8 @@ export function MinecraftServerPropertiesEditor({
                                 </option>
                             </Select>
                         </div>
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {tr('files.editors.minecraftProperties.fields.difficulty.label', 'Difficulty')}
                             </label>
                             <Select
@@ -373,8 +373,8 @@ export function MinecraftServerPropertiesEditor({
                             readOnly={readonly}
                             placeholder={t('ui.components.server.files.editors.minecraftServerPropertiesEditor.random')}
                         />
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {tr('files.editors.minecraftProperties.fields.levelType.label', 'Level Type')}
                             </label>
                             <Select
@@ -1096,8 +1096,8 @@ export function MinecraftServerPropertiesEditor({
                             readOnly={readonly}
                             min={0}
                         />
-                        <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                            <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                        <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                            <label className='text-sm font-medium'>
                                 {tr(
                                     'files.editors.minecraftProperties.fields.regionFileCompression.label',
                                     'Region File Compression',

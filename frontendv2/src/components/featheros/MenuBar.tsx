@@ -64,6 +64,7 @@ import { ZONE_LEFT, ZONE_RIGHT, rememberPreSnap, requestSnapAssist, workArea, zo
 import { confirmRestoreWorkspace, promptSaveWorkspace } from './workspaces';
 import { lockOs } from './LockScreen';
 import { FOS_SHORTCUTS_EVENT, FOS_SWITCHER_EVENT, toggleImmersiveWithFeedback, useImmersiveState } from './immersive';
+import { FallbackImg } from '@/components/ui/fallback-img';
 
 function Clock({ h24, seconds, locale }: { h24: boolean; seconds: boolean; locale: string }) {
     const [now, setNow] = useState<Date | null>(null);
@@ -560,12 +561,11 @@ export function MenuBar() {
                         }}
                         className={cn(item, 'gap-1.5', open === 'user' && 'is-open')}
                     >
-                        {user?.avatar ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={user.avatar} alt='' className='h-4 w-4 rounded-full object-cover' />
-                        ) : (
-                            <User className='h-3.5 w-3.5' />
-                        )}
+                        <FallbackImg
+                            src={user?.avatar}
+                            className='h-4 w-4 rounded-full object-cover'
+                            fallback={<User className='h-3.5 w-3.5' />}
+                        />
                         <span className='hidden sm:inline'>{user?.username}</span>
                     </button>
                     {open === 'user' && (

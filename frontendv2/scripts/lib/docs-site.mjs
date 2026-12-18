@@ -42,6 +42,54 @@ export function escapeHtml(value) {
         .replaceAll("'", '&#39;');
 }
 
+export function escapeMarkdownTableCell(value) {
+    let escaped = '';
+
+    for (const character of String(value ?? '')) {
+        switch (character) {
+            case '\\':
+                escaped += '\\\\';
+                break;
+            case '|':
+                escaped += '\\|';
+                break;
+            case '<':
+                escaped += '&lt;';
+                break;
+            case '>':
+                escaped += '&gt;';
+                break;
+            case '&':
+                escaped += '&amp;';
+                break;
+            case '`':
+                escaped += '\\`';
+                break;
+            case '[':
+                escaped += '\\[';
+                break;
+            case ']':
+                escaped += '\\]';
+                break;
+            case '*':
+                escaped += '\\*';
+                break;
+            case '_':
+                escaped += '\\_';
+                break;
+            case '\r':
+                break;
+            case '\n':
+                escaped += '<br>';
+                break;
+            default:
+                escaped += character;
+        }
+    }
+
+    return escaped;
+}
+
 export function ensureDir(dir) {
     fs.mkdirSync(dir, { recursive: true });
 }

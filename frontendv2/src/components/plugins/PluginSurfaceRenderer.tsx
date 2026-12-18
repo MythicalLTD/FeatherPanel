@@ -17,19 +17,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import axios from 'axios';
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Line,
-    LineChart,
-    Pie,
-    PieChart,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +34,12 @@ import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
 import type { BuilderBlock, LogicGraph, PluginSpec } from '@/lib/plugin-builder';
+import {
+    DataTableBlock,
+    FilterBarBlock,
+    SurfaceInteractionProvider,
+    useSurfaceInteraction,
+} from '@/components/plugins/PluginSurfaceRich';
 import {
     asRecords,
     asText,
@@ -72,6 +66,12 @@ interface PluginSurfaceRendererProps {
     /** Defaults to plugin-builder-surface. Pass false to omit (e.g. canvas vs live preview). */
     testId?: string | false;
 }
+
+// recharts is large; load it only when a surface actually contains a chart block.
+const PluginSurfaceChart = dynamic(() => import('./PluginSurfaceChart'), {
+    ssr: false,
+    loading: () => <div className='bg-muted/30 h-full w-full animate-pulse rounded-lg' />,
+});
 
 interface BoundState {
     loading: boolean;
@@ -158,28 +158,37 @@ export function PluginSurfaceRenderer({
     }, [bindingKey, boundBlocks, loadBinding, mode, plugin]);
 
     return (
-        <div className={cn('space-y-4', className)} {...(testId ? { 'data-testid': testId } : {})}>
-            {blocks.length === 0 ? (
-                <p className='text-muted-foreground py-10 text-center text-sm'>{t('plugins.surface.empty')}</p>
-            ) : (
-                blocks.map((block) => (
-                    <BlockView
-                        key={block.id}
-                        block={block}
-                        mode={mode}
-                        selectedId={selectedId}
-                        onSelect={onSelect}
-                        bound={bound}
-                        loadBinding={loadBinding}
-                        plugin={plugin}
-                        routes={routes}
-                        graphs={graphs}
-                        spec={spec}
-                        context={context}
-                    />
-                ))
-            )}
-        </div>
+        <SurfaceInteractionProvider
+            plugin={plugin}
+            routes={routes}
+            context={context}
+            spec={spec}
+            disabled={mode === 'edit'}
+            blocks={blocks}
+        >
+            <div className={cn('space-y-4', className)} {...(testId ? { 'data-testid': testId } : {})}>
+                {blocks.length === 0 ? (
+                    <p className='text-muted-foreground py-10 text-center text-sm'>{t('plugins.surface.empty')}</p>
+                ) : (
+                    blocks.map((block) => (
+                        <BlockView
+                            key={block.id}
+                            block={block}
+                            mode={mode}
+                            selectedId={selectedId}
+                            onSelect={onSelect}
+                            bound={bound}
+                            loadBinding={loadBinding}
+                            plugin={plugin}
+                            routes={routes}
+                            graphs={graphs}
+                            spec={spec}
+                            context={context}
+                        />
+                    ))
+                )}
+            </div>
+        </SurfaceInteractionProvider>
     );
 }
 
@@ -209,6 +218,7 @@ function BlockView({
     context: SurfaceContext;
 }) {
     const { t } = useTranslation();
+    const interaction = useSurfaceInteraction();
     const selected = selectedId === block.id;
     const p = block.props;
     const state = bound[block.id];
@@ -234,7 +244,7 @@ function BlockView({
         <div
             data-testid={`plugin-builder-surface-block-${block.type}`}
             className={cn(
-                onSelect && 'cursor-pointer rounded-xl',
+                onSelect && 'cursor-pointer rounded-lg',
                 selected && onSelect && 'ring-primary/40 ring-offset-background ring-2 ring-offset-2',
             )}
             onClick={(event) => {
@@ -330,10 +340,8 @@ function BlockView({
             return wrap(
                 <Card>
                     <CardContent className='pt-6'>
-                        <div className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
-                            {str(p.label)}
-                        </div>
-                        <div className='mt-1 text-3xl font-semibold'>
+                        <div className='text-muted-foreground text-xs font-medium'>{str(p.label)}</div>
+                        <div className='mt-1 text-2xl font-semibold tabular-nums'>
                             {state?.loading
                                 ? t('plugins.surface.loading')
                                 : asText(readPath(state?.data, str(p.field)) ?? p.value)}
@@ -360,7 +368,7 @@ function BlockView({
             const columns = (Array.isArray(p.columns) ? p.columns : []) as { key: string; label: string }[];
             const rows = asRecords(state?.data, str(p.field));
             return wrap(
-                <div className='overflow-hidden rounded-xl border'>
+                <div className='overflow-hidden rounded-lg border'>
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -397,6 +405,13 @@ function BlockView({
                 </div>,
             );
         }
+        case 'data_table':
+            return wrap(<DataTableBlock block={block} />);
+        case 'filter_bar':
+            return wrap(<FilterBarBlock block={block} />);
+        case 'detail_panel':
+            // Rendered under the data table that references it (props.detail_panel).
+            return null;
         case 'list': {
             const rows = asRecords(state?.data, str(p.field));
             return wrap(
@@ -406,7 +421,7 @@ function BlockView({
                     )}
                     {!state?.loading &&
                         rows.map((row, index) => (
-                            <li key={index} className='fp-surface rounded-xl border p-3'>
+                            <li key={index} className='fp-surface rounded-lg border p-3'>
                                 <div className='text-sm font-medium'>{asText(row[str(p.title_key) || 'name'])}</div>
                                 {str(p.subtitle_key) && (
                                     <div className='text-muted-foreground text-xs'>
@@ -425,7 +440,7 @@ function BlockView({
         }
         case 'keyvalue':
             return wrap(
-                <dl className='fp-surface divide-border rounded-xl border'>
+                <dl className='fp-surface divide-border rounded-lg border'>
                     {(Array.isArray(p.items) ? p.items : []).map((item, index) => {
                         const row = item as { key?: string; value?: string };
                         return (
@@ -463,7 +478,7 @@ function BlockView({
             );
         case 'code':
             return wrap(
-                <figure className='fp-surface overflow-hidden rounded-xl border'>
+                <figure className='fp-surface overflow-hidden rounded-lg border'>
                     {str(p.title) && (
                         <figcaption className='text-muted-foreground border-b px-3 py-2 text-xs'>
                             {str(p.title)}
@@ -481,7 +496,7 @@ function BlockView({
                           title={str(p.title) || t('plugins.surface.embed')}
                           src={str(p.url)}
                           height={Number(p.height ?? 320)}
-                          className='w-full rounded-xl border'
+                          className='w-full rounded-lg border'
                           loading='lazy'
                           referrerPolicy='no-referrer'
                           sandbox='allow-scripts allow-same-origin allow-popups allow-forms'
@@ -498,13 +513,13 @@ function BlockView({
                           alt={str(p.alt)}
                           style={{ maxHeight: Number(p.height ?? 180) }}
                           className={cn(
-                              'w-full rounded-xl border object-contain',
+                              'w-full rounded-lg border object-contain',
                               str(p.fit) === 'cover' && 'object-cover',
                           )}
                       />,
                   )
                 : wrap(
-                      <div className='text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm'>
+                      <div className='text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm'>
                           {str(p.alt) || t('plugins.surface.image_empty')}
                       </div>,
                   );
@@ -522,7 +537,17 @@ function BlockView({
                               : 'default'
                     }
                     disabled={mode === 'edit'}
-                    onClick={() => void runButton({ block, plugin, routes, spec, context, t, loadBinding })}
+                    onClick={() =>
+                        void runButton({
+                            block,
+                            plugin,
+                            routes,
+                            spec,
+                            context,
+                            t,
+                            refreshTable: interaction.refreshTable,
+                        })
+                    }
                 >
                     {str(p.label) || t('plugins.surface.run')}
                 </Button>,
@@ -537,7 +562,7 @@ function BlockView({
             );
         case 'toggle':
             return wrap(
-                <div className='flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
+                <div className='flex items-center justify-between gap-4 rounded-lg border px-4 py-3'>
                     <div>
                         <div className='text-sm font-medium'>{str(p.label)}</div>
                         {str(p.description) && <p className='text-muted-foreground text-xs'>{str(p.description)}</p>}
@@ -643,31 +668,8 @@ function ChartBlock({
     if (rows.length === 0) return <p className='text-muted-foreground text-sm'>{state?.error || emptyLabel}</p>;
     const kind = str(props.chart) || 'bar';
     return (
-        <div className='fp-surface h-56 rounded-xl border p-3' data-testid='plugin-builder-chart'>
-            <ResponsiveContainer width='100%' height='100%'>
-                {kind === 'line' ? (
-                    <LineChart data={rows}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-border' />
-                        <XAxis dataKey='label' />
-                        <YAxis />
-                        <Tooltip />
-                        <Line type='monotone' dataKey='value' stroke='currentColor' dot={false} />
-                    </LineChart>
-                ) : kind === 'pie' ? (
-                    <PieChart>
-                        <Tooltip />
-                        <Pie data={rows} dataKey='value' nameKey='label' innerRadius={40} outerRadius={70} />
-                    </PieChart>
-                ) : (
-                    <BarChart data={rows}>
-                        <CartesianGrid strokeDasharray='3 3' className='stroke-border' />
-                        <XAxis dataKey='label' />
-                        <YAxis />
-                        <Tooltip />
-                        <Bar dataKey='value' fill='currentColor' radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                )}
-            </ResponsiveContainer>
+        <div className='fp-surface h-56 rounded-lg border p-3' data-testid='plugin-builder-chart'>
+            <PluginSurfaceChart kind={kind} rows={rows} />
         </div>
     );
 }
@@ -692,7 +694,7 @@ function FormBlock({
     }[];
     return (
         <form
-            className='fp-surface space-y-4 rounded-xl border p-4'
+            className='fp-surface space-y-4 rounded-lg border p-4'
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault();
                 if (disabled) return;
@@ -753,7 +755,14 @@ function flattenBlocks(blocks: BuilderBlock[]): BuilderBlock[] {
     return out;
 }
 
+/**
+ * Blocks that run their route only when the user acts on them, or that load their own data
+ * (a data table owns its query, pagination and refresh requests).
+ */
+const ACTION_BLOCKS = new Set(['button', 'form', 'toggle', 'select', 'file', 'modal', 'data_table']);
+
 function hasBinding(block: BuilderBlock): boolean {
+    if (ACTION_BLOCKS.has(block.type)) return false;
     const source = String(block.props.source ?? '');
     return (
         source === 'route' ||
@@ -850,7 +859,7 @@ async function runButton({
     spec,
     context,
     t,
-    loadBinding,
+    refreshTable,
 }: {
     block: BuilderBlock;
     plugin: string;
@@ -858,7 +867,7 @@ async function runButton({
     spec: PluginSpec | null;
     context: SurfaceContext;
     t: (key: string, params?: Record<string, string>) => string;
-    loadBinding: (block: BuilderBlock, extra?: Record<string, unknown>) => Promise<void>;
+    refreshTable?: (tableId: string) => void;
 }) {
     const action = str(block.props.action) || 'toast';
     if (action === 'toast') {
@@ -886,7 +895,7 @@ async function runButton({
             });
         }
         toast.success(str(block.props.message) || t('plugins.surface.done'));
-        await loadBinding(block);
+        refreshTable?.(str(block.props.refresh_table));
     } catch (error) {
         toast.error(getApiErrorMessage(error, t, 'plugins.surface.load_failed'));
     }

@@ -21,6 +21,7 @@ import { Clock } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { PageCard } from '@/components/featherui/PageCard';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { formatRelativeTime } from '@/lib/dateUtils';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 
@@ -79,18 +80,17 @@ export function CronStatusWidget({ tasks, loading }: CronStatusWidgetProps) {
                                         })}
                                     </p>
                                 </div>
-                                <span
+                                <Badge
                                     className={cn(
-                                        'rounded-md px-2 py-1 text-xs font-medium',
                                         healthy
                                             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                             : failed
                                               ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-                                              : 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+                                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                                     )}
                                 >
                                     {statusLabel}
-                                </span>
+                                </Badge>
                             </div>
                         );
                     })}

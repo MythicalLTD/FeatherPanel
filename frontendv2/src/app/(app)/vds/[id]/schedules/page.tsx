@@ -15,22 +15,34 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import { VdsUsagePill } from '@/components/vds/VdsUsagePill';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Camera, CalendarClock, Loader2, Pencil, Plus, RefreshCw, RotateCw, Trash2 } from 'lucide-react';
+import {
+    Camera,
+    CalendarClock,
+    AlertTriangle,
+    Clock,
+    History,
+    Loader2,
+    Pencil,
+    Plus,
+    RefreshCw,
+    RotateCw,
+    Trash2,
+} from 'lucide-react';
+import { StatBand, type StatBandItem } from '@/components/featherui/StatBand';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions } from '@/contexts/PreferencesContext';
 import { useVmInstance } from '@/contexts/VmInstanceContext';
-import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { formatDateTimeInTz, formatRelativeTime, parseApiDate } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { Button } from '@/components/featherui/Button';
+import { StatusBadge } from '@/components/servers/StatusBadge';
 import { Input } from '@/components/featherui/Input';
 import { EmptyState } from '@/components/featherui/EmptyState';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { VdsPageHeader } from '@/components/vds/VdsPageHeader';
 import { VdsPageLoading } from '@/components/vds/VdsPageLoading';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -63,12 +75,6 @@ interface Features {
 }
 
 type Draft = Omit<Schedule, 'id' | 'next_run_at' | 'last_run_at' | 'last_status' | 'last_error'>;
-
-const STATUS_STYLE: Record<string, string> = {
-    ok: 'bg-green-500/10 text-green-600 dark:text-green-400',
-    failed: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    skipped: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300',
-};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -161,16 +167,57 @@ export default function VdsSchedulesPage() {
     const setDraft = (patch: Partial<Draft>) =>
         editing && setEditing({ ...editing, draft: { ...editing.draft, ...patch } });
 
+    const enabledCount = schedules.filter((s) => s.enabled).length;
+    const byTime = (value: string | null) => parseApiDate(value ?? undefined)?.getTime() ?? 0;
+    const nextUp = schedules
+        .filter((s) => s.enabled && s.next_run_at)
+        .sort((a, b) => byTime(a.next_run_at) - byTime(b.next_run_at))[0];
+    const lastRun = schedules
+        .filter((s) => s.last_run_at)
+        .sort((a, b) => byTime(b.last_run_at) - byTime(a.last_run_at))[0];
+    const failedCount = schedules.filter((s) => s.last_status === 'failed').length;
+    const statItems: StatBandItem[] = [
+        {
+            key: 'active',
+            label: t('vds.schedules.stats.active'),
+            icon: CalendarClock,
+            value: features.max > 0 ? `${schedules.length} / ${features.max}` : String(schedules.length),
+            segments: features.max > 0 ? { filled: schedules.length, total: features.max } : undefined,
+            sub: t('vds.schedules.stats.active_count', { count: String(enabledCount) }),
+        },
+        {
+            key: 'next',
+            label: t('vds.schedules.stats.next'),
+            icon: Clock,
+            value: nextUp?.next_run_at
+                ? formatRelativeTime(nextUp.next_run_at, dateOpts)
+                : t('vds.schedules.stats.none'),
+            sub: nextUp ? nextUp.name : t('vds.schedules.stats.none_hint'),
+        },
+        {
+            key: 'last',
+            label: t('vds.schedules.stats.last'),
+            icon: History,
+            value: lastRun?.last_run_at
+                ? formatRelativeTime(lastRun.last_run_at, dateOpts)
+                : t('vds.schedules.stats.never'),
+            sub: lastRun ? lastRun.name : t('vds.schedules.stats.never_hint'),
+        },
+        {
+            key: 'failed',
+            label: t('vds.schedules.stats.failed'),
+            icon: AlertTriangle,
+            value: String(failedCount),
+            tone: failedCount > 0 ? 'danger' : 'default',
+            sub: failedCount > 0 ? t('vds.schedules.stats.failed_hint') : t('vds.schedules.stats.all_ok'),
+        },
+    ];
+
     return (
         <div className='space-y-6 pb-12'>
             <VdsPageHeader
                 title={t('vds.schedules.title')}
-                description={
-                    <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-                        <span>{t('vds.schedules.description', { timezone })}</span>
-                        <VdsUsagePill used={schedules.length} max={features.max} />
-                    </div>
-                }
+                description={t('vds.schedules.description', { timezone })}
                 actions={
                     <div className='flex items-center gap-2'>
                         <Button variant='outline' onClick={() => void load()} disabled={loading}>
@@ -188,6 +235,8 @@ export default function VdsSchedulesPage() {
                 }
             />
 
+            {schedules.length > 0 && <StatBand items={statItems} />}
+
             {schedules.length === 0 ? (
                 <EmptyState
                     icon={CalendarClock}
@@ -197,45 +246,54 @@ export default function VdsSchedulesPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-3'>
-                    {schedules.map((s) => (
-                        <ResourceCard
-                            key={s.id}
-                            icon={s.action === 'snapshot' ? Camera : RotateCw}
-                            title={s.name}
-                            description={
-                                <div className='text-muted-foreground flex flex-wrap gap-x-5 gap-y-1 text-sm'>
-                                    <span>
+                <div className='fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border'>
+                    {schedules.map((s) => {
+                        const Icon = s.action === 'snapshot' ? Camera : RotateCw;
+                        return (
+                            <div
+                                key={s.id}
+                                className={cn(
+                                    'flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap',
+                                    !s.enabled && 'opacity-70',
+                                )}
+                            >
+                                <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border'>
+                                    <Icon className='h-4 w-4' />
+                                </span>
+                                <div className='min-w-0 flex-1'>
+                                    <div className='flex min-w-0 items-center gap-2'>
+                                        <span className='truncate text-sm font-medium'>{s.name}</span>
+                                        {s.last_status && (
+                                            <StatusBadge
+                                                status={s.last_status}
+                                                label={t(`vds.schedules.status.${s.last_status}`)}
+                                                title={s.last_error ?? undefined}
+                                                className='shrink-0'
+                                            />
+                                        )}
+                                    </div>
+                                    <p className='text-muted-foreground truncate text-xs'>
                                         {t(`vds.schedules.actions.${s.action}`)} · {describe(s)}
                                         {s.action === 'snapshot' &&
                                             ` · ${t('vds.schedules.keeps', { count: String(s.keep) })}`}
-                                    </span>
-                                    <span>
-                                        {t('vds.schedules.next_run')}:{' '}
-                                        {s.enabled && s.next_run_at ? formatDateTimeInTz(s.next_run_at, dateOpts) : '-'}
-                                    </span>
-                                    {s.last_run_at && (
-                                        <span title={s.last_error ?? undefined}>
-                                            {t('vds.schedules.last_run')}: {formatDateTimeInTz(s.last_run_at, dateOpts)}
-                                        </span>
-                                    )}
+                                    </p>
                                 </div>
-                            }
-                            badges={
-                                s.last_status ? (
+                                <div className='text-muted-foreground order-last w-full text-xs sm:order-none sm:w-44 sm:text-right'>
+                                    <span className='sm:block'>{t('vds.schedules.next_run')}</span>{' '}
                                     <span
-                                        className={cn(
-                                            'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                            STATUS_STYLE[s.last_status],
-                                        )}
-                                        title={s.last_error ?? undefined}
+                                        className='text-foreground font-medium'
+                                        title={
+                                            s.enabled && s.next_run_at
+                                                ? formatDateTimeInTz(s.next_run_at, dateOpts)
+                                                : undefined
+                                        }
                                     >
-                                        {t(`vds.schedules.status.${s.last_status}`)}
+                                        {s.enabled && s.next_run_at
+                                            ? formatRelativeTime(s.next_run_at, dateOpts)
+                                            : t('vds.schedules.stats.paused')}
                                     </span>
-                                ) : undefined
-                            }
-                            actions={
-                                <div className='flex items-center gap-2'>
+                                </div>
+                                <div className='ml-auto flex shrink-0 items-center gap-1'>
                                     <Switch
                                         checked={s.enabled}
                                         disabled={!canManage || busy}
@@ -243,28 +301,31 @@ export default function VdsSchedulesPage() {
                                         aria-label={t('vds.schedules.enabled')}
                                     />
                                     <Button
-                                        variant='outline'
-                                        size='sm'
+                                        variant='ghost'
+                                        size='icon'
+                                        className='ml-1 h-8 w-8'
                                         disabled={!canManage}
                                         onClick={() => setEditing({ id: s.id, draft: { ...s } })}
                                         aria-label={t('vds.schedules.edit')}
+                                        title={t('vds.schedules.edit')}
                                     >
                                         <Pencil className='h-4 w-4' />
                                     </Button>
                                     <Button
-                                        variant='outline'
-                                        size='sm'
+                                        variant='ghost'
+                                        size='icon'
+                                        className='hover:bg-destructive/10 hover:text-destructive h-8 w-8'
                                         disabled={!canManage}
-                                        className='text-red-500 hover:bg-red-500/10'
                                         onClick={() => setRemove(s)}
                                         aria-label={t('vds.schedules.delete')}
+                                        title={t('vds.schedules.delete')}
                                     >
                                         <Trash2 className='h-4 w-4' />
                                     </Button>
                                 </div>
-                            }
-                        />
-                    ))}
+                            </div>
+                        );
+                    })}
                 </div>
             )}
 
@@ -280,7 +341,7 @@ export default function VdsSchedulesPage() {
                 {d && (
                     <div className='grid grid-cols-2 gap-3'>
                         <div className='col-span-2 space-y-1.5'>
-                            <label className='text-sm font-semibold'>{t('vds.schedules.name')}</label>
+                            <label className='text-sm font-medium'>{t('vds.schedules.name')}</label>
                             <Input value={d.name} maxLength={80} onChange={(e) => setDraft({ name: e.target.value })} />
                         </div>
                         <Select

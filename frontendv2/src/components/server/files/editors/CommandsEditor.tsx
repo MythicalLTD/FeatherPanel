@@ -195,11 +195,13 @@ export function CommandsEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>{t('files.editors.commandsConfig.title')}</CardTitle>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                            {t('files.editors.commandsConfig.title')}
+                        </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
                             {t('files.editors.commandsConfig.description')}
                         </CardDescription>
@@ -221,26 +223,26 @@ export function CommandsEditor({
             <div className='flex-1 space-y-10 overflow-y-auto p-8'>
                 <section className='space-y-6'>
                     <div className='border-border/10 flex items-center gap-4 border-b pb-6'>
-                        <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                            <ListChecks className='text-primary h-5 w-5' />
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                            <ListChecks className='h-4 w-4' />
                         </div>
                         <div className='space-y-0.5'>
-                            <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                            <h3 className='text-base font-semibold tracking-tight'>
                                 {t('files.editors.commandsConfig.sections.general')}
                             </h3>
-                            <p className='text-muted-foreground text-xs font-medium opacity-50'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('files.editors.commandsConfig.sectionsDescriptions.general')}
                             </p>
                         </div>
                     </div>
 
-                    <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
+                    <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
                         <div className='flex items-start justify-between gap-4'>
                             <div className='space-y-1'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.commandsConfig.fields.ignoreVanillaPermissions.label')}
                                 </label>
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.commandsConfig.fields.ignoreVanillaPermissions.description')}
                                 </p>
                             </div>
@@ -252,8 +254,8 @@ export function CommandsEditor({
                         </div>
                     </div>
 
-                    <div className='bg-card/30 border-border/30 space-y-3 rounded-xl border p-6'>
-                        <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                    <div className='fp-surface-inset space-y-3 rounded-lg border p-6'>
+                        <label className='text-sm font-medium'>
                             {t('files.editors.commandsConfig.fields.commandBlockOverrides.label')}
                         </label>
                         <Textarea
@@ -262,7 +264,7 @@ export function CommandsEditor({
                             readOnly={readonly}
                             rows={4}
                         />
-                        <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                        <p className='text-muted-foreground text-xs font-medium'>
                             {t('files.editors.commandsConfig.fields.commandBlockOverrides.description')}
                         </p>
                     </div>
@@ -271,14 +273,14 @@ export function CommandsEditor({
                 <section className='space-y-6'>
                     <div className='border-border/10 flex items-center justify-between border-b pb-6'>
                         <div className='flex items-center gap-4'>
-                            <div className='bg-primary/10 border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
-                                <ListChecks className='text-primary h-5 w-5' />
+                            <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                                <ListChecks className='h-4 w-4' />
                             </div>
                             <div className='space-y-0.5'>
-                                <h3 className='text-xl font-black tracking-tight uppercase italic'>
+                                <h3 className='text-base font-semibold tracking-tight'>
                                     {t('files.editors.commandsConfig.sections.aliases')}
                                 </h3>
-                                <p className='text-muted-foreground text-xs font-medium opacity-50'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.commandsConfig.sectionsDescriptions.aliases')}
                                 </p>
                             </div>
@@ -296,19 +298,16 @@ export function CommandsEditor({
                     </div>
 
                     {localForm.aliases.length === 0 && (
-                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-xl border border-dashed p-8 text-center text-sm'>
+                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-lg border border-dashed p-8 text-center text-sm'>
                             {t('files.editors.commandsConfig.fields.aliases.emptyState')}
                         </div>
                     )}
 
                     {localForm.aliases.map((alias, index) => (
-                        <div
-                            key={`alias-${index}`}
-                            className='bg-card/30 border-border/30 space-y-6 rounded-xl border p-6'
-                        >
+                        <div key={`alias-${index}`} className='fp-surface-inset space-y-6 rounded-lg border p-6'>
                             <div className='flex items-start gap-4'>
                                 <div className='flex-1 space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.commandsConfig.fields.aliases.aliasName')}
                                     </label>
                                     <Input
@@ -320,6 +319,7 @@ export function CommandsEditor({
                                     />
                                 </div>
                                 <Button
+                                    aria-label={t('common.delete')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:text-destructive'
@@ -330,7 +330,7 @@ export function CommandsEditor({
                                 </Button>
                             </div>
                             <div className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.commandsConfig.fields.aliases.aliasCommands')}
                                 </label>
                                 <Textarea
@@ -340,7 +340,7 @@ export function CommandsEditor({
                                     rows={3}
                                     placeholder='say Hello world'
                                 />
-                                <p className='text-muted-foreground ml-1 text-xs font-medium opacity-60'>
+                                <p className='text-muted-foreground text-xs font-medium'>
                                     {t('files.editors.commandsConfig.fields.aliases.aliasCommandsHint')}
                                 </p>
                             </div>

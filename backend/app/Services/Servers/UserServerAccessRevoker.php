@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\Node;
 use App\Chat\Server;
 use App\Chat\Subuser;
+use App\Helpers\TeamAccess;
 use App\Services\Wings\Wings;
 
 /**
@@ -86,6 +87,58 @@ final class UserServerAccessRevoker
     }
 
     /**
+     * End a user's sessions on the given servers only (e.g. after leaving a team).
+     *
+     * @param array<string, mixed> $user
+     * @param list<array<string, mixed>> $servers server rows (need node_id and uuid)
+     *
+     * @return int number of nodes asked
+     */
+    public static function revokeOnServers(array $user, array $servers): int
+    {
+        $userUuid = (string) ($user['uuid'] ?? '');
+        if ($userUuid === '' || $servers === []) {
+            return 0;
+        }
+        $byNode = [];
+        foreach ($servers as $server) {
+            $nodeId = (int) ($server['node_id'] ?? 0);
+            $uuid = (string) ($server['uuid'] ?? '');
+            if ($nodeId > 0 && $uuid !== '') {
+                $byNode[$nodeId][$uuid] = true;
+            }
+        }
+        $asked = 0;
+        foreach ($byNode as $nodeId => $uuids) {
+            $serverUuids = array_keys($uuids);
+            try {
+                if (self::$sender !== null) {
+                    ++$asked;
+                    (self::$sender)(['id' => $nodeId], $userUuid, $serverUuids);
+                    continue;
+                }
+                $node = Node::getNodeById($nodeId);
+                if (!$node) {
+                    continue;
+                }
+                ++$asked;
+                $response = Wings::fromNode($node, 10)->getServer()->deAuthUserFromServers($userUuid, $serverUuids, 0);
+                if (!$response->isSuccessful()) {
+                    App::getInstance(true)->getLogger()->warning(
+                        'Ending sessions for user ' . $userUuid . ' on node ' . $nodeId . ' failed: ' . $response->getError()
+                    );
+                }
+            } catch (\Throwable $e) {
+                App::getInstance(true)->getLogger()->warning(
+                    'Ending sessions for user ' . $userUuid . ' on node ' . $nodeId . ' failed: ' . $e->getMessage()
+                );
+            }
+        }
+
+        return $asked;
+    }
+
+    /**
      * @return array<int, list<string>> node id => server uuids
      */
     public static function serversByNode(int $userId): array
@@ -94,6 +147,12 @@ final class UserServerAccessRevoker
         foreach (Subuser::getSubusersByUserId($userId) as $subuser) {
             $server = Server::getServerById((int) ($subuser['server_id'] ?? 0));
             if ($server) {
+                $servers[] = $server;
+            }
+        }
+        $teamServerIds = array_keys(TeamAccess::serverGrantsForUser($userId));
+        if ($teamServerIds !== []) {
+            foreach (Server::getServersByIds($teamServerIds) as $server) {
                 $servers[] = $server;
             }
         }

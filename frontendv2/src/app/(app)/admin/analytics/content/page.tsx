@@ -20,37 +20,39 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import api from '@/lib/api';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
-import { SimplePieChart, SimpleBarChart } from '@/components/admin/analytics/ContentCharts';
+import { SimplePieChart, SimpleBarChart } from '@/components/admin/analytics/SharedCharts';
 import { ResourceCard } from '@/components/featherui/ResourceCard';
 import { PageHeader } from '@/components/featherui/PageHeader';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
-import { Box, Layers, Image as ImageIcon, ExternalLink, ShieldAlert, Mail } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Box, Layers, Image as ImageIcon, ExternalLink, ShieldAlert, Mail, Variable, GitBranch } from 'lucide-react';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
-interface ContentOverview {
-    realms: { total: number; with_spells: number };
-    spells: { total: number; in_use: number; percentage_in_use: number };
-    images: { total: number; in_use: number };
-    redirects: { total: number; active: number };
-}
-
-interface SpellOverview {
-    with_variables: number;
-    privileged_scripts: number;
-}
-
-interface RealmStats {
-    name: string;
-    value: number;
-}
-
-interface VariableTypeStats {
-    name: string;
-    value: number;
-}
-
-interface RealmDetail {
-    name: string;
-    value: number;
+interface ContentDashboard {
+    realms: { total_realms: number; with_spells: number; with_servers: number; empty_realms: number };
+    spells: {
+        total_spells: number;
+        in_use: number;
+        unused: number;
+        with_variables: number;
+        privileged_scripts: number;
+        using_config_inheritance: number;
+        percentage_in_use: number;
+    };
+    spells_by_realm: { realms: { realm_name: string; spell_count: number }[] };
+    spell_variables: {
+        total_variables: number;
+        user_viewable: number;
+        user_editable: number;
+        avg_per_spell: number;
+        by_field_type: { field_type: string; count: number }[];
+    };
+    images: { total_images: number };
+    redirect_links: {
+        total_links: number;
+        recent_links: { name: string; slug: string; url: string; created_at: string }[];
+    };
+    mail_templates: { total_templates: number };
 }
 
 export default function ContentAnalyticsPage() {
@@ -58,73 +60,14 @@ export default function ContentAnalyticsPage() {
     const { fetchWidgets, getWidgets } = usePluginWidgets('admin-analytics-content');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    const [overview, setOverview] = useState<ContentOverview | null>(null);
-    const [spellsByRealm, setSpellsByRealm] = useState<RealmStats[]>([]);
-    const [variableTypes, setVariableTypes] = useState<VariableTypeStats[]>([]);
-    const [realmDetails, setRealmDetails] = useState<RealmDetail[]>([]);
-    const [spellOverview, setSpellOverview] = useState<SpellOverview | null>(null);
-    const [mailTemplatesTotal, setMailTemplatesTotal] = useState(0);
+    const [data, setData] = useState<ContentDashboard | null>(null);
 
     const fetchData = React.useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const [
-                overviewRes,
-                spellsByRealmRes,
-                variableTypesRes,
-                realmDetailsRes,
-                spellsOverviewRes,
-                mailTemplatesRes,
-            ] = await Promise.all([
-                api.get('/admin/analytics/content/dashboard'),
-                api.get('/admin/analytics/spells/by-realm'),
-                api.get('/admin/analytics/spells/variables'),
-                api.get('/admin/analytics/realms/overview'),
-                api.get('/admin/analytics/spells/overview'),
-                api.get('/admin/analytics/mail-templates/overview'),
-            ]);
-
-            const d = overviewRes.data.data;
-            setOverview({
-                realms: { total: d.realms.total_realms, with_spells: d.realms.with_spells },
-                spells: {
-                    total: d.spells.total_spells,
-                    in_use: d.spells.in_use,
-                    percentage_in_use: d.spells.percentage_in_use,
-                },
-                images: { total: d.images.total_images, in_use: 0 },
-                redirects: { total: d.redirect_links.total_links, active: 0 },
-            });
-
-            setSpellsByRealm(
-                (spellsByRealmRes.data.data.realms || []).map((r: { realm_name: string; spell_count: number }) => ({
-                    name: r.realm_name,
-                    value: r.spell_count,
-                })),
-            );
-
-            setVariableTypes(
-                (variableTypesRes.data.data.by_field_type || []).map((v: { field_type: string; count: number }) => ({
-                    name: v.field_type,
-                    value: v.count,
-                })),
-            );
-
-            const rStats = realmDetailsRes.data.data;
-            setRealmDetails([
-                { name: t('admin.analytics.content.total_realms'), value: rStats.total_realms },
-                { name: t('admin.analytics.content.with_spells', { count: '' }).trim(), value: rStats.with_spells },
-                { name: t('admin.analytics.content.with_servers'), value: rStats.with_servers },
-                { name: t('admin.analytics.content.empty_realms'), value: rStats.empty_realms },
-            ]);
-
-            setSpellOverview({
-                with_variables: spellsOverviewRes.data.data.with_variables ?? 0,
-                privileged_scripts: spellsOverviewRes.data.data.privileged_scripts ?? 0,
-            });
-            setMailTemplatesTotal(mailTemplatesRes.data.data.total_templates ?? 0);
+            const res = await api.get('/admin/analytics/content/dashboard');
+            setData(res.data.data);
         } catch (err) {
             console.error('Failed to fetch content analytics:', err);
             setError(getApiErrorMessage(err, t, 'admin.analytics.content.error'));
@@ -149,19 +92,17 @@ export default function ContentAnalyticsPage() {
         );
     }
 
-    if (error) {
+    if (error || !data) {
         return (
-            <div className='flex min-h-[400px] flex-col items-center justify-center text-center'>
-                <p className='mb-4 text-red-500'>{error}</p>
-                <button
-                    onClick={fetchData}
-                    className='bg-primary text-primary-foreground rounded-md px-4 py-2 transition-opacity hover:opacity-90'
-                >
-                    {t('admin.analytics.activity.retry')}
-                </button>
-            </div>
+            <ErrorState
+                message={error ?? t('admin.analytics.content.error')}
+                onRetry={fetchData}
+                retryLabel={t('admin.analytics.activity.retry')}
+            />
         );
     }
+
+    const { realms, spells, spell_variables: variables, redirect_links: redirects } = data;
 
     return (
         <>
@@ -173,80 +114,145 @@ export default function ContentAnalyticsPage() {
                     icon={Box}
                 />
 
-                {overview && (
-                    <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
-                        <ResourceCard
-                            title={overview.realms.total.toString()}
-                            subtitle={t('admin.analytics.content.realms')}
-                            description={t('admin.analytics.content.with_spells', {
-                                count: String(overview.realms.with_spells),
-                            })}
-                            icon={Box}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={overview.spells.total.toString()}
-                            subtitle={t('admin.analytics.content.spells')}
-                            description={t('admin.analytics.content.in_use', {
-                                percentage: String(overview.spells.percentage_in_use),
-                            })}
-                            icon={Layers}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={overview.images.total.toString()}
-                            subtitle={t('admin.analytics.content.images')}
-                            description={t('admin.analytics.content.library')}
-                            icon={ImageIcon}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={overview.redirects.total.toString()}
-                            subtitle={t('admin.analytics.content.redirects')}
-                            description={t('admin.analytics.content.active_links')}
-                            icon={ExternalLink}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={(spellOverview?.with_variables ?? 0).toString()}
-                            subtitle={t('admin.analytics.content.spells_with_variables')}
-                            description={t('admin.analytics.content.privileged_scripts', {
-                                count: String(spellOverview?.privileged_scripts ?? 0),
-                            })}
-                            icon={ShieldAlert}
-                            className='fp-surface border'
-                        />
-                        <ResourceCard
-                            title={mailTemplatesTotal.toString()}
-                            subtitle={t('admin.analytics.content.mail_templates')}
-                            description={t('admin.analytics.content.notification_templates')}
-                            icon={Mail}
-                            className='fp-surface border'
-                        />
-                    </div>
-                )}
+                <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
+                    <ResourceCard
+                        title={String(realms.total_realms)}
+                        subtitle={t('admin.analytics.content.realms')}
+                        description={t('admin.analytics.content.with_spells', { count: String(realms.with_spells) })}
+                        icon={Box}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(spells.total_spells)}
+                        subtitle={t('admin.analytics.content.spells')}
+                        description={t('admin.analytics.content.in_use_unused', {
+                            percentage: String(spells.percentage_in_use),
+                            unused: String(spells.unused),
+                        })}
+                        icon={Layers}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(spells.with_variables)}
+                        subtitle={t('admin.analytics.content.spells_with_variables')}
+                        description={t('admin.analytics.content.privileged_scripts', {
+                            count: String(spells.privileged_scripts),
+                        })}
+                        icon={ShieldAlert}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(spells.using_config_inheritance)}
+                        subtitle={t('admin.analytics.content.config_inheritance')}
+                        description={t('admin.analytics.content.config_inheritance_desc')}
+                        icon={GitBranch}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(variables.total_variables)}
+                        subtitle={t('admin.analytics.content.spell_variables')}
+                        description={t('admin.analytics.content.variables_avg', {
+                            avg: String(variables.avg_per_spell),
+                        })}
+                        icon={Variable}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(data.images.total_images)}
+                        subtitle={t('admin.analytics.content.images')}
+                        description={t('admin.analytics.content.library')}
+                        icon={ImageIcon}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(redirects.total_links)}
+                        subtitle={t('admin.analytics.content.redirects')}
+                        description={t('admin.analytics.content.active_links')}
+                        icon={ExternalLink}
+                        className='fp-surface border'
+                    />
+                    <ResourceCard
+                        title={String(data.mail_templates.total_templates)}
+                        subtitle={t('admin.analytics.content.mail_templates')}
+                        description={t('admin.analytics.content.notification_templates')}
+                        icon={Mail}
+                        className='fp-surface border'
+                    />
+                </div>
 
                 <div className='grid gap-4 md:grid-cols-2'>
                     <SimplePieChart
                         title={t('admin.analytics.content.spells_by_realm')}
                         description={t('admin.analytics.content.spells_by_realm_desc')}
-                        data={spellsByRealm}
+                        data={data.spells_by_realm.realms.map((r) => ({ name: r.realm_name, value: r.spell_count }))}
                     />
                     <SimplePieChart
                         title={t('admin.analytics.content.variable_types')}
                         description={t('admin.analytics.content.variable_types_desc')}
-                        data={variableTypes}
+                        data={variables.by_field_type.map((v) => ({ name: v.field_type, value: v.count }))}
                     />
                 </div>
 
-                <div className='grid gap-4 md:grid-cols-1'>
+                <div className='grid gap-4 md:grid-cols-2'>
                     <SimpleBarChart
                         title={t('admin.analytics.content.realm_details')}
                         description={t('admin.analytics.content.realm_details_desc')}
-                        data={realmDetails}
+                        data={[
+                            { name: t('admin.analytics.content.total_realms'), value: realms.total_realms },
+                            {
+                                name: t('admin.analytics.content.with_spells', { count: '' }).trim(),
+                                value: realms.with_spells,
+                            },
+                            { name: t('admin.analytics.content.with_servers'), value: realms.with_servers },
+                            { name: t('admin.analytics.content.empty_realms'), value: realms.empty_realms },
+                        ]}
                         color='#ec4899'
                     />
+                    <SimpleBarChart
+                        title={t('admin.analytics.content.variables_visibility')}
+                        description={t('admin.analytics.content.variables_visibility_desc')}
+                        data={[
+                            { name: t('admin.analytics.content.total_variables'), value: variables.total_variables },
+                            { name: t('admin.analytics.content.user_viewable'), value: variables.user_viewable },
+                            { name: t('admin.analytics.content.user_editable'), value: variables.user_editable },
+                        ]}
+                        color='#10b981'
+                    />
                 </div>
+
+                <Card className='fp-surface border'>
+                    <CardHeader>
+                        <CardTitle>{t('admin.analytics.content.recent_links')}</CardTitle>
+                        <CardDescription>{t('admin.analytics.content.recent_links_desc')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {redirects.recent_links.length > 0 ? (
+                            <ul className='grid gap-2 sm:grid-cols-2 xl:grid-cols-3'>
+                                {redirects.recent_links.map((link) => (
+                                    <li
+                                        key={link.slug}
+                                        className='fp-surface-inset flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2'
+                                    >
+                                        <ExternalLink className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden />
+                                        <span className='min-w-0 flex-1'>
+                                            <span className='block truncate text-sm font-medium'>{link.name}</span>
+                                            <span
+                                                className='text-muted-foreground block truncate text-xs'
+                                                title={link.url}
+                                            >
+                                                /{link.slug} → {link.url}
+                                            </span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className='text-muted-foreground flex justify-center py-8 text-sm'>
+                                {t('admin.analytics.content.no_links')}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
             </div>
             <WidgetRenderer widgets={getWidgets('admin-analytics-content', 'bottom-of-page')} />
         </>

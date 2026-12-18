@@ -5,8 +5,9 @@ use tracing::debug;
 
 use super::controller::MailController;
 use super::controllers::{
-    BrevoController, MailerSendController, MailgunController, PostmarkController, ResendController,
-    SesController, SendgridController, SmtpController, SparkPostController,
+    BrevoController, MailerSendController, MailgunController, MailkubeController,
+    PostmarkController, ResendController, SesController, SendgridController, SmtpController,
+    SparkPostController,
 };
 use crate::types::MailConfig;
 
@@ -26,6 +27,7 @@ impl MailDispatcher {
             "mailersend" => Self::dispatch(&MailerSendController, config, to, subject, body).await,
             "sparkpost" => Self::dispatch(&SparkPostController, config, to, subject, body).await,
             "ses" => Self::dispatch(&SesController, config, to, subject, body).await,
+            "mailkube" => Self::dispatch(&MailkubeController, config, to, subject, body).await,
             other => Err(anyhow!("Unsupported mail_transport '{}'", other)),
         }
     }
@@ -43,5 +45,23 @@ impl MailDispatcher {
             controller.name()
         );
         controller.send(config, to, subject, body).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MailDispatcher;
+    use crate::types::MailConfig;
+
+    #[tokio::test]
+    async fn routes_mailkube_to_its_controller() {
+        let config = MailConfig {
+            transport: "Mailkube".into(),
+            ..Default::default()
+        };
+        let err = MailDispatcher::send(&config, "user@example.com", "Welcome", "<p>Hello</p>")
+            .await
+            .unwrap_err();
+        assert_eq!(err.to_string(), "Mailkube requires mail_api_key");
     }
 }

@@ -176,6 +176,14 @@ class TwoFactorController
 
         User::updateUser($userInfo['uuid'], ['last_ip' => CloudFlareRealIP::getRealIP(), 'two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']]);
 
+        // Enabling 2FA has to end the sessions that were opened without it, otherwise a
+        // session stolen before the switch keeps working and can even mint new ones.
+        // Legacy account-token cookies have no session row (currentId null): leave those alone.
+        $currentSessionId = \App\Chat\UserSession::currentId();
+        if ($currentSessionId !== null) {
+            \App\Chat\UserSession::revokeOthers((int) $userInfo['id'], $currentSessionId);
+        }
+
         Activity::createActivity([
             'user_uuid' => $userInfo['uuid'],
             'name' => 'two_fa_enabled',

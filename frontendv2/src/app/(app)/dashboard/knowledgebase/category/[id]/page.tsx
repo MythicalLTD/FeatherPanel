@@ -17,16 +17,21 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useState, useEffect, use } from 'react';
 import axios from 'axios';
-import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronRight, Pin, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/featherui/Button';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { ListPagination } from '@/components/featherui/ListPagination';
+import { getApiErrorMessage } from '@/lib/api-errors';
+import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { useDateFormatOptions } from '@/contexts/PreferencesContext';
+import { markdownExcerpt, readingMinutes } from '@/lib/knowledgebase';
 
 interface Category {
     id: number;
@@ -59,14 +64,19 @@ interface Pagination {
 export default function CategoryArticlesPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
     const { t } = useTranslation();
+    const dateOpts = useDateFormatOptions();
     const pathname = usePathname();
     const isPublicKnowledgebasePage = pathname.startsWith('/knowledgebase');
-    const knowledgebaseBasePath = pathname.startsWith('/knowledgebase') ? '/knowledgebase' : '/dashboard/knowledgebase';
+    const knowledgebaseBasePath = isPublicKnowledgebasePage ? '/knowledgebase' : '/dashboard/knowledgebase';
     const [category, setCategory] = useState<Category | null>(null);
     const [articles, setArticles] = useState<Article[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [pagination, setPagination] = useState<Pagination | null>(null);
+    const [query, setQuery] = useState('');
+    const [search, setSearch] = useState('');
 
     const { getWidgets, fetchWidgets } = usePluginWidgets('dashboard-knowledgebase-category');
 
@@ -75,31 +85,43 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
     }, [fetchWidgets]);
 
     useEffect(() => {
+        const timer = setTimeout(() => {
+            setSearch(query.trim());
+            setCurrentPage(1);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [query]);
+
+    useEffect(() => {
         const fetchArticles = async () => {
             setLoading(true);
             try {
                 const { data } = await axios.get(`/api/knowledgebase/categories/${id}/articles`, {
-                    params: { page: currentPage, limit: 10 },
+                    params: { page: currentPage, limit: 15, search: search || undefined },
                 });
+                setLoadError(null);
                 setCategory(data.data.category);
-                setArticles(data.data.articles || []);
+                const list: Article[] = data.data.articles || [];
+                // Pinned articles first; the API keeps its own order inside each group.
+                setArticles([...list.filter((a) => a.pinned === 'true'), ...list.filter((a) => a.pinned !== 'true')]);
                 setPagination({
                     current_page: data.data.pagination.current_page,
                     total_pages: data.data.pagination.total_pages,
                     has_next: data.data.pagination.has_next,
                     has_prev: data.data.pagination.has_prev,
-                    total: data.data.pagination.total,
+                    total: data.data.pagination.total ?? data.data.pagination.total_records ?? list.length,
                 });
             } catch (err) {
                 console.error('Failed to fetch articles:', err);
+                setLoadError(getApiErrorMessage(err, t, 'dashboard.knowledgebase.categoryLoadFailed'));
             } finally {
                 setLoading(false);
             }
         };
         fetchArticles();
-    }, [id, currentPage]);
+    }, [id, currentPage, search, reloadKey, t]);
 
-    if (loading) {
+    if (loading && !category) {
         return (
             <div className='flex h-[50vh] items-center justify-center'>
                 <div className='text-muted-foreground flex items-center gap-3'>
@@ -110,7 +132,9 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
         );
     }
 
-    if (!category) return null;
+    if (!category) {
+        return loadError ? <ErrorState message={loadError} onRetry={() => setReloadKey((k) => k + 1)} /> : null;
+    }
 
     return (
         <div
@@ -121,153 +145,134 @@ export default function CategoryArticlesPage({ params }: { params: Promise<{ id:
         >
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'top-of-page')} />
 
-            <div
-                className={cn(
-                    'flex flex-col justify-between gap-3 sm:flex-row sm:items-center',
-                    isPublicKnowledgebasePage &&
-                        'border-border/60 from-card via-card/90 to-primary/5 rounded-2xl border bg-linear-to-b p-5 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.65)] md:p-7',
-                )}
-            >
-                <div className='flex items-center gap-4'>
-                    <Link href={knowledgebaseBasePath}>
-                        <Button variant='ghost' size='icon' className='h-9 w-9 rounded-full'>
-                            <ChevronLeft className='h-4 w-4' />
-                        </Button>
-                    </Link>
-                    <div>
-                        <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>{category.name}</h1>
+            <nav aria-label={t('dashboard.knowledgebase.title')} className='text-muted-foreground text-sm'>
+                <Link
+                    href={knowledgebaseBasePath}
+                    className='hover:text-foreground inline-flex items-center gap-1.5 transition-colors'
+                >
+                    <ArrowLeft className='h-3.5 w-3.5' />
+                    {t('dashboard.knowledgebase.title')}
+                </Link>
+            </nav>
+
+            <header className='flex flex-col gap-4 sm:flex-row sm:items-end'>
+                <div className='flex min-w-0 flex-1 items-start gap-4'>
+                    <span className='border-border/70 text-muted-foreground flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border'>
+                        {category.icon ? (
+                            <span className='relative h-6 w-6 overflow-hidden rounded-sm'>
+                                <Image src={category.icon} fill unoptimized alt='' className='object-cover' />
+                            </span>
+                        ) : (
+                            <BookOpen className='h-5 w-5' />
+                        )}
+                    </span>
+                    <div className='min-w-0'>
+                        <h1 className='text-xl font-semibold tracking-tight sm:text-2xl'>{category.name}</h1>
                         {category.description && (
                             <p className='text-muted-foreground mt-1 text-sm'>{category.description}</p>
                         )}
-                    </div>
-                </div>
-                <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'after-header')} />
-            </div>
-
-            <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'before-articles-list')} />
-            {pagination && pagination.total_pages > 1 && (
-                <div className='fp-surface-solid flex items-center justify-between gap-4 rounded-xl border px-4 py-3'>
-                    <Button
-                        variant='outline'
-                        size='sm'
-                        disabled={!pagination.has_prev}
-                        onClick={() => setCurrentPage((p) => p - 1)}
-                        className='gap-1.5'
-                    >
-                        <ChevronLeft className='h-4 w-4' />
-                        {t('dashboard.knowledgebase.previous')}
-                    </Button>
-                    <span className='text-sm font-medium'>
-                        {currentPage} / {pagination.total_pages}
-                    </span>
-                    <Button
-                        variant='outline'
-                        size='sm'
-                        disabled={!pagination.has_next}
-                        onClick={() => setCurrentPage((p) => p + 1)}
-                        className='gap-1.5'
-                    >
-                        {t('dashboard.knowledgebase.next')}
-                        <ChevronRight className='h-4 w-4' />
-                    </Button>
-                </div>
-            )}
-            {articles.length === 0 ? (
-                <div className='border-border/50 bg-card/10 rounded-xl border border-dashed py-24 text-center'>
-                    <div className='bg-primary/10 mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full'>
-                        <BookOpen className='text-primary h-8 w-8' />
-                    </div>
-                    <h3 className='mb-2 text-xl font-medium'>{t('dashboard.knowledgebase.noArticles')}</h3>
-                    <p className='text-muted-foreground mx-auto max-w-sm'>
-                        {t('dashboard.knowledgebase.no_articles_desc')}
-                    </p>
-                </div>
-            ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
-                    <div className='divide-border/50 divide-y'>
-                        {articles.map((article) => (
-                            <Link
-                                key={article.id}
-                                href={`${knowledgebaseBasePath}/article/${article.id}`}
-                                className='block'
-                            >
-                                <div className='group hover:border-l-primary flex cursor-pointer flex-col justify-between gap-3 border-l-2 border-l-transparent p-4 transition-all duration-200 hover:bg-white/2 sm:flex-row sm:items-center'>
-                                    <div className='flex flex-1 items-center gap-4'>
-                                        <div className='bg-primary/5 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110'>
-                                            {article.icon ? (
-                                                <div className='relative h-5 w-5 overflow-hidden rounded-sm'>
-                                                    <Image
-                                                        src={article.icon}
-                                                        fill
-                                                        unoptimized
-                                                        alt={article.title}
-                                                        className='object-cover'
-                                                    />
-                                                </div>
-                                            ) : (
-                                                <BookOpen className='h-5 w-5' />
-                                            )}
-                                        </div>
-                                        <div className='min-w-0'>
-                                            <h3 className='text-foreground group-hover:text-primary truncate text-sm font-semibold transition-colors md:text-[0.95rem]'>
-                                                {article.title}
-                                            </h3>
-                                            {article.pinned === 'true' && (
-                                                <Badge className='bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase transition-colors'>
-                                                    {t('dashboard.knowledgebase.pinned')}
-                                                </Badge>
-                                            )}
-                                            <div className='text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]'>
-                                                <span>{new Date(article.updated_at).toLocaleDateString()}</span>
-                                                {article.slug && (
-                                                    <>
-                                                        <span className='hidden sm:inline'>•</span>
-                                                        <span className='font-mono'>{article.slug}</span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className='flex translate-x-1 transform items-center gap-2 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100'>
-                                        <div className='border-border/50 border-l pl-4'>
-                                            <ChevronRight className='text-primary h-4 w-4' />
-                                        </div>
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-
-                    {pagination && pagination.total_pages > 1 && (
-                        <div className='border-border/50 bg-muted/20 flex items-center justify-between border-t p-3'>
-                            <p className='text-muted-foreground text-sm'>
-                                {currentPage} / {pagination.total_pages}
+                        {pagination && (
+                            <p className='text-muted-foreground mt-1 text-xs'>
+                                {t('dashboard.knowledgebase.article_count', { count: String(pagination.total) })}
                             </p>
-                            <div className='flex gap-2'>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    className='border-border/50 h-9'
-                                    disabled={!pagination.has_prev}
-                                    onClick={() => setCurrentPage((p) => p - 1)}
-                                >
-                                    <ChevronLeft className='mr-1 h-4 w-4' />
-                                    {t('dashboard.knowledgebase.previous')}
-                                </Button>
-                                <Button
-                                    variant='outline'
-                                    size='sm'
-                                    className='border-border/50 h-9'
-                                    disabled={!pagination.has_next}
-                                    onClick={() => setCurrentPage((p) => p + 1)}
-                                >
-                                    {t('dashboard.knowledgebase.next')}
-                                    <ChevronRight className='ml-1 h-4 w-4' />
-                                </Button>
-                            </div>
-                        </div>
+                        )}
+                    </div>
+                </div>
+                <div className='relative w-full sm:w-72'>
+                    <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
+                    <input
+                        type='search'
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={t('dashboard.knowledgebase.search_category')}
+                        aria-label={t('dashboard.knowledgebase.search_category')}
+                        className='fp-surface-field placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-primary/15 h-10 w-full rounded-lg border pr-9 pl-9 text-sm transition-colors outline-none focus:ring-2 [&::-webkit-search-cancel-button]:hidden'
+                    />
+                    {query && (
+                        <button
+                            type='button'
+                            onClick={() => setQuery('')}
+                            aria-label={t('common.clear')}
+                            className='text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5'
+                        >
+                            <X className='h-3.5 w-3.5' />
+                        </button>
                     )}
                 </div>
+            </header>
+            <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'after-header')} />
+
+            <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'before-articles-list')} />
+            {articles.length === 0 ? (
+                search ? (
+                    <div className='fp-surface text-muted-foreground rounded-lg border px-4 py-8 text-center text-sm'>
+                        {t('dashboard.knowledgebase.no_results')}
+                    </div>
+                ) : (
+                    <EmptyState
+                        icon={BookOpen}
+                        title={t('dashboard.knowledgebase.noArticles')}
+                        description={t('dashboard.knowledgebase.no_articles_desc')}
+                    />
+                )
+            ) : (
+                <ul
+                    className={cn(
+                        'fp-surface divide-border/60 divide-y overflow-hidden rounded-lg border transition-opacity',
+                        loading && 'opacity-60',
+                    )}
+                >
+                    {articles.map((article) => {
+                        const excerpt = markdownExcerpt(article.content, 180);
+                        const isPinned = article.pinned === 'true';
+                        return (
+                            <li key={article.id}>
+                                <Link
+                                    href={`${knowledgebaseBasePath}/article/${article.id}`}
+                                    className='group hover:bg-foreground/[0.03] focus-visible:ring-ring flex items-start gap-4 px-4 py-4 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-5'
+                                >
+                                    <div className='min-w-0 flex-1'>
+                                        <div className='flex min-w-0 items-center gap-2'>
+                                            {isPinned && (
+                                                <Pin
+                                                    className='text-muted-foreground h-3.5 w-3.5 shrink-0'
+                                                    aria-label={t('dashboard.knowledgebase.pinned')}
+                                                />
+                                            )}
+                                            <h2 className='truncate text-sm font-semibold sm:text-[0.95rem]'>
+                                                {article.title}
+                                            </h2>
+                                        </div>
+                                        {excerpt && (
+                                            <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>{excerpt}</p>
+                                        )}
+                                        <p className='text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 text-xs'>
+                                            <span title={formatDateTimeInTz(article.updated_at, dateOpts)}>
+                                                {t('dashboard.knowledgebase.updated', {
+                                                    time: formatRelativeTime(article.updated_at, dateOpts),
+                                                })}
+                                            </span>
+                                            <span aria-hidden>·</span>
+                                            <span>
+                                                {t('dashboard.knowledgebase.read_time', {
+                                                    count: String(readingMinutes(article.content)),
+                                                })}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <ChevronRight className='text-muted-foreground group-hover:text-foreground mt-1 h-4 w-4 shrink-0 transition-colors' />
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            {pagination && pagination.total_pages > 1 && (
+                <ListPagination
+                    page={currentPage}
+                    totalPages={pagination.total_pages}
+                    onPageChange={(next) => setCurrentPage(next)}
+                />
             )}
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'after-articles-list')} />
             <WidgetRenderer widgets={getWidgets('dashboard-knowledgebase-category', 'bottom-of-page')} />

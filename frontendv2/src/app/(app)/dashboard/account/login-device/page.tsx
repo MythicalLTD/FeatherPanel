@@ -313,8 +313,8 @@ function LoginDeviceContent() {
             </button>
 
             <div className='space-y-2 text-center'>
-                <div className='bg-primary/12 text-primary mx-auto flex h-12 w-12 items-center justify-center rounded-2xl'>
-                    <Smartphone className='h-6 w-6' />
+                <div className='bg-primary/12 text-primary mx-auto flex h-10 w-10 items-center justify-center rounded-lg'>
+                    <Smartphone className='h-5 w-5' />
                 </div>
                 <h1 className='text-foreground text-2xl font-semibold tracking-tight'>
                     {t('account.loginDevice.title')}
@@ -324,7 +324,7 @@ function LoginDeviceContent() {
 
             <form
                 data-fp-save-shortcut
-                className='border-border bg-card space-y-4 rounded-2xl border p-5 shadow-xl'
+                className='fp-surface space-y-4 rounded-lg border p-5 shadow-sm'
                 onSubmit={(e) => {
                     e.preventDefault();
                     void claimCode(userCode);
@@ -337,7 +337,7 @@ function LoginDeviceContent() {
                     placeholder='XXXX-XXXX'
                     autoComplete='one-time-code'
                     inputMode='text'
-                    className='text-center font-mono text-xl tracking-[0.2em]'
+                    className='text-center font-mono text-xl tracking-wide'
                     autoFocus
                 />
                 {error ? (
@@ -345,7 +345,7 @@ function LoginDeviceContent() {
                         {error}
                     </p>
                 ) : null}
-                <Button type='submit' className='h-12 w-full' loading={claiming}>
+                <Button type='submit' className='w-full' loading={claiming}>
                     {t('account.loginDevice.continue')}
                 </Button>
             </form>

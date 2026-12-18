@@ -21,6 +21,7 @@ import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
 import { PageCard } from '@/components/featherui/PageCard';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Settings, RefreshCw, Save, Bell, Shield, Ban, Activity, Gauge } from 'lucide-react';
@@ -68,6 +69,8 @@ const ConfigTab = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [config, setConfig] = useState<ZeroTrustConfig>({});
+    const [configLoaded, setConfigLoaded] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const [ignoredExtensionsText, setIgnoredExtensionsText] = useState('');
     const [ignoredFilesText, setIgnoredFilesText] = useState('');
@@ -89,6 +92,8 @@ const ConfigTab = () => {
             const { data } = await axios.get('/api/admin/featherzerotrust/config');
             const fetchedConfig = data.data || {};
             setConfig(fetchedConfig);
+            setConfigLoaded(true);
+            setLoadError(null);
 
             setIgnoredExtensionsText(fetchedConfig.ignored_extensions?.join(', '));
             setIgnoredFilesText(fetchedConfig.ignored_files?.join(', '));
@@ -105,7 +110,9 @@ const ConfigTab = () => {
             setMalwareBazaarBlockedTagsText(fetchedConfig.malwarebazaar_blocked_tags?.join(', '));
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            toast.error(getApiErrorMessage(err, t, 'admin.featherzerotrust.config.messages.loadFailed'));
+            const message = getApiErrorMessage(err, t, 'admin.featherzerotrust.config.messages.loadFailed');
+            setLoadError(message);
+            toast.error(message);
         } finally {
             setLoading(false);
         }
@@ -213,12 +220,17 @@ const ConfigTab = () => {
         );
     }
 
+    // Without the stored config the form would show blanks that Save would write over the real settings.
+    if (!configLoaded) {
+        return <ErrorState message={loadError ?? ''} onRetry={() => void fetchConfig()} />;
+    }
+
     const actions = (
         <div className='flex flex-wrap gap-2'>
-            <Button variant='outline' size='sm' className='h-11' onClick={() => void resetConfig()} disabled={saving}>
+            <Button variant='outline' size='sm' onClick={() => void resetConfig()} disabled={saving}>
                 {t('admin.featherzerotrust.config.resetDefaults')}
             </Button>
-            <Button size='sm' className='h-11' onClick={() => void saveConfig()} disabled={saving}>
+            <Button size='sm' onClick={() => void saveConfig()} disabled={saving}>
                 {saving ? <RefreshCw className='mr-2 h-4 w-4 animate-spin' /> : <Save className='mr-2 h-4 w-4' />}
                 {t('admin.featherzerotrust.config.saveChanges')}
             </Button>
@@ -239,7 +251,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.basicSettings')} icon={Settings}>
                 <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.systemEnabled')}
@@ -254,7 +266,7 @@ const ConfigTab = () => {
                         />
                     </div>
 
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.autoSuspend')}
@@ -274,7 +286,7 @@ const ConfigTab = () => {
                         <Input
                             type='number'
                             variant='surface'
-                            className='h-11'
+
                             value={config.scan_interval || ''}
                             onChange={(e) => setConfig({ ...config, scan_interval: parseInt(e.target.value) || 0 })}
                             placeholder='15'
@@ -289,7 +301,7 @@ const ConfigTab = () => {
                         <Input
                             type='number'
                             variant='surface'
-                            className='h-11'
+
                             value={config.max_depth || ''}
                             onChange={(e) => setConfig({ ...config, max_depth: parseInt(e.target.value) || 0 })}
                             placeholder='10'
@@ -304,7 +316,7 @@ const ConfigTab = () => {
                         <Input
                             type='number'
                             variant='surface'
-                            className='h-11'
+
                             value={config.max_file_size || ''}
                             onChange={(e) => setConfig({ ...config, max_file_size: parseInt(e.target.value) || 0 })}
                             placeholder='0 for unlimited'
@@ -319,7 +331,7 @@ const ConfigTab = () => {
                         <Input
                             type='number'
                             variant='surface'
-                            className='h-11'
+
                             value={config.max_jar_size || ''}
                             onChange={(e) => setConfig({ ...config, max_jar_size: parseInt(e.target.value) || 0 })}
                             placeholder={t('ui.admin.featherzerotrust.tabs.configTab.smallJARsAreSuspicious')}
@@ -333,7 +345,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.notifications')} icon={Bell}>
                 <div className='space-y-4'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.discordWebhook')}
@@ -352,7 +364,7 @@ const ConfigTab = () => {
                             <Label>{t('admin.featherzerotrust.config.webhookUrl')}</Label>
                             <Input
                                 variant='surface'
-                                className='h-11'
+
                                 value={config.webhook_url || ''}
                                 onChange={(e) => setConfig({ ...config, webhook_url: e.target.value })}
                                 placeholder='https://discord.com/api/webhooks/...'
@@ -364,7 +376,7 @@ const ConfigTab = () => {
 
             <PageCard title={t('admin.featherzerotrust.config.malwarebazaar.title')} icon={Shield}>
                 <div className='space-y-4'>
-                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                    <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                         <div className='min-w-0 space-y-0.5'>
                             <Label className='text-sm font-medium'>
                                 {t('admin.featherzerotrust.config.malwarebazaar.enable')}
@@ -387,7 +399,7 @@ const ConfigTab = () => {
                                     type='password'
                                     data-fp-sensitive=''
                                     variant='surface'
-                                    className='h-11'
+
                                     value={config.malwarebazaar_api_key || ''}
                                     onChange={(e) => setConfig({ ...config, malwarebazaar_api_key: e.target.value })}
                                     placeholder={t('admin.featherzerotrust.config.malwarebazaar.apiKeyPlaceholder')}
@@ -400,7 +412,7 @@ const ConfigTab = () => {
                             <div className='space-y-2'>
                                 <Label>{t('admin.featherzerotrust.config.malwarebazaar.selector')}</Label>
                                 <select
-                                    className='border-border bg-background flex h-11 w-full rounded-xl border px-3 text-sm'
+                                    className='fp-field w-full'
                                     value={config.malwarebazaar_selector || '100'}
                                     onChange={(e) =>
                                         setConfig({
@@ -416,7 +428,7 @@ const ConfigTab = () => {
                                         {t('admin.featherzerotrust.config.malwarebazaar.selectorOptions.lastHour')}
                                     </option>
                                 </select>
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.selectorDesc')}
                                 </p>
                             </div>
@@ -441,7 +453,7 @@ const ConfigTab = () => {
                                         'admin.featherzerotrust.config.malwarebazaar.importLimitPlaceholder',
                                     )}
                                 />
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.importLimitDesc')}
                                 </p>
                             </div>
@@ -460,7 +472,7 @@ const ConfigTab = () => {
                                         'admin.featherzerotrust.config.malwarebazaar.defaultDetectionTypePlaceholder',
                                     )}
                                 />
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.defaultDetectionTypeDesc')}
                                 </p>
                             </div>
@@ -481,7 +493,7 @@ const ConfigTab = () => {
                                         'admin.featherzerotrust.config.malwarebazaar.maxAgeHoursPlaceholder',
                                     )}
                                 />
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.maxAgeHoursDesc')}
                                 </p>
                             </div>
@@ -496,7 +508,7 @@ const ConfigTab = () => {
                                     )}
                                     className='min-h-[80px] font-mono text-xs'
                                 />
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.allowedFileTypesDesc')}
                                 </p>
                             </div>
@@ -511,7 +523,7 @@ const ConfigTab = () => {
                                     )}
                                     className='min-h-[80px] font-mono text-xs'
                                 />
-                                <p className='text-muted-foreground text-[10px]'>
+                                <p className='text-muted-foreground text-xs'>
                                     {t('admin.featherzerotrust.config.malwarebazaar.blockedTagsDesc')}
                                 </p>
                             </div>
@@ -519,7 +531,7 @@ const ConfigTab = () => {
                     )}
                     {config.malwarebazaar_enabled && (
                         <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                                 <div className='min-w-0 space-y-0.5'>
                                     <Label className='text-sm font-medium'>
                                         {t('admin.featherzerotrust.config.malwarebazaar.autoConfirm')}
@@ -536,7 +548,7 @@ const ConfigTab = () => {
                                 />
                             </div>
 
-                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-xl border p-4'>
+                            <div className='fp-surface-solid flex items-center justify-between gap-3 rounded-lg border p-4'>
                                 <div className='min-w-0 space-y-0.5'>
                                     <Label className='text-sm font-medium'>
                                         {t('admin.featherzerotrust.config.malwarebazaar.requireSignature')}
@@ -644,7 +656,7 @@ const ConfigTab = () => {
                             type='number'
                             step='0.01'
                             variant='surface'
-                            className='h-11'
+
                             value={config.high_cpu_threshold || ''}
                             onChange={(e) =>
                                 setConfig({ ...config, high_cpu_threshold: parseFloat(e.target.value) || 0 })
@@ -656,7 +668,7 @@ const ConfigTab = () => {
                         <Input
                             type='number'
                             variant='surface'
-                            className='h-11'
+
                             value={config.high_network_usage || ''}
                             onChange={(e) =>
                                 setConfig({ ...config, high_network_usage: parseInt(e.target.value) || 0 })
@@ -669,7 +681,7 @@ const ConfigTab = () => {
                             type='number'
                             step='0.1'
                             variant='surface'
-                            className='h-11'
+
                             value={config.small_volume_size || ''}
                             onChange={(e) =>
                                 setConfig({ ...config, small_volume_size: parseFloat(e.target.value) || 0 })
@@ -680,11 +692,11 @@ const ConfigTab = () => {
             </PageCard>
 
             <div className='flex flex-wrap gap-2'>
-                <Button className='h-11' onClick={() => void saveConfig()} disabled={saving}>
+                <Button onClick={() => void saveConfig()} disabled={saving}>
                     {saving ? <RefreshCw className='mr-2 h-4 w-4 animate-spin' /> : <Save className='mr-2 h-4 w-4' />}
                     {t('admin.featherzerotrust.config.saveChanges')}
                 </Button>
-                <Button variant='outline' className='h-11' onClick={() => void fetchConfig()} disabled={saving}>
+                <Button variant='outline' onClick={() => void fetchConfig()} disabled={saving}>
                     {t('admin.featherzerotrust.config.discardChanges')}
                 </Button>
             </div>

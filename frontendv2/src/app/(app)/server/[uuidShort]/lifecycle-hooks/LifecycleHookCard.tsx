@@ -16,6 +16,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 
@@ -67,18 +68,16 @@ export function LifecycleHookCard({
                 }
             }}
             className={cn(
-                'group flex w-full cursor-pointer flex-col rounded-2xl border p-4 text-left transition-all sm:p-5',
-                'bg-card/40 hover:bg-card/60 backdrop-blur-sm',
+                'group flex w-full cursor-pointer flex-col rounded-lg border p-4 text-left transition-colors',
+                'fp-surface hover:bg-foreground/[0.02]',
                 'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                isSelected
-                    ? 'border-primary/50 ring-primary/30 shadow-primary/5 shadow-lg ring-1'
-                    : 'border-border/30 hover:border-primary/25',
+                isSelected ? 'border-primary/50 ring-primary/30 ring-1' : 'hover:border-foreground/20',
             )}
         >
             <div className='flex items-start gap-3 sm:gap-4'>
                 <div
                     className={cn(
-                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12',
                         isSelected ? 'bg-primary/20 text-primary' : 'bg-primary/10 text-primary',
                     )}
                 >
@@ -92,16 +91,16 @@ export function LifecycleHookCard({
             </div>
 
             <div className='mt-4 flex flex-wrap items-center gap-2'>
-                <span
+                <Badge
                     className={cn(
-                        'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+                        'inline-flex items-center',
                         isActive
-                            ? 'border-green-500/20 bg-green-500/10 text-green-400'
+                            ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                             : 'text-muted-foreground border-border/60 bg-muted/40',
                     )}
                 >
                     {isActive ? enabledLabel : disabledLabel}
-                </span>
+                </Badge>
                 {isSelected ? (
                     <span className='border-primary/30 bg-primary/15 text-primary inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium'>
                         {selectedLabel}

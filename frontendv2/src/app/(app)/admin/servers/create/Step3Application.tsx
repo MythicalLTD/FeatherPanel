@@ -80,13 +80,13 @@ export function Step3Application({
                     <div className='space-y-3'>
                         <Label className='flex items-center gap-1.5'>
                             {t('admin.servers.form.realm')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <div className='flex gap-2'>
                             <div
                                 role='button'
                                 tabIndex={0}
-                                className='bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 cursor-pointer items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+                                className='fp-surface-inset focus-visible:ring-ring flex h-9 flex-1 cursor-pointer items-center rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
                                 onClick={openRealmModal}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' || e.key === ' ') {
@@ -108,7 +108,13 @@ export function Step3Application({
                                     </span>
                                 )}
                             </div>
-                            <Button type='button' size='icon' onClick={openRealmModal}>
+                            <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
+                                type='button'
+                                size='icon'
+                                onClick={openRealmModal}
+                            >
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>
@@ -117,14 +123,14 @@ export function Step3Application({
                     <div className={cn('space-y-3', !formData.realmId && 'pointer-events-none opacity-50')}>
                         <Label className='flex items-center gap-1.5'>
                             {t('admin.servers.form.spell')}
-                            <span className='font-bold text-red-500'>*</span>
+                            <span className='font-semibold text-red-500'>*</span>
                         </Label>
                         <div className='flex gap-2'>
                             <div
                                 role='button'
                                 tabIndex={formData.realmId ? 0 : -1}
                                 className={cn(
-                                    'bg-muted/30 border-border/50 focus-visible:ring-ring flex h-11 flex-1 items-center rounded-xl border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                    'fp-surface-inset focus-visible:ring-ring flex h-11 flex-1 items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                     formData.realmId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
                                 )}
                                 onClick={openSpellModal}
@@ -149,7 +155,14 @@ export function Step3Application({
                                     </span>
                                 )}
                             </div>
-                            <Button type='button' size='icon' onClick={openSpellModal} disabled={!formData.realmId}>
+                            <Button
+                                aria-label={t('common.search')}
+                                variant='outline'
+                                type='button'
+                                size='icon'
+                                onClick={openSpellModal}
+                                disabled={!formData.realmId}
+                            >
                                 <Search className='h-4 w-4' />
                             </Button>
                         </div>
@@ -172,12 +185,14 @@ export function Step3Application({
                     icon={Binary}
                     className='animate-in fade-in-0 slide-in-from-right-4 duration-500'
                 >
-                    <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+                    <div className='grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3'>
                         {spellVariablesData.map((v) => (
                             <div key={v.id} className='space-y-3'>
                                 <Label className='flex items-center gap-1.5'>
                                     {v.name}
-                                    {v.rules.includes('required') && <span className='font-bold text-red-500'>*</span>}
+                                    {v.rules.includes('required') && (
+                                        <span className='font-semibold text-red-500'>*</span>
+                                    )}
                                 </Label>
                                 <Input
                                     value={formData.spellVariables[v.env_variable] || ''}
@@ -191,7 +206,7 @@ export function Step3Application({
                                         }))
                                     }
                                     placeholder={v.default_value}
-                                    className='bg-muted/30 h-11'
+                                    className='bg-muted/30'
                                 />
                                 <p className='text-muted-foreground text-xs'>{v.description}</p>
                             </div>

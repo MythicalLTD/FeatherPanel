@@ -21,16 +21,21 @@ use App\Chat\Node;
 use App\Chat\Mount;
 use App\Chat\Realm;
 use App\Chat\Spell;
+use App\Chat\Device;
 use App\Chat\Server;
 use App\Chat\Allocation;
 use App\Chat\ServerVariable;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
+use App\Helpers\ServerBandwidth;
 use App\Chat\ServerCustomVariable;
+use App\Services\Server\CrashPolicy;
 use App\Helpers\WingsFileTrashConfig;
 use App\Plugins\Events\Events\WingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Spells\SpellConfigurationResolver;
+use App\Services\FeatherProxy\FeatherProxySpellSync;
 
 #[OA\Schema(
     schema: 'WingsServerConfig',
@@ -171,6 +176,15 @@ class WingsServerInfoController
             return ApiResponse::error('Spell not found', 'SPELL_NOT_FOUND', 404);
         }
 
+        // Spell configurations matching this server (none configured: the spell is unchanged)
+        $scoped = SpellConfigurationResolver::forServer($spell, $server, $node);
+
+        // Private networks that add servers through spell configurations. Wings asks for this
+        // configuration right before it creates the container, so a server that just joined is
+        // pushed to the FeatherProxy agents first and its container starts attached.
+        FeatherProxySpellSync::sync($server, $node);
+        $spell = $scoped['spell'];
+
         // Get realm information
         $realm = Realm::getById($server['realms_id']);
         if (!$realm) {
@@ -187,6 +201,9 @@ class WingsServerInfoController
         }
 
         $environment = ServerCustomVariable::mergeInto($environment, (int) $server['id'], (int) $server['spell_id']);
+        if ($scoped['environment'] !== []) {
+            $environment = array_replace($environment, $scoped['environment']);
+        }
 
         // Add default environment variables based on database fields
         $environment['P_SERVER_LOCATION'] = $node['location_id'] ?? '';
@@ -201,7 +218,9 @@ class WingsServerInfoController
 
         // Parse spell startup configuration (from spell.startup field)
         // Prefer server-specific startup command if set, otherwise fallback to spell startup
-        if (!empty($server['startup'])) {
+        if ($scoped['startup'] !== null) {
+            $startupCommand = $scoped['startup'] . ' # Added by FeatherPanel (Spell Configuration)';
+        } elseif (!empty($server['startup'])) {
             $startupCommand = $server['startup'] . ' # Added by FeatherPanel (Server Startup)';
         } elseif (!empty($spell['startup'])) {
             $startupCommand = $spell['startup'] . ' # Added by FeatherPanel (Spell Startup)';
@@ -250,6 +269,9 @@ class WingsServerInfoController
             if ($resolvedImage !== null) {
                 $dockerImage = $resolvedImage;
             }
+        }
+        if ($scoped['docker_image'] !== null) {
+            $dockerImage = $scoped['docker_image'];
         }
 
         // Parse spell config files
@@ -442,8 +464,6 @@ class WingsServerInfoController
                 'requires_rebuild' => false,
             ],
             'file_trash' => WingsFileTrashConfig::forWings(),
-            // Crash auto restart is opt-out per server; Wings skips the restart when false.
-            'crash_detection_enabled' => (int) ($server['crash_auto_restart'] ?? 1) === 1,
             'fastdl' => [
                 'enabled' => !empty($server['fastdl_enabled']),
                 'directory' => (string) ($server['fastdl_directory'] ?? 'fastdl'),
@@ -453,10 +473,19 @@ class WingsServerInfoController
                 'manually_stopped' => !empty($server['manually_stopped']),
                 'delay' => (int) ($server['auto_start_delay'] ?? 0),
             ],
+            // Transfer quota and speed limit; Wings without bandwidth support ignores it.
+            'bandwidth' => ServerBandwidth::forWings($server),
         ];
         $wingsMounts = Mount::getWingsMountsForServer((int) $server['id']);
         // Always include mounts (even empty): Calagopus wings-rs requires the field.
         $settingsBlock['mounts'] = $wingsMounts;
+        // Crash auto restart (crash_detection_enabled) and restart limits from the crash policy.
+        $settingsBlock = CrashPolicy::applyToWingsPayload($settingsBlock, $server, $spell);
+        // Host devices are only sent when the server has any.
+        $settingsBlockDevices = Device::getWingsDevicesForServer((int) $server['id'], (int) $server['node_id']);
+        if ($settingsBlockDevices !== []) {
+            $settingsBlock['devices'] = $settingsBlockDevices;
+        }
 
         $wingsConfig = [
             'settings' => $settingsBlock,

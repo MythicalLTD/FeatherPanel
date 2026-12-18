@@ -114,11 +114,11 @@ export function BannedPlayersEditor({
     };
 
     return (
-        <Card className='fp-surface flex flex-col overflow-hidden rounded-xl border'>
+        <Card className='fp-surface flex flex-col overflow-hidden rounded-lg border'>
             <CardHeader className='border-border/10 shrink-0 border-b pb-6'>
                 <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
                     <div className='space-y-2'>
-                        <CardTitle className='text-2xl font-bold'>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
                             {t('files.editors.bannedPlayersConfig.title')}
                         </CardTitle>
                         <CardDescription className='text-muted-foreground text-sm'>
@@ -141,7 +141,7 @@ export function BannedPlayersEditor({
             </CardHeader>
             <div className='flex-1 space-y-6 overflow-y-auto p-6'>
                 <section className='space-y-3'>
-                    <div className='border-destructive/20 bg-destructive/5 text-muted-foreground rounded-xl border p-4 text-sm'>
+                    <div className='border-destructive/20 bg-destructive/5 text-muted-foreground rounded-lg border p-4 text-sm'>
                         {t('files.editors.bannedPlayersConfig.notice')}
                     </div>
                     <div className='flex justify-end'>
@@ -151,18 +151,18 @@ export function BannedPlayersEditor({
                         </Button>
                     </div>
                     {entries.length === 0 && (
-                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-xl border border-dashed p-8 text-center text-sm'>
+                        <div className='border-border/30 text-muted-foreground bg-muted/10 rounded-lg border border-dashed p-8 text-center text-sm'>
                             {t('files.editors.bannedPlayersConfig.emptyState')}
                         </div>
                     )}
                     {entries.map((entry, index) => (
                         <div
                             key={`banned-player-${index}`}
-                            className='bg-muted/10 border-border/20 hover:border-border/40 space-y-4 rounded-xl border p-5 transition-all'
+                            className='fp-surface-inset hover:border-border/40 space-y-4 rounded-lg border p-5 transition-all'
                         >
                             <div className='flex items-start justify-between gap-4'>
                                 <div className='flex-1 space-y-2'>
-                                    <Label className='text-sm font-semibold'>
+                                    <Label className='text-sm font-medium'>
                                         {t('files.editors.bannedPlayersConfig.fields.uuid')}
                                     </Label>
                                     <Input
@@ -174,6 +174,7 @@ export function BannedPlayersEditor({
                                     />
                                 </div>
                                 <Button
+                                    aria-label={t('common.delete')}
                                     variant='ghost'
                                     size='sm'
                                     className='text-muted-foreground hover:text-destructive'
@@ -185,7 +186,7 @@ export function BannedPlayersEditor({
                             </div>
                             <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bannedPlayersConfig.fields.name')}
                                     </label>
                                     <Input
@@ -197,7 +198,7 @@ export function BannedPlayersEditor({
                                     />
                                 </div>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bannedPlayersConfig.fields.source')}
                                     </label>
                                     <Input
@@ -213,7 +214,7 @@ export function BannedPlayersEditor({
                             </div>
                             <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bannedPlayersConfig.fields.created')}
                                     </label>
                                     <Input
@@ -225,7 +226,7 @@ export function BannedPlayersEditor({
                                     />
                                 </div>
                                 <div className='space-y-3'>
-                                    <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                    <label className='text-sm font-medium'>
                                         {t('files.editors.bannedPlayersConfig.fields.expires')}
                                     </label>
                                     <Input
@@ -238,7 +239,7 @@ export function BannedPlayersEditor({
                                 </div>
                             </div>
                             <div className='space-y-3'>
-                                <label className='text-muted-foreground ml-1 text-xs font-medium'>
+                                <label className='text-sm font-medium'>
                                     {t('files.editors.bannedPlayersConfig.fields.reason')}
                                 </label>
                                 <Textarea

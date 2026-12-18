@@ -28,7 +28,7 @@ export function TableSkeleton({ count = 5, className }: TableSkeletonProps) {
     const rows = Array.from({ length: count });
     return (
         <div className={cn('animate-in fade-in duration-300 motion-reduce:animate-none', className)} aria-hidden>
-            <div className='fp-surface-solid hidden overflow-hidden rounded-xl border lg:block'>
+            <div className='fp-surface-solid hidden overflow-hidden rounded-lg border lg:block'>
                 <div className='flex items-center gap-6 border-b border-[var(--fp-surface-border)] px-4 py-3'>
                     <div className={cn(pulse, 'h-3 w-24 rounded')} />
                     <div className={cn(pulse, 'h-3 w-16 rounded')} />
@@ -54,7 +54,7 @@ export function TableSkeleton({ count = 5, className }: TableSkeletonProps) {
             </div>
             <div className='space-y-2 lg:hidden'>
                 {rows.map((_, i) => (
-                    <div key={i} className='fp-surface-solid rounded-xl border p-3.5'>
+                    <div key={i} className='fp-surface-solid rounded-lg border p-3.5'>
                         <div className='flex items-center gap-3'>
                             <div className={cn(pulse, 'h-9 w-9 shrink-0 rounded-lg')} />
                             <div className='min-w-0 flex-1 space-y-2'>

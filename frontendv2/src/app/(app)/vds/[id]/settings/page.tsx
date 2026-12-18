@@ -62,7 +62,7 @@ interface ReinstallTemplate {
 /** Title + hint on the left, control on the right (same pattern as VDS firewall). */
 function OptionRow({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
     return (
-        <div className='fp-surface-inset flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+        <div className='flex flex-col gap-3 py-3.5 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
             <div className='min-w-0 space-y-0.5'>
                 <p className='text-sm font-medium'>{title}</p>
                 <p className='text-muted-foreground text-sm'>{hint}</p>
@@ -383,8 +383,8 @@ export default function VdsSettingsPage() {
                             {t('vds.settings.hardware.loading')}
                         </div>
                     ) : (
-                        <div className='space-y-3'>
-                            <div className='fp-surface-inset space-y-2 rounded-xl border p-4'>
+                        <div className='divide-border/60 divide-y'>
+                            <div className='space-y-2 pb-3.5'>
                                 <Select
                                     label={t('vds.settings.hardware.bios_label')}
                                     value={biosMode}
@@ -449,10 +449,10 @@ export default function VdsSettingsPage() {
             {isQemu && (
                 <Link
                     href={`/vds/${id}/boot`}
-                    className='fp-surface group hover:bg-muted/20 focus-visible:ring-primary flex items-center gap-3 rounded-xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
+                    className='fp-surface group hover:bg-muted/20 focus-visible:ring-primary flex items-center gap-3 rounded-lg border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-5'
                 >
                     <span className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
-                        <HardDrive className='text-primary h-5 w-5' />
+                        <HardDrive className='h-4 w-4' />
                     </span>
                     <span className='min-w-0 flex-1'>
                         <span className='block text-base font-semibold tracking-tight'>{t('vds.boot.title')}</span>
@@ -514,7 +514,7 @@ export default function VdsSettingsPage() {
                                         aria-checked={selected}
                                         onClick={() => setSelectedTemplate(tpl.id)}
                                         className={cn(
-                                            'flex min-h-11 items-start gap-3 rounded-xl border p-3.5 text-left transition-colors',
+                                            'flex min-h-11 items-start gap-3 rounded-lg border p-3.5 text-left transition-colors',
                                             'focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
                                             selected
                                                 ? 'border-primary/50 bg-primary/10'
@@ -560,9 +560,9 @@ export default function VdsSettingsPage() {
                     <DialogDescription>{t('vds.settings.reinstall.confirm_desc')}</DialogDescription>
                 </DialogHeader>
                 <div className='space-y-5 py-4'>
-                    <div className='flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4'>
-                        <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-red-500' />
-                        <p className='text-sm text-red-700 dark:text-red-300'>
+                    <div className='flex items-start gap-2.5 rounded-lg border border-red-500/30 px-3.5 py-3'>
+                        <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400' />
+                        <p className='text-sm'>
                             {t('vds.settings.reinstall.confirm_body_prefix')}
                             <strong>{templates.find((tpl) => tpl.id === selectedTemplate)?.name}</strong>
                             {t('vds.settings.reinstall.confirm_body_on')}
@@ -571,30 +571,29 @@ export default function VdsSettingsPage() {
                         </p>
                     </div>
 
-                    <div className='border-primary/20 bg-primary/10 flex items-start gap-3 rounded-xl border p-4'>
-                        <Lock className='text-primary mt-0.5 h-5 w-5 shrink-0' />
-                        <p className='text-foreground/90 text-sm'>{t('vds.settings.reinstall.password_notice')}</p>
+                    <div className='border-border flex items-start gap-2.5 rounded-lg border px-3.5 py-3'>
+                        <Lock className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
+                        <p className='text-muted-foreground text-sm'>{t('vds.settings.reinstall.password_notice')}</p>
                     </div>
 
                     {isQemu && (
                         <div className='space-y-4'>
-                            <p className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
+                            <p className='text-muted-foreground text-xs font-medium'>
                                 {t('vds.settings.reinstall.cloud_init_credentials_optional')}
                             </p>
                             <div className='space-y-3'>
                                 <div>
-                                    <label className='text-muted-foreground mb-1.5 block text-xs font-semibold'>
+                                    <label className='mb-1.5 block text-sm font-medium'>
                                         {t('vds.settings.reinstall.cloud_init.username_label')}
                                     </label>
                                     <Input
                                         value={ciUser}
                                         onChange={(e) => setCiUser(e.target.value)}
                                         placeholder={t('vds.settings.reinstall.cloud_init.username_placeholder')}
-                                        className='h-11'
                                     />
                                 </div>
                                 <div>
-                                    <label className='text-muted-foreground mb-1.5 block text-xs font-semibold'>
+                                    <label className='mb-1.5 block text-sm font-medium'>
                                         {t('vds.settings.reinstall.cloud_init.password_label')}
                                     </label>
                                     <div className='relative'>
@@ -603,7 +602,7 @@ export default function VdsSettingsPage() {
                                             value={ciPassword}
                                             onChange={(e) => setCiPassword(e.target.value)}
                                             placeholder={t('vds.settings.reinstall.cloud_init.password_placeholder')}
-                                            className='h-11 pr-10'
+                                            className='pr-10'
                                         />
                                         <button
                                             type='button'
@@ -624,7 +623,7 @@ export default function VdsSettingsPage() {
                                     </div>
                                 </div>
                                 <div>
-                                    <label className='text-muted-foreground mb-1.5 block text-xs font-semibold'>
+                                    <label className='mb-1.5 block text-sm font-medium'>
                                         {t('vds.settings.reinstall.cloud_init.ssh_keys_label')}
                                     </label>
                                     <textarea
@@ -632,7 +631,7 @@ export default function VdsSettingsPage() {
                                         onChange={(e) => setCiSshKeys(e.target.value)}
                                         placeholder={t('vds.settings.reinstall.cloud_init.ssh_keys_placeholder')}
                                         rows={3}
-                                        className='border-border/50 bg-muted/30 focus:border-primary focus:ring-primary/20 w-full resize-y rounded-xl border px-4 py-3 font-mono text-sm focus:ring-4 focus:outline-none'
+                                        className='fp-surface-inset focus:border-primary focus:ring-primary/20 w-full resize-y rounded-lg border px-4 py-3 font-mono text-sm focus:ring-4 focus:outline-none'
                                     />
                                 </div>
                             </div>

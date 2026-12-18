@@ -179,7 +179,7 @@ export function PackageManagerTab({ nodeId }: PackageManagerTabProps) {
                 )}
 
                 {activeProxyName && (
-                    <p className='text-muted-foreground mb-4 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs'>
+                    <p className='text-muted-foreground fp-surface-inset mb-4 rounded-lg border px-3 py-2 text-xs'>
                         {t('admin.webNodes.packages.active_reverse_proxy', { name: activeProxyName })}
                     </p>
                 )}
@@ -188,7 +188,7 @@ export function PackageManagerTab({ nodeId }: PackageManagerTabProps) {
                     {packages.map((pkg) => (
                         <div
                             key={pkg.id}
-                            className='border-border/50 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between'
+                            className='border-border/50 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between'
                         >
                             <div className='min-w-0 space-y-1'>
                                 <div className='flex flex-wrap items-center gap-2'>
@@ -199,7 +199,7 @@ export function PackageManagerTab({ nodeId }: PackageManagerTabProps) {
                                     <Badge
                                         className={
                                             pkg.installed
-                                                ? 'bg-emerald-500/15 text-emerald-600'
+                                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                                                 : 'bg-muted text-muted-foreground'
                                         }
                                     >

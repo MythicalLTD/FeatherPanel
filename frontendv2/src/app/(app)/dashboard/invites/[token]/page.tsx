@@ -23,6 +23,7 @@ import { Loader2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { formatApiDate } from '@/lib/dateUtils';
 
 interface Preview {
     server: { name: string; uuidShort: string };
@@ -62,7 +63,7 @@ export default function SubuserInvitePage() {
 
     return (
         <div className='mx-auto max-w-lg py-12'>
-            <div className='fp-surface space-y-5 rounded-2xl border p-6'>
+            <div className='fp-surface space-y-5 rounded-lg border p-6'>
                 <div className='flex items-center gap-3'>
                     <UserPlus className='text-primary h-6 w-6' />
                     <h1 className='text-xl font-semibold'>{t('serverSubusers.invites.acceptTitle')}</h1>
@@ -81,14 +82,14 @@ export default function SubuserInvitePage() {
                         </p>
                         <div className='flex flex-wrap gap-1'>
                             {preview.permissions.map((p) => (
-                                <span key={p} className='bg-secondary/40 rounded-md px-2 py-0.5 font-mono text-[11px]'>
+                                <span key={p} className='bg-secondary/40 rounded-md px-2 py-0.5 font-mono text-xs'>
                                     {p}
                                 </span>
                             ))}
                         </div>
                         <p className='text-muted-foreground text-xs'>
                             {t('serverSubusers.invites.expires', {
-                                date: new Date(preview.expires_at).toLocaleString(),
+                                date: formatApiDate(preview.expires_at, 'datetime'),
                             })}
                         </p>
                         <Button onClick={accept} disabled={accepting} className='w-full'>

@@ -29,29 +29,27 @@ interface PageCardProps {
     variant?: 'default' | 'danger' | 'warning';
     className?: string;
     action?: React.ReactNode;
+    /** Tighter padding and header for dense pages. */
+    compact?: boolean;
 }
 
 const variantStyles = {
+    // Icons sit next to the title without a tile; colour only marks danger cards and warning icons.
     default: {
         surface: '',
-        accent: '',
-        iconTile: 'fp-icon-tile',
-        iconColor: 'text-primary',
+        iconColor: 'text-muted-foreground',
         title: '',
     },
     danger: {
-        surface: '',
-        accent: 'via-red-500/40',
-        iconTile: 'bg-red-500/12 ring-1 ring-inset ring-red-500/25',
+        surface: 'border-red-500/30',
         iconColor: 'text-red-600 dark:text-red-400',
         title: 'text-red-600 dark:text-red-400',
     },
+    // Warnings stay neutral; only the icon carries the colour.
     warning: {
         surface: '',
-        accent: 'via-amber-500/40',
-        iconTile: 'bg-amber-500/12 ring-1 ring-inset ring-amber-500/25',
         iconColor: 'text-amber-600 dark:text-amber-400',
-        title: 'text-amber-700 dark:text-amber-400',
+        title: '',
     },
 };
 
@@ -66,61 +64,61 @@ export function PageCard({
     variant = 'default',
     className,
     action,
+    compact = false,
 }: PageCardProps) {
     const styles = variantStyles[variant];
+    // The title starts on the same vertical line as the content below it. A leading icon would add
+    // a second edge, so it only shows where it carries meaning: danger / warning cards and plugin logos.
+    const showIcon = Boolean(iconSrc) || (Boolean(Icon) && variant !== 'default');
+    // Untitled cards are plain containers: an empty header would leave a bare divider line on top.
+    const showHeader = Boolean(title || description || action);
 
     return (
         <div
             id={id}
             className={cn(
-                'fp-surface relative space-y-5 overflow-visible rounded-xl border p-4 sm:p-6',
+                'fp-surface relative overflow-visible rounded-lg border',
+                compact ? 'space-y-3 p-3 sm:p-4' : 'space-y-4 p-4 sm:p-5',
                 styles.surface,
                 className,
             )}
         >
-            {styles.accent && (
+            {showHeader && (
                 <div
-                    aria-hidden
                     className={cn(
-                        'pointer-events-none absolute inset-x-6 top-0 h-px bg-linear-to-r from-transparent to-transparent',
-                        styles.accent,
+                        'relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)]',
+                        compact ? 'pb-2.5' : 'pb-3.5',
                     )}
-                />
-            )}
-            <div className='relative flex min-w-0 flex-wrap items-start justify-between gap-3 border-b border-[var(--fp-surface-border)] pb-4'>
-                <div className='flex min-w-48 flex-1 items-center gap-3'>
-                    {(Icon || iconSrc) && (
-                        <div
-                            className={cn(
-                                'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg p-2',
-                                styles.iconTile,
-                            )}
-                        >
-                            {iconSrc ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
-                            ) : (
-                                Icon && <Icon className={cn('h-5 w-5', styles.iconColor)} />
+                >
+                    <div className='flex min-w-48 flex-1 items-start gap-2.5'>
+                        {showIcon && (
+                            <div className='mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden'>
+                                {iconSrc ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={iconSrc} alt={title} className='h-full w-full object-contain' />
+                                ) : (
+                                    Icon && <Icon className={cn('h-4 w-4', styles.iconColor)} />
+                                )}
+                            </div>
+                        )}
+                        <div className='min-w-0 flex-1 space-y-0.5'>
+                            <h2 className={cn('text-sm leading-5 font-semibold', styles.title)} title={title}>
+                                <OverflowText>{title}</OverflowText>
+                            </h2>
+                            {description && (
+                                <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words'>
+                                    {description}
+                                </p>
                             )}
                         </div>
-                    )}
-                    <div className='min-w-0 flex-1 space-y-0.5'>
-                        <h2 className={cn('text-base font-semibold tracking-tight', styles.title)} title={title}>
-                            <OverflowText>{title}</OverflowText>
-                        </h2>
-                        {description && (
-                            <p className='text-muted-foreground line-clamp-3 text-[13px] leading-snug break-words sm:text-sm'>
-                                {description}
-                            </p>
-                        )}
                     </div>
+                    {action && <div className='shrink-0'>{action}</div>}
                 </div>
-                {action && <div className='shrink-0'>{action}</div>}
-            </div>
+            )}
 
             <div className='relative'>{children}</div>
 
-            {footer && <div className='border-border/60 relative border-t pt-4'>{footer}</div>}
+            {footer && <div className='relative border-t border-[var(--fp-surface-border)] pt-4'>{footer}</div>}
         </div>
     );
 }

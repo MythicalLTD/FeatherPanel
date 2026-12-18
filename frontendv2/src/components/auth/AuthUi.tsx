@@ -24,7 +24,7 @@ export function AuthPageHeader({
     title,
     subtitle,
     icon,
-    align = 'center',
+    align = 'left',
     className,
 }: {
     title: ReactNode;
@@ -38,14 +38,14 @@ export function AuthPageHeader({
             {icon ? (
                 <div
                     className={cn(
-                        'fp-icon-tile mb-1 inline-flex h-12 w-12 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6',
+                        'fp-icon-tile mb-2 inline-flex h-9 w-9 items-center justify-center rounded-md [&>svg]:h-5 [&>svg]:w-5',
                         align === 'center' && 'mx-auto',
                     )}
                 >
                     {icon}
                 </div>
             ) : null}
-            <h1 className='text-foreground text-xl leading-tight font-semibold tracking-tight sm:text-2xl'>{title}</h1>
+            <h1 className='text-foreground text-xl leading-tight font-semibold tracking-tight'>{title}</h1>
             {subtitle ? (
                 <p
                     className={cn(
@@ -77,11 +77,11 @@ export function AuthAlert({
         <div
             role={variant === 'error' ? 'alert' : 'status'}
             className={cn(
-                'animate-fade-in rounded-xl border px-3.5 py-3 text-sm leading-relaxed',
-                variant === 'error' && 'border-destructive/25 bg-destructive/10 text-destructive',
+                'rounded-md border px-3 py-2.5 text-sm leading-relaxed',
+                variant === 'error' && 'border-destructive/30 bg-destructive/[0.06] text-destructive',
                 variant === 'success' &&
-                    'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-                variant === 'info' && 'border-primary/20 bg-primary/8 text-foreground',
+                    'border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400',
+                variant === 'info' && 'border-border bg-foreground/[0.03] text-foreground',
                 className,
             )}
         >
@@ -92,7 +92,7 @@ export function AuthAlert({
 }
 
 export function AuthPanel({ children, className }: { children: ReactNode; className?: string }) {
-    return <div className={cn('fp-surface rounded-2xl border p-6 sm:p-8', className)}>{children}</div>;
+    return <div className={cn('fp-auth-card', className)}>{children}</div>;
 }
 
 export function AuthPage({
@@ -105,7 +105,7 @@ export function AuthPage({
     rootRef?: Ref<HTMLDivElement>;
 }) {
     return (
-        <div ref={rootRef} className={cn('mx-auto flex w-full max-w-md flex-col gap-5', className)}>
+        <div ref={rootRef} className={cn('mx-auto flex w-full max-w-sm flex-col gap-6', className)}>
             {children}
         </div>
     );
@@ -156,9 +156,7 @@ export function AuthFooterPrompt({
 export function AuthLoadingState({ label }: { label: string }) {
     return (
         <div className='flex flex-col items-center justify-center gap-3 py-14'>
-            <div className='fp-icon-tile flex h-12 w-12 items-center justify-center rounded-xl'>
-                <Loader2 className='text-primary h-5 w-5 animate-spin' />
-            </div>
+            <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' />
             <p className='text-muted-foreground text-sm'>{label}</p>
         </div>
     );
@@ -180,39 +178,23 @@ export function AuthHeroCard({
     return (
         <div
             className={cn(
-                'space-y-2 rounded-2xl border p-5 text-center',
-                tone === 'primary' && 'border-primary/20 bg-primary/5',
+                'space-y-2 rounded-lg border p-5 text-center',
+                tone === 'primary' && 'border-border bg-foreground/[0.02]',
                 tone === 'discord' && 'border-[#5865F2]/30 bg-[#5865F2]/10',
                 className,
             )}
         >
             <div
                 className={cn(
-                    'mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-2xl',
-                    tone === 'primary' && 'bg-primary/15 text-primary',
+                    'mx-auto mb-1 flex h-10 w-10 items-center justify-center rounded-md',
+                    tone === 'primary' && 'fp-icon-tile',
                     tone === 'discord' && 'bg-[#5865F2]/20 text-[#5865F2]',
                 )}
             >
                 {icon}
             </div>
-            <h3 className='text-foreground text-lg font-semibold tracking-tight'>{title}</h3>
+            <h3 className='text-foreground text-base font-semibold tracking-tight'>{title}</h3>
             {subtitle ? <p className='text-muted-foreground text-xs leading-relaxed sm:text-sm'>{subtitle}</p> : null}
-        </div>
-    );
-}
-
-export function AuthMetaGrid({ items }: { items: { label: string; value: ReactNode; wide?: boolean }[] }) {
-    return (
-        <div className='grid gap-2.5 sm:grid-cols-2'>
-            {items.map((item) => (
-                <div
-                    key={item.label}
-                    className={cn('fp-surface-inset rounded-xl border px-3.5 py-3', item.wide && 'sm:col-span-2')}
-                >
-                    <p className='text-muted-foreground text-xs'>{item.label}</p>
-                    <div className='text-foreground mt-1 text-sm font-medium break-all'>{item.value}</div>
-                </div>
-            ))}
         </div>
     );
 }

@@ -21,7 +21,6 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, Wifi, WifiOff } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 import ServerTerminal, { type ServerTerminalRef } from '@/components/server/ServerTerminal';
 import { useQuilldWebSocket, type QuilldStats } from '@/hooks/useQuilldWebSocket';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -148,32 +147,32 @@ export function WebSpaceTerminalPanel({
                 return {
                     icon: Loader2,
                     message: t('webSpaces.console.connection.connecting'),
-                    color: 'text-blue-500',
-                    bgColor: 'bg-blue-500/10 border-blue-500/20',
+                    color: 'text-sky-500',
+                    border: 'border-border',
                     iconClass: 'animate-spin',
                 };
             case 'connected':
                 return {
                     icon: Wifi,
                     message: t('webSpaces.console.connection.connected'),
-                    color: 'text-green-500',
-                    bgColor: 'bg-green-500/10 border-green-500/20',
+                    color: 'text-emerald-500',
+                    border: 'border-border',
                     iconClass: '',
                 };
             case 'error':
                 return {
                     icon: AlertTriangle,
                     message: t('webSpaces.console.connection.error'),
-                    color: 'text-yellow-500',
-                    bgColor: 'bg-yellow-500/10 border-yellow-500/20',
+                    color: 'text-amber-600 dark:text-amber-400',
+                    border: 'border-border',
                     iconClass: '',
                 };
             default:
                 return {
                     icon: WifiOff,
                     message: t('webSpaces.console.connection.disconnected'),
-                    color: 'text-red-500',
-                    bgColor: 'bg-red-500/10 border-red-500/20',
+                    color: 'text-red-600 dark:text-red-400',
+                    border: 'border-border',
                     iconClass: '',
                 };
         }
@@ -182,30 +181,24 @@ export function WebSpaceTerminalPanel({
     return (
         <div className='flex min-h-0 flex-1 flex-col gap-4'>
             {enabled && connectionStatus !== 'connected' && connectionStatus !== 'idle' && (
-                <Card className={`shrink-0 border-2 ${connectionInfo.bgColor}`}>
-                    <CardContent className='p-4'>
-                        <div className='flex items-center gap-4'>
-                            <div
-                                className={`flex h-12 w-12 items-center justify-center rounded-lg ${connectionInfo.bgColor}`}
-                            >
-                                <connectionInfo.icon
-                                    className={`h-6 w-6 ${connectionInfo.color} ${connectionInfo.iconClass}`}
-                                />
-                            </div>
-                            <div className='min-w-0 flex-1'>
-                                <p className={`font-semibold ${connectionInfo.color}`}>{connectionInfo.message}</p>
-                                <p className='text-muted-foreground text-sm'>
-                                    {t('webSpaces.console.connection.info')}
-                                </p>
-                            </div>
-                            {connectionStatus === 'error' && (
-                                <Button size='sm' variant='outline' onClick={reconnect}>
-                                    {t('common.retry')}
-                                </Button>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
+                <div
+                    role='status'
+                    className={`fp-surface-inset flex shrink-0 items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${connectionInfo.border}`}
+                >
+                    <connectionInfo.icon
+                        className={`h-4 w-4 shrink-0 ${connectionInfo.color} ${connectionInfo.iconClass}`}
+                        aria-hidden
+                    />
+                    <p className='min-w-0 flex-1'>
+                        <span className='text-foreground font-medium'>{connectionInfo.message}</span>{' '}
+                        <span className='text-muted-foreground'>{t('webSpaces.console.connection.info')}</span>
+                    </p>
+                    {connectionStatus === 'error' && (
+                        <Button size='sm' variant='outline' onClick={reconnect}>
+                            {t('common.retry')}
+                        </Button>
+                    )}
+                </div>
             )}
 
             <div className='flex min-h-0 flex-1 flex-col'>

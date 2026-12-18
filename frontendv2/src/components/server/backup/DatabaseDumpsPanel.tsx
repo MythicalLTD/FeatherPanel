@@ -24,12 +24,12 @@ import {
     FolderOpen,
     HardDrive,
     Info,
-    Loader2,
     MoreVertical,
     Plus,
     RefreshCw,
     Search,
     Trash2,
+    Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
@@ -236,9 +236,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
     if (permissionsLoading || (loading && dumps.length === 0 && canList)) {
         return (
-            <div className='flex flex-col items-center justify-center py-20'>
-                <Loader2 className='text-primary h-10 w-10 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse text-sm font-medium'>{t('common.loading')}</p>
+            <div className='flex justify-center py-10' role='status' aria-busy='true'>
+                <Loader2 className='text-muted-foreground h-5 w-5 animate-spin' aria-hidden />
             </div>
         );
     }
@@ -255,16 +254,14 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
     return (
         <div className='space-y-6'>
-            <div className='relative overflow-hidden rounded-3xl border border-emerald-500/20 bg-emerald-500/10 p-5 backdrop-blur-xl'>
-                <div className='flex items-start gap-4'>
-                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/20'>
-                        <Info className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
+            <div className='rounded-lg border border-emerald-500/30 px-3.5 py-3 text-sm'>
+                <div className='flex items-start gap-3'>
+                    <div className='mt-0.5 shrink-0'>
+                        <Info className='h-4 w-4 text-emerald-500' />
                     </div>
                     <div className='min-w-0 space-y-1'>
-                        <h3 className='text-base font-bold text-emerald-700 dark:text-emerald-400'>
-                            {t('serverBackups.dumpsInfoTitle')}
-                        </h3>
-                        <p className='text-sm leading-relaxed text-emerald-700/85 dark:text-emerald-400/85'>
+                        <h3 className='text-foreground font-medium'>{t('serverBackups.dumpsInfoTitle')}</h3>
+                        <p className='text-muted-foreground'>
                             {t('serverBackups.dumpsInfoDescription', { directory })}
                         </p>
                     </div>
@@ -273,11 +270,11 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
 
             <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
                 <div className='group relative w-full min-w-0 flex-1'>
-                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 transition-colors' />
+                    <Search className='text-muted-foreground/80 group-focus-within:text-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
                     <Input
                         placeholder={t('serverBackups.dumpsSearchPlaceholder')}
                         variant='surface'
-                        className='h-14 pl-12 text-base'
+                        className='pl-9'
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -300,7 +297,6 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                             size='default'
                             onClick={handleDeleteAll}
                             disabled={loading || actionLoading}
-                            className='h-14'
                         >
                             <Trash2 className='mr-2 h-4 w-4' />
                             {t('serverBackups.deleteAll')}
@@ -310,7 +306,7 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
             </div>
 
             {(canDelete || canDownload) && filtered.length > 0 && (
-                <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3'>
+                <div className='fp-surface-solid flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3'>
                     <div className='flex items-center gap-3'>
                         <Checkbox
                             checked={allSelected}
@@ -359,8 +355,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                     icon={Database}
                     action={
                         canCreate ? (
-                            <Button size='default' onClick={onCreate} className='h-14 px-10 text-lg'>
-                                <Plus className='mr-2 h-6 w-6' />
+                            <Button size='default' onClick={onCreate}>
+                                <Plus className='mr-2 h-4 w-4' />
                                 {t('serverBackups.createBackup')}
                             </Button>
                         ) : undefined
@@ -392,7 +388,7 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                     iconClassName='text-emerald-500'
                                     title={file.name}
                                     badges={
-                                        <span className='rounded-full bg-emerald-500 px-3 py-1 text-[10px] leading-none font-black tracking-widest text-white uppercase'>
+                                        <span className='rounded-full bg-emerald-500 px-3 py-1 text-xs leading-none font-semibold text-white'>
                                             SQL
                                         </span>
                                     }
@@ -423,20 +419,17 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                     actions={
                                         (canDownload || canDelete) && (
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-12 w-12 items-center justify-center rounded-xl transition-colors outline-none'>
-                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-6 w-6 transition-colors' />
+                                                <DropdownMenuTrigger className='group-hover:bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg transition-colors outline-none'>
+                                                    <MoreVertical className='text-muted-foreground group-hover:text-primary h-5 w-5 transition-colors' />
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent
-                                                    align='end'
-                                                    className='bg-card/90 border-border/40 w-56 rounded-2xl p-2 backdrop-blur-xl'
-                                                >
+                                                <DropdownMenuContent align='end' className='w-56 rounded-lg p-1'>
                                                     {canDownload && (
                                                         <DropdownMenuItem
                                                             onClick={() => handleDownload(file)}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3'
                                                         >
-                                                            <Download className='h-4 w-4 text-blue-500' />
-                                                            <span className='font-bold'>
+                                                            <Download className='h-4 w-4 text-sky-500' />
+                                                            <span className='font-semibold'>
                                                                 {t('serverBackups.download')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -444,10 +437,10 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
                                                     {canDelete && (
                                                         <DropdownMenuItem
                                                             onClick={() => handleDeleteOne(file)}
-                                                            className='flex cursor-pointer items-center gap-3 rounded-xl p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
+                                                            className='flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-500 focus:bg-red-500/10 focus:text-red-500'
                                                         >
                                                             <Trash2 className='h-4 w-4' />
-                                                            <span className='font-bold'>
+                                                            <span className='font-semibold'>
                                                                 {t('serverBackups.delete')}
                                                             </span>
                                                         </DropdownMenuItem>
@@ -466,10 +459,8 @@ export function DatabaseDumpsPanel({ uuidShort, directory = DEFAULT_DB_DIRECTORY
             <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} className='max-w-lg'>
                 <div className='space-y-6 p-2'>
                     <DialogHeader>
-                        <DialogTitle className='text-xl font-bold'>{confirmAction?.title}</DialogTitle>
-                        <DialogDescription className='text-sm opacity-70'>
-                            {confirmAction?.description}
-                        </DialogDescription>
+                        <DialogTitle>{confirmAction?.title}</DialogTitle>
+                        <DialogDescription>{confirmAction?.description}</DialogDescription>
                     </DialogHeader>
                     <DialogFooter className='gap-2'>
                         <Button variant='glass' onClick={() => setConfirmOpen(false)} disabled={actionLoading}>

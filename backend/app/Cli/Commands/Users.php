@@ -366,19 +366,20 @@ class Users extends App implements CommandBuilder
         }
 
         // Get role ID
-        self::$cliApp->send(self::$cliApp->color3 . 'Enter role ID &7(default: 1)&7:');
+        $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId() ?? 1;
+        self::$cliApp->send(self::$cliApp->color3 . 'Enter role ID &7(default: ' . $defaultRoleId . ')&7:');
         $roleIdInput = trim(fgets(STDIN));
         if ($roleIdInput === 'q' || $roleIdInput === 'quit') {
             return;
         }
-        $roleId = empty($roleIdInput) ? 1 : (int) $roleIdInput;
+        $roleId = empty($roleIdInput) ? $defaultRoleId : (int) $roleIdInput;
 
         $data = [
             'username' => $username,
             'email' => $email,
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'password' => password_hash($password, PASSWORD_BCRYPT),
+            'password' => \App\Helpers\PasswordHasher::hash($password),
             'uuid' => UUIDUtils::generateV4(),
             'remember_token' => User::generateAccountToken(),
             'role_id' => $roleId,
@@ -458,7 +459,7 @@ class Users extends App implements CommandBuilder
 
                     return;
                 }
-                $updateData['password'] = password_hash($newValue, PASSWORD_BCRYPT);
+                $updateData['password'] = \App\Helpers\PasswordHasher::hash($newValue);
                 $updateData['remember_token'] = User::generateAccountToken();
                 break;
             case 'email':

@@ -15,7 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -25,7 +25,8 @@ import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-err
 import { PageCard } from '@/components/featherui/PageCard';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
-import { Terminal as TerminalIcon, Zap, Trash2, AlertTriangle } from 'lucide-react';
+import { Terminal as TerminalIcon, Zap, Trash2, AlertTriangle, Maximize2, Minimize2 } from 'lucide-react';
+import { useElementFullscreen } from '@/hooks/useElementFullscreen';
 import { NodeData, CommandExecutionResponse } from '../types';
 import axios from 'axios';
 import { toast } from 'sonner';
@@ -38,8 +39,11 @@ interface TerminalTabProps {
 export function TerminalTab({ node }: TerminalTabProps) {
     const { t } = useTranslation();
     const terminalRef = useRef<HTMLDivElement>(null);
+    const frameRef = useRef<HTMLDivElement>(null);
     const terminalInstanceRef = useRef<Terminal | null>(null);
     const fitAddonRef = useRef<FitAddon | null>(null);
+    const refit = useCallback(() => fitAddonRef.current?.fit(), []);
+    const { isFullscreen, toggle: toggleFullscreen } = useElementFullscreen(frameRef, refit);
     const [commandInput, setCommandInput] = useState('');
     const [executing, setExecuting] = useState(false);
 
@@ -186,9 +190,28 @@ export function TerminalTab({ node }: TerminalTabProps) {
                 description={t('admin.node.view.terminal.description')}
                 icon={TerminalIcon}
             >
-                <div className='space-y-4'>
-                    <div className='border-border overflow-hidden rounded-2xl border bg-black'>
-                        <div ref={terminalRef} className='h-[450px] w-full bg-black p-2' />
+                <div ref={frameRef} className='fp-fullscreen-frame flex flex-col gap-4'>
+                    <div className='fp-fullscreen-fill border-border relative overflow-hidden rounded-lg border bg-black'>
+                        <div ref={terminalRef} data-fullscreen-grow className='h-[450px] w-full bg-black p-2' />
+                        <Button
+                            type='button'
+                            variant='ghost'
+                            size='icon'
+                            onClick={toggleFullscreen}
+                            title={
+                                isFullscreen
+                                    ? t('servers.console.terminal.exit_fullscreen')
+                                    : t('servers.console.terminal.fullscreen')
+                            }
+                            aria-label={
+                                isFullscreen
+                                    ? t('servers.console.terminal.exit_fullscreen')
+                                    : t('servers.console.terminal.fullscreen')
+                            }
+                            className='absolute top-2 right-2 h-8 w-8 text-white/70 hover:bg-white/10 hover:text-white'
+                        >
+                            {isFullscreen ? <Minimize2 className='h-4 w-4' /> : <Maximize2 className='h-4 w-4' />}
+                        </Button>
                     </div>
 
                     <form className='flex gap-2' onSubmit={handleExecute}>
@@ -196,15 +219,10 @@ export function TerminalTab({ node }: TerminalTabProps) {
                             value={commandInput}
                             onChange={(e) => setCommandInput(e.target.value)}
                             placeholder={t('admin.node.view.terminal.placeholder')}
-                            className='bg-muted/30 border-border/50 focus:bg-background h-12 flex-1 rounded-xl font-mono text-sm transition-all'
+                            className='bg-muted/30 focus:bg-background h-9 flex-1 font-mono text-sm transition-all'
                             disabled={executing}
                         />
-                        <Button
-                            type='submit'
-                            loading={executing}
-                            disabled={!commandInput.trim()}
-                            className='h-12 rounded-xl px-6'
-                        >
+                        <Button type='submit' loading={executing} disabled={!commandInput.trim()}>
                             {!executing && <Zap className='mr-2 h-4 w-4' />}
                             {t('admin.node.view.terminal.execute')}
                         </Button>
@@ -212,7 +230,8 @@ export function TerminalTab({ node }: TerminalTabProps) {
                             type='button'
                             variant='outline'
                             onClick={handleClear}
-                            className='border-border/50 hover:bg-destructive/10 hover:text-destructive h-12 w-12 rounded-xl p-0 transition-colors'
+                            size='icon'
+                            className='hover:text-destructive'
                             title={t('common.clear')}
                         >
                             <Trash2 className='h-4 w-4' />
@@ -221,19 +240,13 @@ export function TerminalTab({ node }: TerminalTabProps) {
                 </div>
             </PageCard>
 
-            <div className='animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-yellow-500/25 bg-yellow-500/[0.06] p-4'>
-                <div className='flex items-start gap-4'>
-                    <div className='rounded-xl bg-yellow-500/10 p-2'>
-                        <AlertTriangle className='h-5 w-5 text-yellow-500' />
-                    </div>
-                    <div className='flex-1'>
-                        <div className='mb-1 text-sm font-bold text-yellow-600 dark:text-yellow-500'>
-                            {t('admin.node.view.terminal.warning_title')}
-                        </div>
-                        <p className='text-xs leading-relaxed text-yellow-600/80 dark:text-yellow-500/70'>
-                            {t('admin.node.view.terminal.warning_description')}
-                        </p>
-                    </div>
+            <div className='fp-surface-inset flex items-start gap-3 rounded-lg border px-4 py-3'>
+                <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
+                <div className='min-w-0'>
+                    <p className='text-sm font-medium'>{t('admin.node.view.terminal.warning_title')}</p>
+                    <p className='text-muted-foreground mt-0.5 text-sm'>
+                        {t('admin.node.view.terminal.warning_description')}
+                    </p>
                 </div>
             </div>
         </div>

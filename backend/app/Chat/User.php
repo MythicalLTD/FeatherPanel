@@ -134,6 +134,18 @@ class User
             }
         }
 
+        // Without an explicit role the account gets the default registration role
+        // (never a hard-coded id: the seeded roles may have been deleted).
+        if (!isset($insert['role_id']) || (int) $insert['role_id'] <= 0) {
+            $defaultRoleId = \App\Helpers\RoleSafeguards::defaultRegistrationRoleId();
+            if ($defaultRoleId !== null) {
+                if (!in_array('role_id', $fields, true)) {
+                    $fields[] = 'role_id';
+                }
+                $insert['role_id'] = $defaultRoleId;
+            }
+        }
+
         // Handle optional ID for migrations (EXACT same pattern as Location.php)
         // NOTE: ID 1 is reserved for the main user and should be skipped
         $hasId = false;
@@ -165,9 +177,10 @@ class User
     /**
      * Fetch a user by ID.
      */
-    public static function getUserById(int $id): ?array
+    public static function getUserById(?int $id): ?array
     {
-        if ($id <= 0) {
+        // System servers have no owner (owner_id NULL): callers may pass that straight through.
+        if ($id === null || $id <= 0) {
             return null;
         }
         $pdo = Database::getPdoConnection();
@@ -450,10 +463,18 @@ class User
             return false;
         }
         $pdo = Database::getPdoConnection();
+        $uuidStmt = $pdo->prepare('SELECT uuid FROM ' . self::$table . ' WHERE id = :id LIMIT 1');
+        $uuidStmt->execute(['id' => $id]);
+        $uuid = $uuidStmt->fetchColumn();
         $sql = 'DELETE FROM ' . self::$table . ' WHERE id = :id';
         $stmt = $pdo->prepare($sql);
+        $success = $stmt->execute(['id' => $id]);
+        if ($success && is_string($uuid) && $uuid !== '') {
+            $policyDelete = $pdo->prepare("DELETE FROM featherpanel_node_visibility_policies WHERE subject_type = 'user' AND subject_id = :subject_id");
+            $policyDelete->execute(['subject_id' => $uuid]);
+        }
 
-        return $stmt->execute(['id' => $id]);
+        return $success;
     }
 
     /**

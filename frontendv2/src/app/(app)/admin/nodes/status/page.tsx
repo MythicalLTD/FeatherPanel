@@ -246,31 +246,31 @@ export default function NodeStatusPage() {
                 <>
                     <WidgetRenderer widgets={getWidgets('admin-nodes-status', 'before-global-stats')} />
 
-                    <div className='grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4'>
+                    <div className='bg-border grid grid-cols-2 gap-px overflow-hidden rounded-lg border sm:grid-cols-3 lg:grid-cols-5'>
                         {[
                             {
                                 value: globalStats.total_nodes.toString(),
                                 label: t('admin.nodes.total'),
                                 icon: Server,
-                                tone: 'text-primary bg-primary/10 border-primary/20',
+                                tone: 'text-muted-foreground',
                             },
                             {
                                 value: globalStats.healthy_nodes.toString(),
                                 label: t('admin.nodes.healthy'),
                                 icon: Check,
-                                tone: 'text-green-600 dark:text-green-500 bg-green-500/10 border-green-500/20',
+                                tone: 'text-emerald-500',
                             },
                             {
                                 value: globalStats.unhealthy_nodes.toString(),
                                 label: t('admin.nodes.unhealthy'),
                                 icon: AlertTriangle,
-                                tone: 'text-red-600 dark:text-red-500 bg-red-500/10 border-red-500/20',
+                                tone: globalStats.unhealthy_nodes > 0 ? 'text-red-500' : 'text-muted-foreground',
                             },
                             {
                                 value: `${globalStats.avg_cpu_percent.toFixed(1)}%`,
                                 label: t('admin.nodes.avg_cpu'),
                                 icon: Cpu,
-                                tone: 'text-primary bg-primary/10 border-primary/20',
+                                tone: 'text-muted-foreground',
                             },
                             {
                                 value:
@@ -279,24 +279,16 @@ export default function NodeStatusPage() {
                                         : t('common.nA'),
                                 label: t('admin.nodes.avg_latency'),
                                 icon: Timer,
-                                tone: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20',
+                                tone: 'text-muted-foreground',
                             },
-                        ].map(({ value, label, icon: StatIcon, tone }, i) => (
-                            <div
-                                key={label}
-                                className='fp-surface animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both flex min-w-0 items-center gap-3 rounded-xl border p-3 duration-300 motion-reduce:animate-none sm:p-4'
-                                style={{ animationDelay: `${i * 50}ms` }}
-                            >
-                                <div
-                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${tone}`}
-                                >
-                                    <StatIcon className='h-5 w-5' />
+                        ].map(({ value, label, icon: StatIcon, tone }) => (
+                            <div key={label} className='bg-card flex min-w-0 flex-col gap-1.5 p-4'>
+                                <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs'>
+                                    <StatIcon className={`h-3.5 w-3.5 shrink-0 ${tone}`} aria-hidden />
+                                    <span className='truncate'>{label}</span>
                                 </div>
-                                <div className='min-w-0'>
-                                    <div className='text-lg leading-tight font-semibold tabular-nums sm:text-xl'>
-                                        {value}
-                                    </div>
-                                    <div className='text-muted-foreground truncate text-xs sm:text-sm'>{label}</div>
+                                <div className='text-2xl leading-none font-semibold tracking-tight tabular-nums'>
+                                    {value}
                                 </div>
                             </div>
                         ))}
@@ -317,14 +309,14 @@ export default function NodeStatusPage() {
                                         {formatBytes(globalStats.used_memory)} / {formatBytes(globalStats.total_memory)}
                                     </span>
                                 </div>
-                                <div className='bg-secondary h-3 w-full overflow-hidden rounded-full'>
+                                <div className='bg-foreground/[0.08] h-1.5 w-full overflow-hidden rounded-full'>
                                     <div
                                         className={`h-full rounded-full transition-all duration-500 ${
                                             getMemoryUsagePercent() > 90
                                                 ? 'bg-red-500'
                                                 : getMemoryUsagePercent() > 75
-                                                  ? 'bg-orange-500'
-                                                  : 'bg-blue-500'
+                                                  ? 'bg-amber-500'
+                                                  : 'bg-sky-500'
                                         }`}
                                         style={{ width: `${getMemoryUsagePercent()}%` }}
                                     />
@@ -342,14 +334,14 @@ export default function NodeStatusPage() {
                                         {formatBytes(globalStats.used_disk)} / {formatBytes(globalStats.total_disk)}
                                     </span>
                                 </div>
-                                <div className='bg-secondary h-3 w-full overflow-hidden rounded-full'>
+                                <div className='bg-foreground/[0.08] h-1.5 w-full overflow-hidden rounded-full'>
                                     <div
                                         className={`h-full rounded-full transition-all duration-500 ${
                                             getDiskUsagePercent() > 90
                                                 ? 'bg-red-500'
                                                 : getDiskUsagePercent() > 75
-                                                  ? 'bg-orange-500'
-                                                  : 'bg-green-500'
+                                                  ? 'bg-amber-500'
+                                                  : 'bg-emerald-500'
                                         }`}
                                         style={{ width: `${getDiskUsagePercent()}%` }}
                                     />
@@ -375,10 +367,8 @@ export default function NodeStatusPage() {
                     <NodesMapDynamic nodes={nodes} />
 
                     <div className='space-y-4'>
-                        <h2 className='text-lg font-bold tracking-tight sm:text-2xl'>
-                            {t('admin.nodes.individual_nodes')}
-                        </h2>
-                        <div className='grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2'>
+                        <h2 className='text-lg font-semibold tracking-tight'>{t('admin.nodes.individual_nodes')}</h2>
+                        <div className='grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 2xl:grid-cols-3'>
                             {nodes.length === 0 ? (
                                 <div className='col-span-2'>
                                     <EmptyState
@@ -489,7 +479,7 @@ export default function NodeStatusPage() {
                                                         </div>
                                                         <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                             <div
-                                                                className='h-full rounded-full bg-blue-500 transition-all duration-300'
+                                                                className='h-full rounded-full bg-sky-500 transition-all duration-300'
                                                                 style={{
                                                                     width: `${(node.utilization.memory_used / node.utilization.memory_total) * 100}%`,
                                                                 }}
@@ -507,7 +497,7 @@ export default function NodeStatusPage() {
                                                         </div>
                                                         <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                             <div
-                                                                className='h-full rounded-full bg-green-500 transition-all duration-300'
+                                                                className='h-full rounded-full bg-emerald-500 transition-all duration-300'
                                                                 style={{
                                                                     width: `${(node.utilization.disk_used / node.utilization.disk_total) * 100}%`,
                                                                 }}
@@ -528,7 +518,7 @@ export default function NodeStatusPage() {
                                                             </div>
                                                             <div className='bg-secondary h-2 w-full overflow-hidden rounded-full'>
                                                                 <div
-                                                                    className='h-full rounded-full bg-orange-500 transition-all duration-300'
+                                                                    className='h-full rounded-full bg-amber-500 transition-all duration-300'
                                                                     style={{
                                                                         width: `${(node.utilization.swap_used / node.utilization.swap_total) * 100}%`,
                                                                     }}
@@ -554,8 +544,8 @@ export default function NodeStatusPage() {
                                             )}
 
                                             {(alerts?.failed_backups[node.id]?.count ?? 0) > 0 && (
-                                                <div className='mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3'>
-                                                    <p className='flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400'>
+                                                <div className='fp-surface-inset mt-4 rounded-lg border p-3'>
+                                                    <p className='text-foreground flex items-center gap-2 text-sm font-medium'>
                                                         <Archive className='h-4 w-4' />
                                                         {t('adminNodeAlerts.failedBackups', {
                                                             count: String(alerts!.failed_backups[node.id].count),

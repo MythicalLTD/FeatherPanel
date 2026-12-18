@@ -57,6 +57,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/featherui/Button';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import {
     AllowDenyView,
     AntiBotView,
@@ -280,7 +281,7 @@ function Panel({
     return (
         <section
             className={cn(
-                'waf-rise border-border/50 bg-card/50 hover:border-primary/30 rounded-xl border p-5 backdrop-blur-xl transition duration-300',
+                'waf-rise fp-surface hover:border-foreground/20 rounded-lg border p-5 transition-colors',
                 className,
             )}
         >
@@ -332,7 +333,7 @@ function Stat({
 
 function StatRow({ children }: { children: React.ReactNode }) {
     return (
-        <div className='waf-rise border-border/50 bg-card/50 grid grid-cols-2 overflow-hidden rounded-xl border backdrop-blur-xl sm:grid-cols-4'>
+        <div className='waf-rise fp-surface grid grid-cols-2 overflow-hidden rounded-lg border sm:grid-cols-4'>
             {children}
         </div>
     );
@@ -917,18 +918,18 @@ export function WebSpaceWafDashboard({
             <style>{WAF_CSS}</style>
 
             {overview.daemon_unreachable ? (
-                <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+                <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
                     {t('webSpaces.wafDashboard.nodeUnreachable')}
                 </p>
             ) : !overview.engine_available ? (
-                <p className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-300'>
+                <p className='text-foreground fp-surface-inset rounded-lg border p-3 text-sm'>
                     {t('webSpaces.wafDashboard.engineMissing')}
                 </p>
             ) : null}
 
             <div className='flex flex-col gap-4 lg:flex-row lg:items-start'>
-                <aside className='waf-rise border-border/40 bg-card/40 rounded-2xl border p-2 backdrop-blur-xl lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
-                    <nav className='custom-scrollbar flex gap-1 overflow-x-auto lg:block lg:space-y-4 lg:overflow-visible lg:py-1'>
+                <aside className='waf-rise fp-surface rounded-lg border p-2 lg:sticky lg:top-4 lg:w-60 lg:shrink-0'>
+                    <nav className='flex flex-wrap gap-1 lg:block lg:space-y-4 lg:py-1'>
                         {menu.map((g) => {
                             const isOpen = !closed.has(g.id);
                             return (
@@ -936,7 +937,7 @@ export function WebSpaceWafDashboard({
                                     <button
                                         type='button'
                                         onClick={() => toggleGroup(g.id)}
-                                        className='text-muted-foreground hover:text-foreground mb-1 hidden w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold tracking-wider uppercase transition-colors lg:flex'
+                                        className='text-muted-foreground hover:text-foreground mb-1 hidden w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-medium transition-colors lg:flex'
                                     >
                                         {g.label}
                                         <ChevronDown
@@ -963,7 +964,7 @@ export function WebSpaceWafDashboard({
                                                     title={c.hint}
                                                     aria-current={active ? 'page' : undefined}
                                                     className={cn(
-                                                        'group relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-[background-color,color] duration-200',
+                                                        'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium whitespace-nowrap transition-[background-color,color] duration-200',
                                                         active
                                                             ? 'bg-primary/10 text-primary before:bg-primary before:absolute before:top-1/2 before:left-1.5 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full'
                                                             : 'text-muted-foreground hover:bg-muted/55 hover:text-foreground dark:hover:bg-muted/20',
@@ -972,7 +973,7 @@ export function WebSpaceWafDashboard({
                                                     <Icon className='h-4 w-4 shrink-0' />
                                                     <span className='min-w-0'>
                                                         <span className='block truncate'>{c.label}</span>
-                                                        <span className='text-muted-foreground/80 hidden truncate text-[11px] font-normal lg:block'>
+                                                        <span className='text-muted-foreground/80 hidden truncate text-xs font-normal lg:block'>
                                                             {c.hint}
                                                         </span>
                                                     </span>
@@ -1018,7 +1019,7 @@ export function WebSpaceWafDashboard({
                                                 'flex items-center gap-1.5 px-3 py-1.5 transition',
                                                 overview.mode === m.id
                                                     ? m.id === 'block'
-                                                        ? 'bg-primary text-primary-foreground'
+                                                        ? 'bg-foreground/[0.08] text-foreground'
                                                         : m.id === 'detect'
                                                           ? 'bg-amber-400 text-black'
                                                           : 'bg-secondary text-foreground'
@@ -1048,7 +1049,12 @@ export function WebSpaceWafDashboard({
                                     </button>
                                 ))}
                             </div>
-                            <Button size='sm' variant='outline' onClick={() => void load()}>
+                            <Button
+                                aria-label={t('common.refresh')}
+                                size='sm'
+                                variant='outline'
+                                onClick={() => void load()}
+                            >
                                 <RefreshCw className='h-4 w-4' />
                             </Button>
                         </div>
@@ -1355,7 +1361,7 @@ export function WebSpaceWafDashboard({
                                     <div className='overflow-x-auto'>
                                         <table className='w-full text-left text-sm'>
                                             <thead>
-                                                <tr className='text-muted-foreground border-border/40 border-b text-xs uppercase'>
+                                                <tr className='text-muted-foreground border-border/40 border-b text-xs'>
                                                     <th className='py-2 pr-3'>{t('webSpaces.wafDashboard.colTime')}</th>
                                                     <th className='py-2 pr-3'>{t('webSpaces.wafDashboard.colIp')}</th>
                                                     <th className='py-2 pr-3'>
@@ -1382,21 +1388,20 @@ export function WebSpaceWafDashboard({
                                                         </td>
                                                         <td className='py-2 pr-3'>
                                                             <div className='text-xs'>{e.rule_msg || e.category}</div>
-                                                            <div className='text-muted-foreground font-mono text-[11px]'>
+                                                            <div className='text-muted-foreground font-mono text-xs'>
                                                                 {e.rule_id}
                                                             </div>
                                                         </td>
                                                         <td className='py-2 pr-3'>
-                                                            <span
-                                                                className={cn(
-                                                                    'rounded-full px-2 py-0.5 text-xs',
+                                                            <Badge
+                                                                className={
                                                                     e.action === 'blocked'
-                                                                        ? 'bg-red-500/15 text-red-300'
-                                                                        : 'bg-amber-500/15 text-amber-300',
-                                                                )}
+                                                                        ? 'text-red-600'
+                                                                        : 'text-amber-600'
+                                                                }
                                                             >
                                                                 {t(`webSpaces.wafDashboard.action_${e.action}`)}
-                                                            </span>
+                                                            </Badge>
                                                         </td>
                                                         <td className='py-2 text-right whitespace-nowrap'>
                                                             <Button

@@ -1,19 +1,54 @@
 # Changelog
 
-## v1.5.7 STABLE
+## v1.6.0 STABLE
 
 ### Added
-- WebSpace settings get a **Performance** card: per-site toggles for on-the-fly WebP/AVIF image optimization (formats, quality, max width, `?w=` resizing, source and cache size limits) and for browser cache headers on static files (asset and image TTLs, `immutable` for hashed file names, HTML revalidation), plus image cache statistics and a purge button. Both are off by default. Needs a FeatherQuilld node with the image optimizer; nodes on Traefik report that it is not supported. by @nayskutzu
-- Creating a server can now leave the node to the panel: `node_id: "auto"` (or no node, when that is the default) places it on the least loaded node that has room, a free allocation and is not in maintenance, limited to a location or a list of nodes if given. The create form offers "Auto (least loaded)" with a preview of the chosen node, and Admin → Settings → Servers can turn it off or make it the default. Callers that send a node ID behave as before. by @nayskutzu
-- Create a new server from a backup: deleting a server can keep its finished backups, Admin → Server backups lists every backup (including kept ones) with download, delete and "Create server", and the create wizard fills in the spell, image, startup, variables and limits stored with the backup, skips the install script and restores the files once the node set the server up. Local and PBS backups stay on their node (FeatherWings with `backup_restore_from_source` needed), S3 and cloud destination backups work on any node. Users find their kept backups under Kept backups and can restore them onto their own servers. by @nayskutzu
-- Spells now keep a version history. Every create, import, catalog install, edit, update and rollback is stored as a revision with a changelog line, and you can compare any revision with the current spell. A new Versions tab on a spell checks the FeatherCloud catalog or the spell's update URL for newer versions, shows a one-click update preview (startup, Docker images, install script, config files and variables) with the effect on every server, and lets you roll back to an older revision. Existing server variable values are kept for variables that stay, new variables start from their defaults, and variables the new version drops are listed with the values servers had, so you choose to keep or remove them. Values that no longer pass changed rules are flagged. You can pin a spell to its version to skip updates, and choose to show a notice on the startup page of servers whose spell changed. by @nayskutzu
+- Schedules 2.0: programmable steps (variables, if / else if / else, wait for state or console line with regex captures, HTTP requests, file write / copy / delete / compress / download / edit, startup variables), weekly cron presets, resource and state run conditions, and a step-by-step run history. by @nayskutzu
+- File editor gets File History (revisions, diff, restore) and optional live collaborative editing; the console gets a Command Snippets bar and an install stop button; wings_rs servers get trash entry details, backup browsing and live daemon feature detection. by @nayskutzu
+- Admin → Servers can filter the server list by status (online, offline, suspended, needs reconciliation, active) with a count per status. (#548) by @nayskutzu
+- WebSpace settings get an optional **Performance** card for WebP/AVIF image optimization and cache headers. by @nayskutzu
+- Server creation can pick the least loaded node automatically. by @nayskutzu
+- A new server can be created from a kept backup. by @nayskutzu
+- Spells keep a version history with update preview, pin and rollback. by @nayskutzu
+- Nodes get an optional **Allocation firewall** card that opens the host firewall for allocations assigned to a server (FeatherWings only).
+- Node visibility: a role or an admin can be limited to selected Wings, VM and web nodes; nodes outside the selection, and the servers, allocations and database hosts tied to them, are no longer listed or reachable for that admin. (#560) by @Vider06
+- Servers and VDS can be marked as **System**: owned by the panel instead of a user, managed only by admins, with a System badge and filter in the admin lists. by @nayskutzu
+- Default roles can be deleted, with anti-lockout safeguards (last role, own role, last admin.root role, registration default, moving assigned users) and permission hierarchy checks for role changes. by @nayskutzu
+- API keys can be limited to selected permissions, an expiration date and an IP allowlist, and show when and from where they were last used; existing keys keep working unchanged. by @nayskutzu
+- **Teams**: share servers, VDS and WebSpaces with a group of users through ranked roles and presets, member invites by username (several at once, expiring after 30 days, can be sent again), adding several servers at once with live status, VDS and WebSpace permissions in roles, and a team activity feed filtered by member or event type; shared servers show a team badge. by @nayskutzu
+- Spell configurations: scoped overrides (config files, startup, image, variables, features) for selected realms, spells, locations or nodes, with a preview; and custom Git repositories that sync egg files for browsing, import and update. by @nayskutzu
+- Feature flags (Admin → Settings → Servers, all on by default): node viewer tabs, node daemon health, node diagnostics, node system logs, user node viewer (status page), database table browser, file history, live collaborative editing, command snippets, crash history, teams and server groups. A disabled feature is hidden in the UI and its API answers `FEATURE_DISABLED`. by @nayskutzu
+- Server databases get a table browser (for users who may see the database password), dashboard server groups are saved to the account, admins can map OAuth / OIDC claims to roles and retry failed backup deletions in bulk, and new password hashes use Argon2id (existing bcrypt passwords keep working and upgrade on sign-in). by @nayskutzu
+- Servers get a **Crash history** page (latest 100 crashes with exit code, out of memory badge and console log) and per-server crash settings that inherit from the spell, subusers can get hidden file patterns, and admins can pass host devices such as `/dev/net/tun` into servers from **Admin → Devices**. by @nayskutzu
+- **Private networks** (FeatherProxy): an encrypted WireGuard mesh between FeatherWings nodes with private Docker networks, internal DNS (`<alias>.<network>.internal`), allow/deny rules and L4 proxies with optional PROXY protocol v2. Admins enable nodes and manage networks under **Admin → Private networks**; users and teams (new `team.networks.manage` permission) can run their own networks, servers join from their settings page or automatically through spell configurations. Needs the FeatherProxy agent on the node; nothing changes until a node is enabled. by @nayskutzu
+- Mailkube can deliver panel mail through its HTTP API in the async runner, or through the new Mailkube (SMTP) preset. by @walidtra
+
+### Improved
+- The node edit page header shows the node name: "Edit Node - <name>" and "Edit the selected node - <name>".
+- The admin Edit User page is more compact and shows resource counts, linked sign-in methods, account dates and addresses in one view, with a Web spaces tab. by @nayskutzu
 
 ### Fixed
-- Spell versions: an update or rollback is refused with a new preview when the spell was edited after the preview, the revision holding removed server values is stored together with the change, variable names match ignoring surrounding spaces, rollback restores inheritance links, the catalog install no longer records a version it did not download, the Versions tab asks to save or discard unsaved edits first, and "Check for updates" on the spells list checks every spell. by @nayskutzu
-- Automatic node selection: an invalid `node_ids` value is refused instead of being ignored, the two on/off settings and the metrics age only accept their listed values, a node filled exactly to its overallocation limit is accepted, and an offline reading dated in the future no longer skips a node. The create form no longer shows the previous location's preview while the new one loads. by @nayskutzu
-- Server from backup follow-ups: deleting a server with kept backups stops when the node cannot be asked and keeps the backups in the same transaction as the delete, kept backups belong to the owner at deletion time, the delete dialogs warn when a node cannot keep its local backups and show how many were kept, restore reports are matched to the restore the panel recorded (also from older Wings and after the backup was deleted), a suspension during a restore stays in place, server backup lists no longer include the stored server settings, and the Kept backups page lists every server a backup can be restored onto. by @nayskutzu
-- After a spell change, a custom variable can no longer supply a name the new spell defines. Editing only the timing of an assistant-managed schedule task keeps the original permission owner. by @nayskutzu
-- Tighten schedule task permission checks: a task is skipped when the subuser who set it up no longer holds the console, power, backup or reinstall permission it needs. Custom variables no longer replace a spell's own variables, and PHP upload progress tracking is switched off in the OCI image and installer config. by @nayskutzu
+- API keys follow their stored scopes, and only keys created before v1.6.0 can still sign in with their public key (deprecated: shown on the API keys page, can be turned off per key or for the whole panel). (#558) by @redstonerthebest
+- Subusers without startup read no longer receive startup details, and owners keep access after a server transfer. (#556) by @Vider06
+- VM create and reinstall task results no longer include access credentials for anyone but the VM owner. (#556) by @Vider06
+- Plugin setting saves and deletes keep a transaction the caller already opened; a save that starts its own transaction is retried when MariaDB reports a changed row. (#553, #556) by @Vider06
+- Changing the language no longer resets the plugin detail page to the Overview tab. (#553) by @Vider06
+- Allocation firewall syncs skip the rest of an offline node, and Sync now pushes the saved settings first.
+- At the allocation limit, admins can select a free allocation to replace the current default without losing any additional allocations.
+- The database hosts page explains dedicated database servers, and PostgreSQL user passwords are quoted through the connection. (#549) by @nayskutzu
+- Builder Studio pages render natively, with working tables, filters, detail panels and row installs. by @nayskutzu
+- Spell version updates and rollbacks are refused when the spell changed after the preview. by @nayskutzu
+- Automatic node selection rejects invalid node lists and handles nodes at their overallocation limit. by @nayskutzu
+- Deleting a server with kept backups is consistent when the node cannot be reached. by @nayskutzu
+- Custom variables can no longer take a name the new spell defines. by @nayskutzu
+- Schedule tasks are skipped when their subuser no longer holds the permission they need. by @nayskutzu
+- A reinstalled VDS keeps the network bridge of the VM it replaces instead of falling back to vmbr0. (#563)
+- Crash emails are only sent for a server the panel had as running or starting, at most once per 30 minutes per server, and plugin actions in Recent Activity read as plain sentences. by @nayskutzu
+
+
+## v1.5.7 STABLE
+
+### Fixed
 - Admin → Plugins shows a working addon as Active even if an earlier error is still in its health log. by @nayskutzu
 - A successful plugin load no longer resets the failure count used to stop a repeatedly failing addon. by @nayskutzu
 - Only failures close together count toward automatically stopping an addon. by @nayskutzu

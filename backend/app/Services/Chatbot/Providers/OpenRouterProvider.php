@@ -52,39 +52,7 @@ class OpenRouterProvider implements ProviderInterface
     {
         try {
             $url = 'https://openrouter.ai/api/v1/chat/completions';
-
-            // Build messages array
-            $messages = [];
-
-            // Add system prompt if provided
-            if (!empty($systemPrompt)) {
-                $messages[] = [
-                    'role' => 'system',
-                    'content' => $systemPrompt,
-                ];
-            }
-
-            // Add history messages
-            $recentHistory = array_slice($history, -10);
-            foreach ($recentHistory as $msg) {
-                $messages[] = [
-                    'role' => $msg['role'],
-                    'content' => $msg['content'],
-                ];
-            }
-
-            // Add current message
-            $messages[] = [
-                'role' => 'user',
-                'content' => $message,
-            ];
-
-            $payload = [
-                'model' => $this->model,
-                'messages' => $messages,
-                'temperature' => $this->temperature,
-                'max_tokens' => $this->maxTokens,
-            ];
+            $payload = $this->buildPayload($message, $history, $systemPrompt);
 
             $client = new Client([
                 'timeout' => 30,
@@ -105,22 +73,14 @@ class OpenRouterProvider implements ProviderInterface
             $responseBody = $response->getBody()->getContents();
 
             if ($httpCode !== 200) {
-                $errorDetails = '';
-                $errorData = json_decode($responseBody, true);
-                if (isset($errorData['error']['message'])) {
-                    $errorDetails = ': ' . $errorData['error']['message'];
-                }
-
                 $this->app->getLogger()->error("OpenRouter API HTTP error: {$httpCode} - Response: {$responseBody}");
 
-                return [
-                    'response' => "Error from OpenRouter API (HTTP {$httpCode}){$errorDetails}",
-                    'model' => 'OpenRouter (Error)',
-                ];
+                return $this->formatHttpError($httpCode, $responseBody);
             }
 
             $data = json_decode($responseBody, true);
-            if (!isset($data['choices'][0]['message']['content'])) {
+            $parsed = is_array($data) ? $this->parseCompletionResponse($data, $message) : null;
+            if ($parsed === null) {
                 $this->app->getLogger()->error("OpenRouter API unexpected response: {$responseBody}");
 
                 return [
@@ -129,17 +89,7 @@ class OpenRouterProvider implements ProviderInterface
                 ];
             }
 
-            $responseText = $data['choices'][0]['message']['content'];
-            $modelName = $data['model'] ?? $this->model;
-            if (is_array($modelName) && isset($modelName['id'])) {
-                $modelName = $modelName['id'];
-            }
-
-            return [
-                'response' => $responseText,
-                'model' => "OpenRouter {$modelName}",
-                'usage' => TokenUsage::fromOpenAiUsage($data['usage'] ?? null, $message, $responseText),
-            ];
+            return $parsed;
         } catch (GuzzleException $e) {
             $this->app->getLogger()->error('OpenRouter API exception: ' . $e->getMessage());
 
@@ -155,5 +105,93 @@ class OpenRouterProvider implements ProviderInterface
                 'model' => 'OpenRouter (Error)',
             ];
         }
+    }
+
+    /**
+     * @param array<int, array{role?: string, content?: string}> $history
+     *
+     * @return array<int, array{role: string, content: mixed}>
+     */
+    public function buildMessages(string $message, array $history, string $systemPrompt = ''): array
+    {
+        $messages = [];
+
+        if (!empty($systemPrompt)) {
+            $messages[] = [
+                'role' => 'system',
+                'content' => $systemPrompt,
+            ];
+        }
+
+        $recentHistory = array_slice($history, -10);
+        foreach ($recentHistory as $msg) {
+            $messages[] = [
+                'role' => $msg['role'],
+                'content' => $msg['content'],
+            ];
+        }
+
+        $messages[] = [
+            'role' => 'user',
+            'content' => $message,
+        ];
+
+        return $messages;
+    }
+
+    /**
+     * @param array<int, array{role?: string, content?: string}> $history
+     *
+     * @return array{model: string, messages: array, temperature: float, max_tokens: int}
+     */
+    public function buildPayload(string $message, array $history, string $systemPrompt = ''): array
+    {
+        return [
+            'model' => $this->model,
+            'messages' => $this->buildMessages($message, $history, $systemPrompt),
+            'temperature' => $this->temperature,
+            'max_tokens' => $this->maxTokens,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{response: string, model: string, usage: array}|null
+     */
+    public function parseCompletionResponse(array $data, string $userMessage): ?array
+    {
+        if (!isset($data['choices'][0]['message']['content'])) {
+            return null;
+        }
+
+        $responseText = $data['choices'][0]['message']['content'];
+        $modelName = $data['model'] ?? $this->model;
+        if (is_array($modelName) && isset($modelName['id'])) {
+            $modelName = $modelName['id'];
+        }
+
+        return [
+            'response' => $responseText,
+            'model' => "OpenRouter {$modelName}",
+            'usage' => TokenUsage::fromOpenAiUsage($data['usage'] ?? null, $userMessage, $responseText),
+        ];
+    }
+
+    /**
+     * @return array{response: string, model: string}
+     */
+    public function formatHttpError(int $httpCode, string $responseBody): array
+    {
+        $errorDetails = '';
+        $errorData = json_decode($responseBody, true);
+        if (isset($errorData['error']['message'])) {
+            $errorDetails = ': ' . $errorData['error']['message'];
+        }
+
+        return [
+            'response' => "Error from OpenRouter API (HTTP {$httpCode}){$errorDetails}",
+            'model' => 'OpenRouter (Error)',
+        ];
     }
 }

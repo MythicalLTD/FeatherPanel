@@ -36,9 +36,7 @@ export function FolderDialog({ isOpen, onClose, onSave, editingFolder, formData,
     return (
         <Dialog open={isOpen} onClose={onClose} onOpenChange={(open) => !open && onClose()} className='max-w-md'>
             <DialogHeader>
-                <DialogTitle className='text-2xl font-bold'>
-                    {editingFolder ? t('servers.editFolder') : t('servers.createFolder')}
-                </DialogTitle>
+                <DialogTitle>{editingFolder ? t('servers.editFolder') : t('servers.createFolder')}</DialogTitle>
             </DialogHeader>
 
             <div className='space-y-4 py-2'>

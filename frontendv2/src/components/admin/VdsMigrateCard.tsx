@@ -101,7 +101,7 @@ export function VdsMigrateCard({
     };
 
     return (
-        <div className='fp-surface mt-6 space-y-3 rounded-xl border p-4'>
+        <div className='fp-surface mt-6 space-y-3 rounded-lg border p-4'>
             <p className='flex items-center gap-2 font-semibold'>
                 <ArrowRightLeft className='text-primary h-4 w-4' />
                 {t('admin.vdsMigrate.title')}
@@ -112,7 +112,7 @@ export function VdsMigrateCard({
             ) : (
                 <div className='flex flex-col gap-2 sm:flex-row'>
                     <select
-                        className='border-input bg-muted/30 h-10 flex-1 rounded-xl border px-3 text-sm'
+                        className='fp-field flex-1'
                         value={target}
                         onChange={(e) => setTarget(e.target.value)}
                         disabled={busy}

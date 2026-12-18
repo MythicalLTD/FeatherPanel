@@ -182,7 +182,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
             <DialogContent className='sm:max-w-md'>
                 <DialogHeader>
                     <div className='flex items-center gap-3'>
-                        <div className='bg-primary/10 text-primary border-primary/20 flex h-10 w-10 items-center justify-center rounded-xl border'>
+                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg border'>
                             <Share2 className='h-5 w-5' />
                         </div>
                         <div>
@@ -197,9 +197,7 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                 {!result ? (
                     <div className='flex flex-col gap-4 py-4'>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                                {t('files.dialogs.share.ttl_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.dialogs.share.ttl_label')}</label>
                             <Select
                                 value={String(ttlDays)}
                                 onChange={(e) => setTtlDays(Number(e.target.value) === 5 ? 5 : 1)}
@@ -211,27 +209,23 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                             </Select>
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                                {t('files.dialogs.share.password_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.dialogs.share.password_label')}</label>
                             <Input
                                 type='password'
                                 placeholder={t('files.dialogs.share.password_placeholder')}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className='focus:border-primary/50 border-border/60 bg-muted/40'
+
                                 disabled={loading}
                             />
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                                {t('files.dialogs.share.delete_key_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.dialogs.share.delete_key_label')}</label>
                             <Input
                                 placeholder={t('files.dialogs.share.delete_key_placeholder')}
                                 value={deleteKey}
                                 onChange={(e) => setDeleteKey(e.target.value)}
-                                className='focus:border-primary/50 border-border/60 bg-muted/40'
+
                                 disabled={loading}
                             />
                         </div>
@@ -240,15 +234,9 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                     <div className='flex flex-col gap-4 py-4'>
                         <p className='text-muted-foreground text-sm'>{t('files.dialogs.share.result_hint')}</p>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
-                                {t('files.dialogs.share.url_label')}
-                            </label>
+                            <label className='text-sm font-medium'>{t('files.dialogs.share.url_label')}</label>
                             <div className='flex gap-2'>
-                                <Input
-                                    readOnly
-                                    value={result.url}
-                                    className='focus:border-primary/50 border-border/60 bg-muted/40'
-                                />
+                                <Input readOnly value={result.url} />
                                 <Button
                                     type='button'
                                     variant='secondary'
@@ -261,15 +249,11 @@ export function ShareFileDialog({ open, onOpenChange, uuid, filePath, fileName }
                             </div>
                         </div>
                         <div className='space-y-2'>
-                            <label className='text-muted-foreground ml-1 text-xs font-semibold tracking-wider uppercase'>
+                            <label className='text-sm font-medium'>
                                 {t('files.dialogs.share.delete_key_result_label')}
                             </label>
                             <div className='flex gap-2'>
-                                <Input
-                                    readOnly
-                                    value={result.delete_key}
-                                    className='focus:border-primary/50 border-border/60 bg-muted/40'
-                                />
+                                <Input readOnly value={result.delete_key} />
                                 <Button
                                     type='button'
                                     variant='secondary'

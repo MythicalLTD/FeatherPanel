@@ -66,7 +66,7 @@ export function SidebarCollapseToggle({
             onClick={toggleSidebarCollapsed}
             {...(tooltipLabel ? { 'data-sidebar-tooltip': tooltipLabel } : {})}
             className={cn(
-                'text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring shrink-0 touch-manipulation rounded-xl transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                'text-muted-foreground hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring shrink-0 touch-manipulation rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none',
                 variant === 'rail' && 'w-full px-3 py-2 text-sm font-medium',
                 variant === 'dock' && 'flex h-10 w-10 items-center justify-center',
                 variant === 'navbar' && 'flex h-9 w-9 items-center justify-center p-2',

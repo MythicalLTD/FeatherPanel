@@ -36,6 +36,7 @@ import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import Permissions from '@/lib/permissions';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { DataTable } from '@/components/featherui/DataTable';
@@ -101,14 +102,14 @@ const ACTIONS: Action[] = ['notify', 'suspend', 'archive', 'delete'];
 const DESTRUCTIVE_STEPS: Step[] = ['suspend', 'archive', 'archive_check', 'delete'];
 
 const STEP_TONE: Record<Step, string> = {
-    warn: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
-    wait: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
-    clear: 'text-green-500 bg-green-500/10 border-green-500/20',
+    warn: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    wait: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
+    clear: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
     skip: 'text-muted-foreground bg-muted/40 border-border',
-    suspend: 'text-orange-500 bg-orange-500/10 border-orange-500/20',
-    archive: 'text-red-500 bg-red-500/10 border-red-500/20',
-    archive_check: 'text-red-500 bg-red-500/10 border-red-500/20',
-    delete: 'text-red-500 bg-red-500/10 border-red-500/20',
+    suspend: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    archive: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
+    archive_check: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
+    delete: 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400',
 };
 
 function formatBytes(bytes: number | null): string {
@@ -121,9 +122,9 @@ function formatBytes(bytes: number | null): string {
 function StepBadge({ step }: { step: Step }) {
     const { t } = useTranslation();
     return (
-        <span className={cn('rounded-md border px-2 py-0.5 text-xs whitespace-nowrap', STEP_TONE[step])}>
+        <Badge variant='outline' className={cn('whitespace-nowrap', STEP_TONE[step])}>
             {t(`adminInactive.steps.${step}`)}
-        </span>
+        </Badge>
     );
 }
 
@@ -256,9 +257,9 @@ function PreviewTab({ refreshKey, onChanged }: { refreshKey: number; onChanged: 
                 <div className='flex flex-wrap gap-2'>
                     {plan &&
                         (Object.entries(plan.counts) as [Step, number][]).map(([step, count]) => (
-                            <span key={step} className={cn('rounded-md border px-2 py-0.5 text-xs', STEP_TONE[step])}>
+                            <Badge key={step} variant='outline' className={STEP_TONE[step]}>
                                 {t(`adminInactive.steps.${step}`)} · {count}
-                            </span>
+                            </Badge>
                         ))}
                 </div>
                 <div className='flex gap-2'>
@@ -466,7 +467,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                         id='ic-action'
                         value={policy.action}
                         disabled={!canEdit}
-                        className='rounded-xl sm:w-56'
+                        className='sm:w-56'
                         onChange={(e) => set('action', e.target.value as Action)}
                     >
                         {ACTIONS.map((a) => (
@@ -710,7 +711,7 @@ export function InactiveCleanupPanel() {
     const changed = useCallback(() => setRefreshKey((k) => k + 1), []);
 
     return (
-        <section className='fp-surface rounded-2xl border p-4 sm:p-5'>
+        <section className='fp-surface rounded-lg border p-4 sm:p-5'>
             <Tabs value={tab} onValueChange={setTab}>
                 <ScrollableTabsList wrapperClassName='mb-4 max-w-full'>
                     <TabsTrigger value='preview'>

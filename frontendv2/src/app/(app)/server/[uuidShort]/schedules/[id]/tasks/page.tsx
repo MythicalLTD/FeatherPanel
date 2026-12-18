@@ -15,16 +15,17 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
+import { BlockedState } from '@/components/featherui/BlockedState';
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios, { AxiosError } from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
-import { ListCheck, Plus, Pencil, Trash2, ChevronUp, ChevronDown, Lock, AlertTriangle } from 'lucide-react';
+import { ListCheck, Plus, Pencil, Trash2, ChevronUp, ChevronDown, AlertTriangle, History } from 'lucide-react';
 
 import { ServerPageHeader } from '@/components/server/ServerPageHeader';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { Button } from '@/components/featherui/Button';
-import { ResourceCard } from '@/components/featherui/ResourceCard';
+import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -40,8 +41,20 @@ import {
     formatContainerShellDisplay,
     isContainerShellAction,
 } from '@/components/server/schedule/container-shell-payload';
+import { ScheduleRunsSheet } from '@/components/server/schedule/ScheduleRunsSheet';
+import {
+    computeStepDepths,
+    conditionRuleCount,
+    formatStepSummary,
+    isControlFlowAction,
+    isProgrammableAction,
+    stepDefinition,
+} from '@/components/server/schedule/schedule-steps';
 import { PageLoading } from '@/components/featherui/PageLoading';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { useQueryDialog } from '@/hooks/useQueryDialog';
+import { TaskFormDialog } from './TaskFormDialog';
 
 export default function ServerTasksPage() {
     const { uuidShort, id: scheduleId } = useParams() as { uuidShort: string; id: string };
@@ -53,6 +66,8 @@ export default function ServerTasksPage() {
     const canRead = hasPermission('schedule.read');
     const canUpdate = hasPermission('schedule.update');
     const canDelete = hasPermission('schedule.delete');
+    const createDialog = useQueryDialog('create');
+    const editDialog = useQueryDialog('edit');
 
     const [tasks, setTasks] = React.useState<Task[]>([]);
     const [schedule, setSchedule] = React.useState<Schedule | null>(null);
@@ -74,9 +89,13 @@ export default function ServerTasksPage() {
     const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
     const [deleting, setDeleting] = React.useState(false);
 
+    const [runsOpen, setRunsOpen] = React.useState(false);
+    const [tasksError, setTasksError] = React.useState<string | null>(null);
+
     const sortedTasks = React.useMemo(() => {
         return [...tasks].sort((a, b) => a.sequence_id - b.sequence_id);
     }, [tasks]);
+    const depths = React.useMemo(() => computeStepDepths(sortedTasks), [sortedTasks]);
 
     const fetchSchedule = React.useCallback(async () => {
         try {
@@ -118,15 +137,16 @@ export default function ServerTasksPage() {
                     success: boolean;
                     data: { data: Task[]; pagination: SchedulePagination };
                 }>(`/api/user/servers/${uuidShort}/schedules/${scheduleId}/tasks`, {
-                    params: { page, per_page: 20 },
+                    params: { page, per_page: 100 },
                 });
                 if (data?.success && data?.data) {
                     setTasks(data.data.data || []);
                     setPagination(data.data.pagination);
+                    setTasksError(null);
                 }
             } catch (error) {
                 console.error('Failed to fetch tasks:', error);
-                toast.error(getApiErrorMessage(error, t, 'serverTasks.failedToFetch'));
+                setTasksError(getApiErrorMessage(error, t, 'serverTasks.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -231,7 +251,7 @@ export default function ServerTasksPage() {
             case CONTAINER_SHELL_ACTION:
                 return t('serverTasks.actionContainerShell');
             default:
-                return action;
+                return isProgrammableAction(action) ? t(`serverTasks.steps.actions.${action}.name`) : action;
         }
     };
 
@@ -249,6 +269,9 @@ export default function ServerTasksPage() {
         if (isContainerShellAction(task.action)) {
             return formatContainerShellDisplay(task.payload || '');
         }
+        if (isProgrammableAction(task.action)) {
+            return formatStepSummary(task.action, task.payload || '', t);
+        }
         return task.payload || t('serverTasks.noPayload');
     };
 
@@ -258,16 +281,12 @@ export default function ServerTasksPage() {
 
     if (!canRead) {
         return (
-            <div className='flex flex-col items-center justify-center py-24 text-center'>
-                <div className='mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-red-500/10'>
-                    <Lock className='h-10 w-10 text-red-500' />
-                </div>
-                <h1 className='text-2xl font-black tracking-tight uppercase'>{t('common.accessDenied')}</h1>
-                <p className='text-muted-foreground mt-2'>{t('common.noPermission')}</p>
-                <Button variant='outline' className='mt-8' onClick={() => safeBack(router)}>
-                    {t('common.goBack')}
-                </Button>
-            </div>
+            <BlockedState
+                title={t('common.accessDenied')}
+                description={t('common.noPermission')}
+                actionLabel={t('common.goBack')}
+                onAction={() => safeBack(router)}
+            />
         );
     }
 
@@ -280,12 +299,22 @@ export default function ServerTasksPage() {
                 description={t('serverTasks.description', { scheduleName: schedule?.name || '' })}
                 actions={
                     <div className='flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:items-center sm:gap-3'>
+                        <Button
+                            variant='glass'
+                            size='default'
+                            onClick={() => setRunsOpen(true)}
+                            className='order-3 sm:order-2'
+                            data-testid='open-run-history'
+                        >
+                            <History className='mr-2 h-4 w-4' />
+                            {t('serverSchedules.runs.open')}
+                        </Button>
                         {canUpdate && tasks.length > 0 && (
                             <Button
                                 size='default'
                                 variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/${scheduleId}/tasks/new`)}
-                                className='order-1 min-w-0 flex-1 sm:order-2 sm:flex-none'
+                                onClick={() => createDialog.open()}
+                                className='order-1 min-w-0 flex-1 sm:order-3 sm:flex-none'
                             >
                                 <Plus className='mr-2 h-4 w-4' />
                                 {t('serverTasks.createTask')}
@@ -306,28 +335,24 @@ export default function ServerTasksPage() {
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-header')} />
 
             {!schedulesEnabled && (
-                <div className='flex items-center gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4'>
-                    <AlertTriangle className='h-5 w-5 text-yellow-600 dark:text-yellow-400' />
-                    <p className='text-sm font-medium text-yellow-600 dark:text-yellow-400'>
-                        {t('serverSchedules.disabled')}
-                    </p>
+                <div className='fp-surface-inset flex items-center gap-3 rounded-lg border p-4'>
+                    <AlertTriangle className='h-5 w-5 text-amber-600 dark:text-amber-400' />
+                    <p className='text-foreground text-sm font-medium'>{t('serverSchedules.disabled')}</p>
                 </div>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-tasks', 'before-tasks-list')} />
 
-            {tasks.length === 0 ? (
+            {tasksError && tasks.length === 0 ? (
+                <ErrorState message={tasksError} onRetry={() => void fetchTasks()} />
+            ) : tasks.length === 0 ? (
                 <EmptyState
                     title={t('serverTasks.noTasks')}
                     description={t('serverTasks.noTasksDescription')}
                     icon={ListCheck}
                     action={
                         canUpdate ? (
-                            <Button
-                                size='default'
-                                variant='default'
-                                onClick={() => router.push(`/server/${uuidShort}/schedules/${scheduleId}/tasks/new`)}
-                            >
+                            <Button size='default' variant='default' onClick={() => createDialog.open()}>
                                 <Plus className='mr-2 h-6 w-6' />
                                 {t('serverTasks.createTask')}
                             </Button>
@@ -335,29 +360,39 @@ export default function ServerTasksPage() {
                     }
                 />
             ) : (
-                <div className='grid grid-cols-1 gap-4'>
+                <ResourceTable>
                     {sortedTasks.map((task) => (
                         <ResourceCard
                             key={task.id}
-                            icon={ListCheck}
+                            icon={stepDefinition(task.action)?.icon ?? ListCheck}
+                            style={{ marginLeft: `${Math.min(depths.get(task.id) ?? 0, 6) * 1.5}rem` }}
+                            className={isControlFlowAction(task.action) ? 'border-dashed' : undefined}
                             iconWrapperClassName={
                                 task.action === 'power'
-                                    ? 'bg-red-500/10 border-red-500/20 text-red-500'
+                                    ? 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
                                     : isBackupAction(task.action)
-                                      ? 'bg-blue-500/10 border-blue-500/20 text-blue-500'
-                                      : 'bg-muted/40 border-border/60 text-muted-foreground'
+                                      ? 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400'
+                                      : isControlFlowAction(task.action)
+                                        ? 'bg-violet-500/10 border-violet-500/20 text-violet-500'
+                                        : isProgrammableAction(task.action)
+                                          ? 'bg-primary/10 border-primary/20 text-primary'
+                                          : 'bg-muted/40 border-border/60 text-muted-foreground'
                             }
                             title={getActionLabel(task.action)}
                             description={
                                 <div className='flex flex-col gap-1'>
-                                    <span className='text-muted-foreground border-border/60 bg-muted/60 w-fit rounded-md border px-2 py-1 font-mono text-xs dark:border-white/5 dark:bg-black/20'>
-                                        {formatTaskPayloadDisplay(task)}
-                                    </span>
+                                    {task.action !== 'else' && task.action !== 'end_if' && (
+                                        <span className='text-muted-foreground border-border/60 bg-muted/60 w-fit max-w-full truncate rounded-md border px-2 py-1 font-mono text-xs dark:border-white/5 dark:bg-black/20'>
+                                            {formatTaskPayloadDisplay(task) || t('serverTasks.noPayload')}
+                                        </span>
+                                    )}
                                     {(task.time_offset > 0 || task.continue_on_failure === 1) && (
-                                        <div className='text-muted-foreground/60 mt-1 flex items-center gap-3 text-[10px] font-medium tracking-wider uppercase'>
+                                        <div className='text-muted-foreground mt-1 flex items-center gap-3 text-xs font-medium'>
                                             {task.time_offset > 0 && (
                                                 <span>
-                                                    {t('serverTasks.timeOffset')}: {task.time_offset}s
+                                                    {t('serverTasks.waitsBefore', {
+                                                        seconds: String(task.time_offset),
+                                                    })}
                                                 </span>
                                             )}
                                             {task.continue_on_failure === 1 && (
@@ -372,12 +407,23 @@ export default function ServerTasksPage() {
                                     label: `#${task.sequence_id}`,
                                     className: 'bg-muted/40 border-border/60 text-muted-foreground',
                                 },
+                                ...(conditionRuleCount(task) > 0
+                                    ? [
+                                          {
+                                              label: t('serverTasks.steps.conditionBadge', {
+                                                  count: String(conditionRuleCount(task)),
+                                              }),
+                                              className:
+                                                  'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
+                                          },
+                                      ]
+                                    : []),
                                 ...(task.is_queued === 1
                                     ? [
                                           {
                                               label: t('serverTasks.queued'),
                                               className:
-                                                  'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/20',
+                                                  'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
                                           },
                                       ]
                                     : []),
@@ -391,6 +437,7 @@ export default function ServerTasksPage() {
                                                     size='sm'
                                                     variant='ghost'
                                                     className='hover:bg-muted/70 h-6 w-6 p-0'
+                                                    aria-label={t('serverTasks.moveUp')}
                                                     disabled={task.sequence_id <= 1}
                                                     onClick={() => handleMoveUp(task)}
                                                 >
@@ -400,6 +447,7 @@ export default function ServerTasksPage() {
                                                     size='sm'
                                                     variant='ghost'
                                                     className='hover:bg-muted/70 h-6 w-6 p-0'
+                                                    aria-label={t('serverTasks.moveDown')}
                                                     disabled={task.sequence_id >= sortedTasks.length}
                                                     onClick={() => handleMoveDown(task)}
                                                 >
@@ -408,13 +456,10 @@ export default function ServerTasksPage() {
                                             </div>
                                             <Button
                                                 size='sm'
-                                                variant='glass'
+                                                variant='ghost'
                                                 className='h-8 w-8 p-0'
-                                                onClick={() =>
-                                                    router.push(
-                                                        `/server/${uuidShort}/schedules/${scheduleId}/tasks/${task.id}/edit`,
-                                                    )
-                                                }
+                                                onClick={() => editDialog.open(String(task.id))}
+                                                aria-label={t('common.edit')}
                                             >
                                                 <Pencil className='h-3.5 w-3.5' />
                                             </Button>
@@ -422,9 +467,10 @@ export default function ServerTasksPage() {
                                     )}
                                     {canDelete && (
                                         <Button
+                                            aria-label={t('common.delete')}
                                             size='sm'
-                                            variant='destructive'
-                                            className='h-8 w-8 p-0'
+                                            variant='ghost'
+                                            className='hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0'
                                             onClick={() => {
                                                 setSelectedTask(task);
                                                 setIsDeleteOpen(true);
@@ -437,11 +483,38 @@ export default function ServerTasksPage() {
                             }
                         />
                     ))}
-                </div>
+                </ResourceTable>
             )}
 
             <WidgetRenderer widgets={getWidgets('server-tasks', 'after-tasks-list')} />
             <WidgetRenderer widgets={getWidgets('server-tasks', 'bottom-of-page')} />
+            {canUpdate && (
+                <>
+                    <TaskFormDialog
+                        uuidShort={uuidShort}
+                        scheduleId={scheduleId}
+                        open={createDialog.isOpen}
+                        onOpenChange={createDialog.onOpenChange}
+                        onSaved={() => fetchTasks()}
+                    />
+                    <TaskFormDialog
+                        uuidShort={uuidShort}
+                        scheduleId={scheduleId}
+                        taskId={editDialog.value}
+                        open={editDialog.isOpen}
+                        onOpenChange={editDialog.onOpenChange}
+                        onSaved={() => fetchTasks()}
+                    />
+                </>
+            )}
+
+            <ScheduleRunsSheet
+                open={runsOpen}
+                onOpenChange={setRunsOpen}
+                uuidShort={uuidShort}
+                scheduleId={scheduleId}
+                scheduleName={schedule?.name}
+            />
 
             <Dialog
                 open={isDeleteOpen}

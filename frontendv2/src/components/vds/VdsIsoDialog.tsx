@@ -50,12 +50,7 @@ const CATEGORY_ICONS: Record<IsoCategory, LucideIcon> = {
 export function IsoCategoryIcon({ category, className }: { category: string; className?: string }) {
     const Icon = CATEGORY_ICONS[category as IsoCategory] ?? Disc3;
     return (
-        <span
-            className={cn(
-                'bg-primary/10 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                className,
-            )}
-        >
+        <span className={cn('fp-icon-tile flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', className)}>
             <Icon className='h-4 w-4' />
         </span>
     );
@@ -158,9 +153,7 @@ export function VdsIsoDialog({ vmId, open, onOpenChange, onMounted }: VdsIsoDial
                 </div>
             ) : (
                 <div className='max-h-[60vh] space-y-1.5 overflow-y-auto pr-1'>
-                    <h4 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-                        {t('vds.iso.provider_section')}
-                    </h4>
+                    <h4 className='text-muted-foreground text-xs font-medium'>{t('vds.iso.provider_section')}</h4>
                     {list.length === 0 ? (
                         <p className='text-muted-foreground py-4 text-center text-sm'>
                             {t('vds.console.actions.iso_empty')}

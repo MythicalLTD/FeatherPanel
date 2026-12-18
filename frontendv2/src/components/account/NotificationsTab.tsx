@@ -18,7 +18,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Bell, Mail, Send, Smartphone } from 'lucide-react';
+import { Mail, Send, Smartphone } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Button } from '@/components/featherui/Button';
@@ -32,6 +32,7 @@ import {
     subscribeWebPush,
     unsubscribeWebPush,
 } from '@/lib/web-push';
+import { ErrorState } from '@/components/featherui/ErrorState';
 
 type EventKey =
     | 'server_crashed'
@@ -40,6 +41,7 @@ type EventKey =
     | 'file_transfer'
     | 'resource_limit'
     | 'transfer_power'
+    | 'server_bandwidth'
     | 'vds_down'
     | 'vds_high_cpu'
     | 'vds_backup_failed'
@@ -67,6 +69,7 @@ const EVENTS: EventKey[] = [
     'file_transfer',
     'resource_limit',
     'transfer_power',
+    'server_bandwidth',
     'vds_down',
     'vds_high_cpu',
     'vds_backup_failed',
@@ -92,6 +95,7 @@ const DEFAULTS: NotificationSettings = {
         file_transfer: true,
         resource_limit: true,
         transfer_power: true,
+        server_bandwidth: true,
         vds_down: true,
         vds_high_cpu: true,
         vds_backup_failed: true,
@@ -140,6 +144,7 @@ export default function NotificationsTab() {
 
     const [settings, setSettings] = useState<NotificationSettings>(DEFAULTS);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
     const [pushBusy, setPushBusy] = useState(false);
@@ -161,8 +166,9 @@ export default function NotificationsTab() {
             const { data } = await axios.get('/api/user/notification-settings');
             if (data?.data)
                 setSettings({ ...DEFAULTS, ...data.data, events: { ...DEFAULTS.events, ...(data.data.events || {}) } });
+            setLoadError(null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'account.notifications.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'account.notifications.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -251,19 +257,29 @@ export default function NotificationsTab() {
 
     const pushActive = settings.push_enabled || hasLocalSub;
 
+    // Don't show the form with defaults: saving it would overwrite the real settings.
+    if (loadError) {
+        return (
+            <ErrorState
+                message={loadError}
+                onRetry={() => {
+                    setLoading(true);
+                    void load();
+                }}
+            />
+        );
+    }
+
     return (
         <div className='space-y-6'>
-            <div className='flex items-start gap-3'>
-                <div className='bg-primary/10 text-primary rounded-xl p-2.5'>
-                    <Bell className='h-5 w-5' />
-                </div>
+            <div className='border-border border-b pb-4'>
                 <div>
-                    <h3 className='text-foreground text-lg font-semibold'>{t('account.notifications.title')}</h3>
+                    <h3 className='text-foreground text-base font-semibold'>{t('account.notifications.title')}</h3>
                     <p className='text-muted-foreground text-sm'>{t('account.notifications.description')}</p>
                 </div>
             </div>
 
-            <section className='border-border/60 bg-card/40 divide-border/50 divide-y rounded-xl border px-4'>
+            <section className='border-border divide-border divide-y rounded-lg border px-4'>
                 <Row
                     id='notif-email'
                     title={t('account.notifications.email')}
@@ -340,7 +356,7 @@ export default function NotificationsTab() {
                 ) : null}
             </section>
 
-            <section className='border-border/60 bg-card/40 rounded-xl border px-4 py-2'>
+            <section className='border-border rounded-lg border px-4 py-2'>
                 <h4 className='text-foreground flex items-center gap-2 pt-2 text-sm font-semibold'>
                     <Mail className='h-4 w-4' />
                     {t('account.notifications.events')}

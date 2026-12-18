@@ -24,7 +24,7 @@ export interface FormSectionProps extends React.HTMLAttributes<HTMLDivElement> {
      * 'inset' for a section that sits inside another card (PageCard...): a flat panel instead of a
      * second glass layer, so nested sections do not stack shadows and darken.
      */
-    variant?: 'surface' | 'inset';
+    variant?: 'surface' | 'inset' | 'plain';
 }
 
 /**
@@ -34,41 +34,17 @@ export function FormSection({ children, className, variant = 'surface', ...props
     return (
         <div
             className={cn(
-                variant === 'inset'
-                    ? 'fp-surface-inset space-y-5 rounded-xl border p-4 sm:p-5'
-                    : 'fp-surface space-y-6 rounded-xl border p-4 sm:p-6',
+                variant === 'plain'
+                    ? // Flat settings group: a hairline between siblings instead of a nested box.
+                      'border-border/60 space-y-5 border-t pt-5 first:border-t-0 first:pt-0'
+                    : variant === 'inset'
+                      ? 'fp-surface-inset space-y-5 rounded-lg border p-4 sm:p-5'
+                      : 'fp-surface space-y-6 rounded-lg border p-4 sm:p-6',
                 className,
             )}
             {...props}
         >
             {children}
         </div>
-    );
-}
-
-export interface FormGroupProps {
-    title: React.ReactNode;
-    description?: React.ReactNode;
-    children: React.ReactNode;
-    className?: string;
-}
-
-/** Titled group of related fields: heading on the left on wide screens, fields on the right. */
-export function FormGroup({ title, description, children, className }: FormGroupProps) {
-    return (
-        <section
-            className={cn(
-                'grid gap-4 border-t border-[var(--fp-surface-border)] pt-6 first:border-t-0 first:pt-0 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8',
-                className,
-            )}
-        >
-            <div>
-                <h3 className='text-foreground text-sm font-semibold'>{title}</h3>
-                {description ? (
-                    <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>{description}</p>
-                ) : null}
-            </div>
-            <div className='min-w-0 space-y-5'>{children}</div>
-        </section>
     );
 }

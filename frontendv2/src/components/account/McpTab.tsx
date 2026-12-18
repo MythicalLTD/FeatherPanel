@@ -40,7 +40,7 @@ function ConfigBlock({
 }) {
     const { t } = useTranslation();
     return (
-        <div className='border-border/60 bg-background/40 space-y-3 rounded-xl border p-4'>
+        <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
             <div className='flex items-center justify-between gap-3'>
                 <h4 className='text-foreground text-sm font-semibold'>{title}</h4>
                 <Button type='button' variant='ghost' size='sm' onClick={onCopy} className='gap-1.5'>
@@ -48,7 +48,7 @@ function ConfigBlock({
                     {copied ? t('ui.components.account.mcpTab.copied') : t('common.copy')}
                 </Button>
             </div>
-            <pre className='bg-muted/50 text-muted-foreground overflow-x-auto rounded-lg p-3 text-xs leading-relaxed whitespace-pre'>
+            <pre className='bg-muted/50 text-muted-foreground rounded-lg p-3 text-xs leading-relaxed break-words whitespace-pre-wrap'>
                 {value}
             </pre>
         </div>
@@ -144,8 +144,8 @@ export default function McpTab({}: McpTabProps) {
             <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
                 <div className='space-y-2'>
                     <div className='flex items-center gap-2'>
-                        <Cable className='text-primary h-5 w-5' />
-                        <h3 className='text-foreground text-lg font-semibold'>{t('account.mcp.title')}</h3>
+                        <Cable className='text-muted-foreground h-4 w-4' />
+                        <h3 className='text-foreground text-base font-semibold'>{t('account.mcp.title')}</h3>
                     </div>
                     <p className='text-muted-foreground max-w-2xl text-sm'>{t('account.mcp.description')}</p>
                 </div>
@@ -160,10 +160,8 @@ export default function McpTab({}: McpTabProps) {
                 </Button>
             </div>
 
-            <div className='fp-surface-inset space-y-3 rounded-xl border p-5'>
-                <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
-                    {t('account.mcp.endpointLabel')}
-                </p>
+            <div className='fp-surface-inset space-y-3 rounded-lg border p-5'>
+                <p className='text-muted-foreground text-xs font-medium'>{t('account.mcp.endpointLabel')}</p>
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                     <code className='bg-muted/60 text-foreground flex-1 overflow-x-auto rounded-lg px-3 py-2 text-sm'>
                         {mcpUrl}
@@ -192,7 +190,7 @@ export default function McpTab({}: McpTabProps) {
                 </ul>
             </div>
 
-            <div className='fp-surface-inset space-y-3 rounded-xl border p-5'>
+            <div className='fp-surface-inset space-y-3 rounded-lg border p-5'>
                 <h4 className='text-foreground text-sm font-semibold'>{t('account.mcp.claudeConnectorTitle')}</h4>
                 <p className='text-muted-foreground text-sm'>{t('account.mcp.claudeConnectorHelp')}</p>
                 <ol className='text-muted-foreground list-decimal space-y-2 pl-5 text-sm'>
@@ -233,7 +231,7 @@ export default function McpTab({}: McpTabProps) {
                 />
             </div>
 
-            <div className='border-border/60 bg-muted/20 text-muted-foreground flex flex-col gap-2 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between'>
+            <div className='fp-surface-inset text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm sm:flex-row sm:items-center sm:justify-between'>
                 <p>{t('account.mcp.securityNote')}</p>
                 <a
                     href='https://docs.mythical.systems/docs'

@@ -29,6 +29,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable, type ResourceBadge } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { EmptyState } from '@/components/featherui/EmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { Select } from '@/components/ui/select-native';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -101,6 +102,7 @@ export default function AdminMailHostsPage() {
     const [externalForm, setExternalForm] = useState(externalEmptyForm);
     const [busy, setBusy] = useState(false);
     const [ensuringNodeId, setEnsuringNodeId] = useState<number | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -112,8 +114,9 @@ export default function AdminMailHostsPage() {
             setRows((hostsRes.data?.data?.hosts || []) as MailHostRow[]);
             const rawNodes = (nodesRes?.data?.data?.web_nodes || nodesRes?.data?.data?.nodes || []) as WebNodeOption[];
             setNodes(rawNodes);
+            setLoadError(null);
         } catch (err) {
-            toast.error(getApiErrorMessage(err, t, 'admin.mailHosts.loadFailed'));
+            setLoadError(getApiErrorMessage(err, t, 'admin.mailHosts.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -207,7 +210,7 @@ export default function AdminMailHostsPage() {
         }
     };
 
-    const isEmpty = !loading && rows.length === 0 && nodesWithoutMail.length === 0;
+    const isEmpty = !loading && !loadError && rows.length === 0 && nodesWithoutMail.length === 0;
 
     return (
         <div className='space-y-6'>
@@ -227,8 +230,8 @@ export default function AdminMailHostsPage() {
                 <TableSkeleton count={3} />
             ) : (
                 <>
-                    <Alert className='border-primary/20 bg-primary/5'>
-                        <CheckCircle2 className='text-primary h-4 w-4' />
+                    <Alert>
+                        <CheckCircle2 className='text-primary' />
                         <AlertTitle>{t('admin.mailHosts.autoTitle')}</AlertTitle>
                         <AlertDescription>{t('admin.mailHosts.autoHint')}</AlertDescription>
                     </Alert>
@@ -385,7 +388,7 @@ export default function AdminMailHostsPage() {
                                                     type='button'
                                                     variant='ghost'
                                                     size='sm'
-                                                    className='text-destructive hover:bg-destructive/10 hover:text-destructive'
+                                                    className='hover:bg-destructive/10 hover:text-destructive'
                                                     title={t('common.delete')}
                                                     onClick={() => void removeHost(row.id)}
                                                 >
@@ -422,7 +425,7 @@ export default function AdminMailHostsPage() {
                                                 type='button'
                                                 variant='ghost'
                                                 size='sm'
-                                                className='text-destructive hover:bg-destructive/10 hover:text-destructive'
+                                                className='hover:bg-destructive/10 hover:text-destructive'
                                                 title={t('common.delete')}
                                                 onClick={() => void removeHost(row.id)}
                                             >
@@ -434,6 +437,10 @@ export default function AdminMailHostsPage() {
                             </ResourceTable>
                         </PageCard>
                     )}
+
+                    {loadError && rows.length === 0 ? (
+                        <ErrorState message={loadError} onRetry={() => void load()} />
+                    ) : null}
 
                     {isEmpty ? (
                         <EmptyState

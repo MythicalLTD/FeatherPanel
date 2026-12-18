@@ -46,7 +46,7 @@ export function PluginModalHost() {
 
     return (
         <div
-            className='fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4'
+            className='fp-scrim fixed inset-0 z-[80] flex items-center justify-center p-4'
             role='dialog'
             aria-modal='true'
             aria-label={def.title || def.id}
@@ -54,7 +54,7 @@ export function PluginModalHost() {
         >
             <div
                 className={cn(
-                    'border-border bg-card text-card-foreground relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border shadow-xl',
+                    'border-border bg-card text-card-foreground relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border shadow-sm',
                     sizeClass,
                 )}
                 onClick={(e) => e.stopPropagation()}

@@ -15,22 +15,21 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 'use client';
 
-'use client';
-
-import React, { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import { PageLoading } from '@/components/featherui/PageLoading';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import axios from 'axios';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useDateFormatOptions, useHideServerIps } from '@/contexts/PreferencesContext';
 import { HIDDEN_IP_PLACEHOLDER, maskIpsInText } from '@/lib/ip-mask';
-import { formatDateTimeInTz, formatRelativeTime } from '@/lib/dateUtils';
+import { formatDateTimeInTz } from '@/lib/dateUtils';
+import { ActivityFeed } from '@/components/featherui/ActivityFeed';
 import { useServerPermissions } from '@/hooks/useServerPermissions';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
     Activity,
     Archive,
     CalendarClock,
-    ChevronRight,
     Clock,
     Copy,
     Database,
@@ -55,16 +54,17 @@ import {
     SquareTerminal,
     Trash2,
     Unlock,
-    User,
     Users,
     X,
     type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { COLOUR_TONE_TEXT, toneFromClasses } from '@/lib/status-tone';
 
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { EmptyState } from '@/components/featherui/EmptyState';
 import { ListPagination } from '@/components/featherui/ListPagination';
 import { ServerPageHeader, ServerPageToolbar } from '@/components/server/ServerPageHeader';
@@ -146,7 +146,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
     // so a screen recording cannot pick the value up again.
     if (hideIps) {
         return (
-            <span className={cn('text-muted-foreground font-mono text-xs font-bold opacity-70', className)}>
+            <span className={cn('text-muted-foreground font-mono text-xs font-semibold opacity-70', className)}>
                 {HIDDEN_IP_PLACEHOLDER}
             </span>
         );
@@ -155,7 +155,7 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
     return (
         <span
             className={cn(
-                'font-mono font-bold italic blur-sm transition-all duration-200 hover:blur-none',
+                'font-mono font-semibold blur-sm transition-all duration-200 hover:blur-none',
                 'text-xs opacity-60',
                 className,
             )}
@@ -164,24 +164,6 @@ function BlurredIp({ ip, className }: { ip: string; className?: string }) {
         </span>
     );
 }
-function CategoryChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-    return (
-        <button
-            type='button'
-            aria-pressed={active}
-            onClick={onClick}
-            className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors',
-                active
-                    ? 'border-primary/50 bg-primary/15 text-primary'
-                    : 'border-border/60 bg-background/40 text-muted-foreground hover:text-foreground hover:border-border',
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
 const PAGE_SIZE = 20;
 
 const CATEGORIES: { id: string; icon: LucideIcon }[] = [
@@ -300,6 +282,8 @@ export default function ServerActivityPage() {
         [debouncedSearch, category, actor, fromDate, toDate],
     );
 
+    const [loadError, setLoadError] = useState<string | null>(null);
+
     const fetchActivities = useCallback(
         async (targetPage: number) => {
             try {
@@ -312,6 +296,7 @@ export default function ServerActivityPage() {
                     toast.error(getApiErrorMessageFromPayload(data, t, 'serverActivities.failedToFetch'));
                     return;
                 }
+                setLoadError(null);
 
                 setActivities(
                     (data.data.activities.data || data.data.activities || []).map((item: ActivityItem) => ({
@@ -330,7 +315,7 @@ export default function ServerActivityPage() {
                 });
             } catch (error) {
                 console.error(error);
-                toast.error(getApiErrorMessage(error, t, 'serverActivities.failedToFetch'));
+                setLoadError(getApiErrorMessage(error, t, 'serverActivities.failedToFetch'));
             } finally {
                 setLoading(false);
             }
@@ -424,13 +409,15 @@ export default function ServerActivityPage() {
         if (event === 'server:power.autostart') {
             return t('serverActivities.autostartEvent');
         }
-        return event
-            .replace(/_/g, ' ')
-            .replace(/:/g, ' ')
-            .replace(/\./g, ' ')
+        // Every event here belongs to this server, so the "server:" namespace adds nothing.
+        const words = event
+            .replace(/^server:/, '')
+            .replace(/[_:.]/g, ' ')
             .split(' ')
-            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ');
+            .filter(Boolean)
+            .map((word) => (['sftp', 'ip', 'url', 'id'].includes(word) ? word.toUpperCase() : word));
+        const text = words.join(' ');
+        return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     function getEventIcon(event: string): LucideIcon {
@@ -440,7 +427,7 @@ export default function ServerActivityPage() {
         if (e.includes('backup')) return Archive;
         if (e.includes('restart') || e.includes('reinstall')) return RotateCcw;
         if (['stop', 'kill'].some((x) => e.includes(x))) return Pause;
-        if (e.includes('power') || e.includes('start')) return Play;
+        if (e.includes('power') || (e.includes('start') && !e.includes('startup'))) return Play;
         if (e.includes('file') || e.includes('download') || e.includes('director') || e.includes('archive'))
             return FileText;
         if (e.includes('database')) return Database;
@@ -458,12 +445,18 @@ export default function ServerActivityPage() {
 
     function getEventTone(event: string) {
         const e = event.toLowerCase();
-        if (['stop', 'kill', 'delete', 'abort', 'wipe'].some((x) => e.includes(x))) return 'text-red-500 bg-red-500/10';
+        if (['stop', 'kill', 'delete', 'abort', 'wipe'].some((x) => e.includes(x)))
+            return 'bg-red-500/10 text-red-700 dark:text-red-400';
         if (e.includes('restart') || e.includes('reinstall'))
-            return 'text-amber-600 dark:text-amber-400 bg-amber-500/10';
-        if (e.includes('power') || e.includes('start') || e.includes('created') || e.includes('restored'))
-            return 'text-emerald-500 bg-emerald-500/10';
-        if (e.includes('backup')) return 'text-sky-500 bg-sky-500/10';
+            return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
+        if (
+            e.includes('power') ||
+            (e.includes('start') && !e.includes('startup')) ||
+            e.includes('created') ||
+            e.includes('restored')
+        )
+            return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+        if (e.includes('backup')) return 'bg-sky-500/10 text-sky-700 dark:text-sky-400';
         if (e.includes('console') || e === 'command_sent') return 'text-violet-500 bg-violet-500/10';
         return 'text-primary bg-primary/10';
     }
@@ -483,12 +476,7 @@ export default function ServerActivityPage() {
     const today = new Date().toISOString().slice(0, 10);
 
     if (permissionsLoading) {
-        return (
-            <div className='flex flex-col items-center justify-center py-24'>
-                <Loader2 className='text-primary h-12 w-12 animate-spin opacity-50' />
-                <p className='text-muted-foreground mt-4 animate-pulse font-medium'>{t('common.loading')}</p>
-            </div>
-        );
+        return <PageLoading />;
     }
 
     return (
@@ -522,13 +510,13 @@ export default function ServerActivityPage() {
             <WidgetRenderer widgets={getWidgets('server-activities', 'activity-top')} />
 
             <ServerPageToolbar>
-                <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_auto]'>
+                <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]'>
                     <div className='relative min-w-0 sm:col-span-2 lg:col-span-1'>
                         <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
                         <Input
                             placeholder={t('serverActivities.searchPlaceholder')}
                             aria-label={t('serverActivities.searchPlaceholder')}
-                            className='h-10 pl-9 text-sm'
+                            className='pl-9 text-sm'
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -547,7 +535,20 @@ export default function ServerActivityPage() {
                             </option>
                         ))}
                     </select>
-                    <div className='flex min-w-0 items-center gap-2'>
+                    <select
+                        aria-label={t('serverActivities.filters.category')}
+                        className={cn(fieldClass, 'min-w-0 flex-1')}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                    >
+                        <option value=''>{t('serverActivities.allEvents')}</option>
+                        {CATEGORIES.map(({ id }) => (
+                            <option key={id} value={id}>
+                                {t(`serverActivities.categories.${id}`)}
+                            </option>
+                        ))}
+                    </select>
+                    <div className='flex min-w-0 items-center gap-2 sm:col-span-2 lg:col-span-1'>
                         <input
                             type='date'
                             aria-label={t('serverActivities.filters.from')}
@@ -568,36 +569,17 @@ export default function ServerActivityPage() {
                         />
                     </div>
                 </div>
-                <div className='flex items-center gap-2'>
-                    <div
-                        role='group'
-                        aria-label={t('serverActivities.filters.category')}
-                        className='-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0'
-                    >
-                        <CategoryChip active={category === ''} onClick={() => setCategory('')}>
-                            {t('serverActivities.allEvents')}
-                        </CategoryChip>
-                        {CATEGORIES.map(({ id, icon: Icon }) => (
-                            <CategoryChip
-                                key={id}
-                                active={category === id}
-                                onClick={() => setCategory(category === id ? '' : id)}
-                            >
-                                <Icon className='h-3.5 w-3.5' />
-                                {t(`serverActivities.categories.${id}`)}
-                            </CategoryChip>
-                        ))}
-                    </div>
-                    {hasFilters && (
-                        <Button variant='ghost' size='sm' className='shrink-0' onClick={clearFilters}>
-                            <X className='mr-1 h-4 w-4' />
-                            {t('common.clear')}
-                        </Button>
-                    )}
-                </div>
+                {hasFilters && (
+                    <Button variant='ghost' size='sm' className='self-start' onClick={clearFilters}>
+                        <X className='mr-1 h-4 w-4' />
+                        {t('common.clear')}
+                    </Button>
+                )}
             </ServerPageToolbar>
 
-            {!loading && activities.length === 0 ? (
+            {!loading && loadError && activities.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => fetchActivities(page)} />
+            ) : !loading && activities.length === 0 ? (
                 <EmptyState
                     title={t('serverActivities.noActivitiesFound')}
                     description={
@@ -615,96 +597,30 @@ export default function ServerActivityPage() {
                     }
                 />
             ) : (
-                <div className='fp-surface overflow-hidden rounded-xl border'>
-                    <div className='text-muted-foreground border-border/60 flex items-center justify-between gap-2 border-b px-4 py-2.5 text-xs'>
-                        <span className='font-medium'>
-                            {t('serverActivities.eventCount', { count: String(pagination.total) })}
-                        </span>
-                        {loading && <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />}
-                    </div>
-                    <ul className={cn('divide-border/50 divide-y transition-opacity', loading && 'opacity-60')}>
-                        {activities.map((activity) => {
-                            const Icon = getEventIcon(activity.event);
-                            const summary = activity.message || summarizeMetadata(activity.metadata);
-                            const who = activity.user?.username || t('serverActivities.details.system');
-                            return (
-                                <li key={activity.id}>
-                                    <button
-                                        type='button'
-                                        onClick={() => {
-                                            setSelectedItem(activity);
-                                            setDetailsOpen(true);
-                                        }}
-                                        aria-label={`${formatEvent(activity.event)}, ${t('serverActivities.viewDetails')}`}
-                                        className='hover:bg-primary/5 focus-visible:bg-primary/5 flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors outline-none'
-                                    >
-                                        <span
-                                            className={cn(
-                                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                                                getEventTone(activity.event),
-                                            )}
-                                        >
-                                            <Icon className='h-4 w-4' />
-                                        </span>
-                                        <span className='min-w-0 flex-1'>
-                                            <span className='flex min-w-0 items-baseline gap-2'>
-                                                <span className='truncate text-sm font-medium'>
-                                                    {formatEvent(activity.event)}
-                                                </span>
-                                                <span className='text-muted-foreground hidden font-mono text-[11px] md:inline'>
-                                                    {activity.event}
-                                                </span>
-                                            </span>
-                                            <span className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs'>
-                                                <span className='shrink-0 sm:hidden'>{who}</span>
-                                                {summary && <span className='shrink-0 sm:hidden'>·</span>}
-                                                {summary && (
-                                                    <span className='truncate font-mono'>
-                                                        {maskIpsInText(summary, hideIps)}
-                                                    </span>
-                                                )}
-                                            </span>
-                                        </span>
-                                        <span className='hidden w-36 shrink-0 items-center gap-2 sm:flex'>
-                                            {activity.user?.avatar ? (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img
-                                                    src={activity.user.avatar}
-                                                    alt=''
-                                                    className='h-5 w-5 rounded-full'
-                                                />
-                                            ) : (
-                                                <span className='bg-muted text-muted-foreground flex h-5 w-5 items-center justify-center rounded-full'>
-                                                    <User className='h-3 w-3' />
-                                                </span>
-                                            )}
-                                            <span className='truncate text-xs font-medium'>{who}</span>
-                                        </span>
-                                        {activity.ip && (
-                                            <span className='hidden w-28 shrink-0 lg:block'>
-                                                <BlurredIp ip={activity.ip} />
-                                            </span>
-                                        )}
-                                        <time
-                                            dateTime={activity.timestamp}
-                                            title={
-                                                activity.timestamp
-                                                    ? formatDateTimeInTz(activity.timestamp, dateOpts)
-                                                    : undefined
-                                            }
-                                            className='text-muted-foreground w-20 shrink-0 text-right text-xs tabular-nums sm:w-24'
-                                        >
-                                            {activity.timestamp
-                                                ? formatRelativeTime(activity.timestamp, dateOpts)
-                                                : '-'}
-                                        </time>
-                                        <ChevronRight className='text-muted-foreground/60 hidden h-4 w-4 shrink-0 sm:block' />
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
+                <ActivityFeed
+                    total={pagination.total}
+                    loading={loading}
+                    onOpen={(rowId) => {
+                        const found = activities.find((a) => a.id === rowId);
+                        if (!found) return;
+                        setSelectedItem(found);
+                        setDetailsOpen(true);
+                    }}
+                    rows={activities.map((activity) => {
+                        const summary = activity.message || summarizeMetadata(activity.metadata);
+                        return {
+                            id: activity.id,
+                            title: formatEvent(activity.event),
+                            summary: summary ? maskIpsInText(summary, hideIps) : undefined,
+                            icon: getEventIcon(activity.event),
+                            iconClassName: cn('border-transparent', getEventTone(activity.event)),
+                            who: activity.user?.username || t('serverActivities.details.system'),
+                            avatar: activity.user?.avatar,
+                            ip: activity.ip ? <BlurredIp ip={activity.ip} /> : undefined,
+                            timestamp: activity.timestamp,
+                        };
+                    })}
+                />
             )}
 
             {pagination.totalPages > 1 && (
@@ -725,21 +641,25 @@ export default function ServerActivityPage() {
                     <div className='space-y-6 p-2'>
                         <DialogHeader className='mb-0'>
                             <div className='flex items-start gap-4'>
-                                <div className='bg-primary/10 border-primary/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border'>
+                                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                                     {React.createElement(getEventIcon(selectedItem.event), {
-                                        className: 'h-6 w-6 text-primary',
+                                        className: cn(
+                                            'h-5 w-5',
+                                            (() => {
+                                                const tone = toneFromClasses(getEventTone(selectedItem.event));
+                                                return tone ? COLOUR_TONE_TEXT[tone] : undefined;
+                                            })(),
+                                        ),
                                     })}
                                 </div>
                                 <div className='min-w-0 flex-1 space-y-1'>
                                     <div className='flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-                                        <DialogTitle className='text-foreground text-xl leading-tight font-bold'>
-                                            {formatEvent(selectedItem.event)}
-                                        </DialogTitle>
+                                        <DialogTitle>{formatEvent(selectedItem.event)}</DialogTitle>
                                         <span className='text-muted-foreground text-xs font-medium tabular-nums'>
                                             #{selectedItem.id}
                                         </span>
                                     </div>
-                                    <DialogDescription className='text-sm'>
+                                    <DialogDescription>
                                         {selectedItem.message || t('serverActivities.details.description')}
                                     </DialogDescription>
                                 </div>
@@ -747,17 +667,17 @@ export default function ServerActivityPage() {
                         </DialogHeader>
 
                         <div className='space-y-4 px-1'>
-                            <div className='border-border/50 bg-card/40 space-y-4 rounded-2xl border p-5'>
-                                <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                            <div className='fp-surface-inset space-y-4 rounded-lg border p-5'>
+                                <h3 className='text-muted-foreground text-xs font-semibold'>
                                     {t('serverActivities.details.eventSummary')}
                                 </h3>
                                 <dl className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.executingUser')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
-                                            <div className='bg-primary/10 border-primary/15 text-primary flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold'>
+                                            <div className='fp-icon-tile flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-semibold'>
                                                 {selectedItem.user?.username?.substring(0, 2).toUpperCase() || 'S'}
                                             </div>
                                             <span className='truncate'>
@@ -766,7 +686,7 @@ export default function ServerActivityPage() {
                                         </dd>
                                     </div>
                                     <div className='space-y-1.5'>
-                                        <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                        <dt className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.timestamp')}
                                         </dt>
                                         <dd className='flex items-center gap-2 text-sm font-semibold'>
@@ -780,7 +700,7 @@ export default function ServerActivityPage() {
                                     </div>
                                     {selectedItem.ip ? (
                                         <div className='space-y-1.5 sm:col-span-2'>
-                                            <dt className='text-muted-foreground text-[10px] font-bold tracking-widest uppercase'>
+                                            <dt className='text-muted-foreground text-xs font-semibold'>
                                                 {t('serverActivities.details.ipAddress')}
                                             </dt>
                                             <dd className='flex items-center gap-2 text-sm'>
@@ -793,12 +713,12 @@ export default function ServerActivityPage() {
                             </div>
 
                             {detailsPairs.length > 0 ? (
-                                <div className='border-border/50 bg-card/40 space-y-3 rounded-2xl border p-5'>
+                                <div className='fp-surface-inset space-y-3 rounded-lg border p-5'>
                                     <div className='flex items-center justify-between gap-2'>
-                                        <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                        <h3 className='text-muted-foreground text-xs font-semibold'>
                                             {t('serverActivities.details.metadataPayload')}
                                         </h3>
-                                        <span className='text-muted-foreground text-[10px] tabular-nums'>
+                                        <span className='text-muted-foreground text-xs tabular-nums'>
                                             {t('serverActivities.details.fieldsCount', {
                                                 count: String(detailsPairs.length),
                                             })}
@@ -810,7 +730,7 @@ export default function ServerActivityPage() {
                                                 key={pair.key}
                                                 className='border-border/30 space-y-1.5 border-b pb-4 last:border-0 last:pb-0'
                                             >
-                                                <dt className='text-muted-foreground text-[10px] font-bold tracking-widest wrap-break-word uppercase'>
+                                                <dt className='text-muted-foreground text-xs font-semibold wrap-break-word'>
                                                     {pair.key}
                                                 </dt>
                                                 <dd
@@ -829,16 +749,16 @@ export default function ServerActivityPage() {
                                 </div>
                             ) : null}
 
-                            <div className='border-border/50 bg-muted/30 space-y-3 rounded-2xl border p-4'>
+                            <div className='fp-surface-inset space-y-3 rounded-lg border p-4'>
                                 <div className='flex items-center justify-between gap-2'>
-                                    <h3 className='text-muted-foreground text-[10px] font-semibold tracking-widest uppercase'>
+                                    <h3 className='text-muted-foreground text-xs font-semibold'>
                                         {t('serverActivities.details.diagnosticOutput')}
                                     </h3>
                                     <Button
                                         type='button'
                                         variant='glass'
                                         size='sm'
-                                        className='h-8 shrink-0 rounded-lg font-medium'
+                                        className='h-8 shrink-0 font-medium'
                                         onClick={() => {
                                             navigator.clipboard.writeText(rawJson || '');
                                             toast.success(t('serverActivities.details.payloadCopied'));
@@ -848,17 +768,17 @@ export default function ServerActivityPage() {
                                         {t('serverActivities.details.copyPayload')}
                                     </Button>
                                 </div>
-                                <pre className='border-border/40 bg-background/80 text-muted-foreground custom-scrollbar max-h-56 overflow-auto rounded-xl border px-3 py-3 font-mono text-xs leading-relaxed'>
+                                <pre className='border-border/40 bg-background/80 text-muted-foreground custom-scrollbar max-h-56 overflow-auto rounded-lg border px-3 py-3 font-mono text-xs leading-relaxed'>
                                     {displayRawJson || t('serverActivities.details.noMetadata')}
                                 </pre>
                             </div>
                         </div>
 
-                        <DialogFooter className='border-border/40 mt-2 border-t px-1 pt-6'>
+                        <DialogFooter className='mt-2'>
                             <Button
                                 type='button'
                                 variant='ghost'
-                                className='h-12 rounded-xl font-bold'
+
                                 onClick={() => setDetailsOpen(false)}
                             >
                                 {t('common.close')}

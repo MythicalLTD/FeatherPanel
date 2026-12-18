@@ -78,6 +78,35 @@ return function (RouteCollection $routes): void {
     );
     App::getInstance(true)->registerAdminRoute(
         $routes,
+        'admin-roles-delete-check',
+        '/api/admin/roles/{id}/delete-check',
+        function (Request $request, array $args) {
+            $id = $args['id'] ?? null;
+            if (!$id || !is_numeric($id)) {
+                return ApiResponse::error('Missing or invalid ID', 'INVALID_ID', 400);
+            }
+
+            return (new RolesController())->deleteCheck($request, (int) $id);
+        },
+        Permissions::ADMIN_ROLES_DELETE,
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-roles-default-registration',
+        '/api/admin/roles/{id}/default-registration',
+        function (Request $request, array $args) {
+            $id = $args['id'] ?? null;
+            if (!$id || !is_numeric($id)) {
+                return ApiResponse::error('Missing or invalid ID', 'INVALID_ID', 400);
+            }
+
+            return (new RolesController())->setDefaultRegistration($request, (int) $id);
+        },
+        Permissions::ADMIN_ROLES_EDIT,
+        ['POST']
+    );
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
         'admin-roles-create',
         '/api/admin/roles',
         function (Request $request) {

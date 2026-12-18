@@ -25,6 +25,7 @@ use App\Chat\Location;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Helpers\Validation\RequestValidator;
 use App\Plugins\Events\Events\LocationsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -254,61 +255,35 @@ class LocationsController
     )]
     public function create(Request $request): Response
     {
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'id' => 'sometimes|integer|min:1|max:2147483647',
+            'name' => 'required|string|min:2|max:255|single_line',
+            'type' => 'required|string|in:game,vps,web',
+            'description' => 'nullable|string|max_bytes:65535|no_control_chars',
+            'flag_code' => 'nullable|string|max:16|regex:/^[A-Za-z0-9_-]+$/',
+            'latitude' => 'nullable',
+            'longitude' => 'nullable',
+            'webhosting_alpha_accepted' => 'sometimes',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
         }
-        $requiredFields = ['name'];
-        $missingFields = [];
-        foreach ($requiredFields as $field) {
-            if (!isset($data[$field]) || !is_scalar($data[$field]) || trim((string) $data[$field]) === '') {
-                $missingFields[] = $field;
-            }
+        if (isset($data['flag_code'])) {
+            $data['flag_code'] = strtolower($data['flag_code']);
         }
-        if (!empty($missingFields)) {
-            return ApiResponse::error('Missing required fields: ' . implode(', ', $missingFields), 'MISSING_REQUIRED_FIELDS');
-        }
-        if (!is_string($data['name'])) {
-            return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE');
-        }
-        if (isset($data['description']) && !is_string($data['description'])) {
-            return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE');
-        }
-        if (isset($data['flag_code']) && $data['flag_code'] !== null) {
-            if (!is_string($data['flag_code'])) {
-                return ApiResponse::error('Flag code must be a string', 'INVALID_DATA_TYPE');
-            }
-            $data['flag_code'] = strtolower(trim($data['flag_code']));
-            if ($data['flag_code'] === '') {
-                $data['flag_code'] = null;
-            }
+        if (array_key_exists('flag_code', $data) && $data['flag_code'] === '') {
+            $data['flag_code'] = null;
         }
         $coords = self::normalizeCoordinates($data);
         if ($coords instanceof Response) {
             return $coords;
         }
         $data = array_merge($data, $coords);
-        if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-            return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-        }
-        $validTypes = ['game', 'vps', 'web'];
-        if (empty($data['type'])) {
-            return ApiResponse::error('Location type is required', 'MISSING_REQUIRED_FIELDS');
-        }
-        if (!in_array($data['type'], $validTypes, true)) {
-            return ApiResponse::error('Invalid location type. Must be one of: ' . implode(', ', $validTypes), 'INVALID_DATA_TYPE');
-        }
         if ($data['type'] === 'web' && ($data['webhosting_alpha_accepted'] ?? null) !== true) {
             return ApiResponse::error('You must accept the WebHosting alpha notice before creating a Web Hosting location', 'WEBHOSTING_ALPHA_ACCEPTANCE_REQUIRED', 400);
         }
         if (isset($data['id'])) {
-            if (!is_int($data['id']) && !ctype_digit((string) $data['id'])) {
-                return ApiResponse::error('ID must be an integer', 'INVALID_DATA_TYPE');
-            }
             $data['id'] = (int) $data['id'];
-            if ($data['id'] < 1) {
-                return ApiResponse::error('ID must be a positive integer', 'INVALID_DATA_LENGTH');
-            }
             // Check if location with this ID already exists
             if (Location::getById($data['id'])) {
                 return ApiResponse::error('Location with this ID already exists', 'DUPLICATE_ID', 400);
@@ -384,15 +359,19 @@ class LocationsController
         if (!$location) {
             return ApiResponse::error('Location not found', 'LOCATION_NOT_FOUND', 404);
         }
-        $data = json_decode($request->getContent(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-            return ApiResponse::error('Invalid JSON in request body', 'INVALID_JSON', 400);
+        $data = RequestValidator::json($request, [
+            'name' => 'sometimes|required|string|min:2|max:255|single_line',
+            'type' => 'sometimes|string|in:game,vps,web',
+            'description' => 'sometimes|nullable|string|max_bytes:65535|no_control_chars',
+            'flag_code' => 'sometimes|nullable|string|max:16|regex:/^[A-Za-z0-9_-]+$/',
+            'latitude' => 'sometimes|nullable',
+            'longitude' => 'sometimes|nullable',
+        ], allowEmpty: true);
+        if ($data instanceof Response) {
+            return $data;
         }
         if (empty($data)) {
             return ApiResponse::error('No data provided', 'NO_DATA_PROVIDED', 400);
-        }
-        if (isset($data['id'])) {
-            unset($data['id']);
         }
 
         // Type is immutable after creation
@@ -404,28 +383,10 @@ class LocationsController
             );
         }
 
-        if (isset($data['name'])) {
-            if (!is_string($data['name'])) {
-                return ApiResponse::error('Name must be a string', 'INVALID_DATA_TYPE');
-            }
-            if (strlen($data['name']) < 2 || strlen($data['name']) > 255) {
-                return ApiResponse::error('Name must be between 2 and 255 characters', 'INVALID_DATA_LENGTH');
-            }
-        }
-        if (isset($data['description']) && !is_string($data['description'])) {
-            return ApiResponse::error('Description must be a string', 'INVALID_DATA_TYPE');
-        }
-        if (isset($data['flag_code'])) {
-            if ($data['flag_code'] === null) {
+        if (array_key_exists('flag_code', $data) && $data['flag_code'] !== null) {
+            $data['flag_code'] = strtolower($data['flag_code']);
+            if ($data['flag_code'] === '') {
                 $data['flag_code'] = null;
-            } else {
-                if (!is_string($data['flag_code'])) {
-                    return ApiResponse::error('Flag code must be a string', 'INVALID_DATA_TYPE');
-                }
-                $data['flag_code'] = strtolower(trim($data['flag_code']));
-                if ($data['flag_code'] === '') {
-                    $data['flag_code'] = null;
-                }
             }
         }
         if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {
@@ -434,12 +395,6 @@ class LocationsController
                 return $coords;
             }
             $data = array_merge($data, $coords);
-        }
-        if (isset($data['type'])) {
-            $validTypes = ['game', 'vps', 'web'];
-            if (!in_array($data['type'], $validTypes, true)) {
-                return ApiResponse::error('Invalid location type. Must be one of: ' . implode(', ', $validTypes), 'INVALID_DATA_TYPE');
-            }
         }
         $success = Location::update($id, $data);
         if (!$success) {

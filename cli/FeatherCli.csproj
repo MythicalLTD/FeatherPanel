@@ -8,12 +8,34 @@
     <AssemblyName>FeatherCli</AssemblyName>
     <Version>1.1.4</Version>
     <!-- Cross-platform support -->
-    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;win-arm64;win-x86;linux-x64;linux-arm;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishTrimmed>false</PublishTrimmed>
     <TrimMode>link</TrimMode>
+    <!-- Update channel (stable or dev) and source commit, read by `feathercli update` -->
+    <FeatherChannel Condition="'$(FeatherChannel)' == ''">stable</FeatherChannel>
+    <FeatherCommit Condition="'$(FeatherCommit)' == ''">unknown</FeatherCommit>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The test project lives under tests/ and builds on its own. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+    <EmbeddedResource Remove="tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="FeatherChannel" Value="$(FeatherChannel)" />
+    <AssemblyMetadata Include="FeatherCommit" Value="$(FeatherCommit)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Host scripts shared byte-for-byte with installer/install.bash -->
+    <EmbeddedResource Include="Installer/Assets/*.sh" LogicalName="FeatherCli.Installer.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="packaging/feathercli.bash" LogicalName="FeatherCli.Completion.feathercli.bash" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- 2.0+ / 3.0 rewrite SetHandler/AddOption APIs; stay on beta until CLI is migrated -->

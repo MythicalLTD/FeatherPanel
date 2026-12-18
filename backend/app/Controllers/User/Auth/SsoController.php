@@ -29,6 +29,7 @@ use App\Helpers\PanelIpBlockGuard;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Helpers\OidcIdTokenVerifier;
 use App\Helpers\EmailDomainValidator;
+use App\Services\Auth\OAuthRoleMapper;
 use App\Services\Webhooks\WebhookPayloads;
 use App\Helpers\AbuseIPDBRegistrationGuard;
 use App\Services\Webhooks\WebhookDispatcher;
@@ -318,7 +319,7 @@ class SsoController
         $first = trim((string) ($profile['first_name'] ?? ''));
         $last = trim((string) ($profile['last_name'] ?? ''));
         $uuid = User::generateUuid();
-        $hashed = password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT);
+        $hashed = \App\Helpers\PasswordHasher::hash(bin2hex(random_bytes(32)));
 
         $userId = false;
         for ($attempt = 0; $attempt < 5 && $userId === false; ++$attempt) {
@@ -370,7 +371,9 @@ class SsoController
             }
         }
 
+        $isNewUser = false;
         if ($user === null) {
+            $isNewUser = true;
             $registrationOpen = $config->getSetting(ConfigInterface::REGISTRATION_ENABLED, 'true') === 'true'
                 && $config->getSetting(ConfigInterface::SSO_ALLOW_REGISTRATION, 'false') === 'true'
                 && $config->getSetting(ConfigInterface::MAINTENANCE_MODE_ENABLED, 'false') !== 'true';
@@ -394,6 +397,19 @@ class SsoController
         $identity = SsoIdentity::findByProviderSubject($provider, $profile['subject']);
         if ($identity !== null && (int) $identity['user_id'] === (int) $user['id']) {
             SsoIdentity::touchLogin((int) $identity['id']);
+        }
+
+        // Claim to role rules: only the verified profile fields are offered as claims.
+        $claims = ['sub' => $profile['subject'], 'username' => $profile['username'] ?? ''];
+        if ($verifiedEmail !== null) {
+            $claims['email'] = $verifiedEmail;
+            $claims['email_domain'] = strtolower((string) substr(strrchr($verifiedEmail, '@') ?: '', 1));
+        }
+        if (
+            ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true'
+            && OAuthRoleMapper::apply($user, $provider, $claims, $isNewUser) !== null
+        ) {
+            $user = User::getUserByUuid((string) $user['uuid']) ?? $user;
         }
 
         return self::loginHandoff($user, $provider);

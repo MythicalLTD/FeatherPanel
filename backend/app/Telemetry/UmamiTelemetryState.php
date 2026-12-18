@@ -111,12 +111,20 @@ final class UmamiTelemetryState
             'last_attempt' => $lastAttempt,
             'last_success' => $lastSuccess,
             'last_result' => $result,
-            'next_attempt' => $lastAttempt !== null
-                    ? max(
-                        $lastAttempt + self::RETRY_INTERVAL,
-                        ($lastSuccess ?? 0) + self::REPORT_INTERVAL,
-                    )
-                    : null,
+            'next_attempt' => self::computeNextAttempt($lastAttempt, $lastSuccess),
         ];
+    }
+
+    /** When the next claim may succeed given last attempt/success timestamps. */
+    private static function computeNextAttempt(?int $lastAttempt, ?int $lastSuccess): ?int
+    {
+        if ($lastAttempt === null) {
+            return null;
+        }
+
+        return max(
+            $lastAttempt + self::RETRY_INTERVAL,
+            ($lastSuccess ?? 0) + self::REPORT_INTERVAL,
+        );
     }
 }

@@ -27,6 +27,7 @@ import { Input } from '@/components/featherui/Input';
 import { ResourceCard, ResourceTable } from '@/components/featherui/ResourceCard';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { ListEmptyState } from '@/components/featherui/ListEmptyState';
+import { ErrorState } from '@/components/featherui/ErrorState';
 import { toast } from 'sonner';
 import {
     LayoutTemplate,
@@ -79,6 +80,7 @@ export default function WebPlatesPage() {
     const { searchQuery, runtime, page, pageSize } = filters;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [plates, setPlates] = useState<WebPlate[]>([]);
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [refreshKey, setRefreshKey] = useState(0);
@@ -108,6 +110,7 @@ export default function WebPlatesPage() {
 
         setLoading(true);
         try {
+            setLoadError(null);
             const { data } = await axios.get('/api/admin/webplates', {
                 params: {
                     page,
@@ -128,7 +131,7 @@ export default function WebPlatesPage() {
             });
         } catch (error) {
             console.error(error);
-            toast.error(getApiErrorMessage(error, t, 'admin.webPlates.messages.fetch_failed'));
+            setLoadError(getApiErrorMessage(error, t, 'admin.webPlates.messages.fetch_failed'));
         } finally {
             setLoading(false);
         }
@@ -175,7 +178,7 @@ export default function WebPlatesPage() {
 
             <WidgetRenderer widgets={getWidgets('admin-webplates', 'after-header')} />
 
-            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-2xl border p-4'>
+            <div className='fp-surface flex flex-col items-stretch gap-4 rounded-lg border p-4'>
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
                     <div className='group relative w-full flex-1'>
                         <Search className='text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors' />
@@ -183,7 +186,7 @@ export default function WebPlatesPage() {
                             placeholder={t('admin.webPlates.search_placeholder')}
                             value={searchQuery}
                             onChange={(e) => patchFilters({ searchQuery: e.target.value })}
-                            className='h-11 w-full pl-10'
+                            className='w-full pl-9'
                         />
                     </div>
                     <Button onClick={() => router.push('/admin/webplates/create')} className='shrink-0'>
@@ -194,7 +197,7 @@ export default function WebPlatesPage() {
                 <div className='flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center'>
                     <div className='flex flex-wrap items-center gap-2'>
                         <Button
-                            variant={runtime === '' ? 'default' : 'outline'}
+                            variant={runtime === '' ? 'selected' : 'outline'}
                             size='sm'
                             className='h-9 text-xs'
                             onClick={() => patchFilters({ runtime: '', page: 1 })}
@@ -204,7 +207,7 @@ export default function WebPlatesPage() {
                         {WEBPLATE_RUNTIMES.map((r) => (
                             <Button
                                 key={r}
-                                variant={runtime === r ? 'default' : 'outline'}
+                                variant={runtime === r ? 'selected' : 'outline'}
                                 size='sm'
                                 className='h-9 text-xs'
                                 onClick={() => patchFilters({ runtime: r, page: 1 })}
@@ -233,6 +236,8 @@ export default function WebPlatesPage() {
 
             {loading ? (
                 <TableSkeleton count={5} />
+            ) : loadError && plates.length === 0 ? (
+                <ErrorState message={loadError} onRetry={() => void fetchPlates()} />
             ) : plates.length === 0 ? (
                 <ListEmptyState
                     icon={LayoutTemplate}
@@ -258,7 +263,7 @@ export default function WebPlatesPage() {
                             badges={[
                                 {
                                     label: runtimeLabel(plate.runtime),
-                                    className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+                                    className: 'bg-sky-500/10 border-sky-500/25 text-sky-700 dark:text-sky-400',
                                 },
                                 ...(plate.document_root
                                     ? [
@@ -296,7 +301,7 @@ export default function WebPlatesPage() {
                                         size='sm'
                                         variant='ghost'
                                         title={t('common.delete')}
-                                        className='text-destructive hover:text-destructive hover:bg-destructive/10'
+                                        className='hover:text-destructive hover:bg-destructive/10'
                                         onClick={() => setConfirmDeleteId(plate.id)}
                                     >
                                         <Trash2 className='h-4 w-4' />
@@ -311,6 +316,7 @@ export default function WebPlatesPage() {
             {pagination.totalPages > 1 && (
                 <div className='mt-8 flex items-center justify-center gap-2'>
                     <Button
+                        aria-label={t('common.previousPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasPrev}
@@ -322,6 +328,7 @@ export default function WebPlatesPage() {
                         {page} / {pagination.totalPages}
                     </span>
                     <Button
+                        aria-label={t('common.nextPage')}
                         variant='outline'
                         size='icon'
                         disabled={!pagination.hasNext}

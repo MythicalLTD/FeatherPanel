@@ -41,6 +41,7 @@ use App\Services\Backup\BackupAdapterResolver;
 use App\Services\Backup\StalledBackupRecovery;
 use App\Services\Storage\BackupStorageService;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\Backup\BackupDeletionFailures;
 use App\Plugins\Events\Events\ServerBackupEvent;
 use App\Services\Backup\ServerFullBackupService;
 use App\Services\Storage\StorageDestinationService;
@@ -952,8 +953,13 @@ class ServerBackupController
             return ApiResponse::error('Backup not found', 'BACKUP_NOT_FOUND', 404);
         }
 
-        // Check backup.read permission
-        $permissionCheck = $this->checkPermission($request, $server, SubuserPermissions::BACKUP_READ);
+        // Locking protects a backup from deletion/restore, so it needs the same
+        // permissions as unlocking - a read-only subuser must not be able to pin
+        // backups and block the retention cleanup.
+        $permissionCheck = $this->checkAnyPermission($request, $server, [
+            SubuserPermissions::BACKUP_DELETE,
+            SubuserPermissions::BACKUP_RESTORE,
+        ]);
         if ($permissionCheck !== null) {
             return $permissionCheck;
         }
@@ -1210,6 +1216,8 @@ class ServerBackupController
                 try {
                     BackupStorageService::deleteObject($backup, $server);
                 } catch (\Throwable $e) {
+                    BackupDeletionFailures::record((int) $backup['id'], 'Remote storage: ' . $e->getMessage());
+
                     return ApiResponse::error('Failed to delete backup from remote storage: ' . $e->getMessage(), 'REMOTE_DELETE_FAILED', 502);
                 }
             }
@@ -1219,6 +1227,7 @@ class ServerBackupController
 
             if (!$response->isSuccessful() && $response->getStatusCode() !== 404) {
                 $error = $response->getError();
+                BackupDeletionFailures::record((int) $backup['id'], 'Wings returned ' . $response->getStatusCode() . ': ' . $error);
                 if ($response->getStatusCode() === 400) {
                     return ApiResponse::error('Invalid server configuration: ' . $error, 'INVALID_SERVER_CONFIG', 400);
                 } elseif ($response->getStatusCode() === 401) {
@@ -1233,6 +1242,7 @@ class ServerBackupController
             }
         } catch (\Exception $e) {
             App::getInstance(true)->getLogger()->error('Failed to delete backup on Wings: ' . $e->getMessage());
+            BackupDeletionFailures::record((int) $backup['id'], $e->getMessage());
 
             return ApiResponse::error('Failed to delete backup on Wings: ' . $e->getMessage(), 'FAILED_TO_DELETE_BACKUP_ON_WINGS', 500);
         }
@@ -1428,6 +1438,7 @@ class ServerBackupController
                         'uuid' => $backupUuid,
                         'error' => $response->getError() ?: 'Wings delete failed',
                     ];
+                    BackupDeletionFailures::record((int) $backup['id'], 'Wings returned ' . $response->getStatusCode() . ': ' . ($response->getError() ?: 'Wings delete failed'));
                     continue;
                 }
 
@@ -1460,6 +1471,7 @@ class ServerBackupController
                 ++$deletedCount;
             } catch (\Exception $e) {
                 App::getInstance(true)->getLogger()->error('Failed to delete backup ' . $backupUuid . ': ' . $e->getMessage());
+                BackupDeletionFailures::record((int) $backup['id'], $e->getMessage());
                 $failed[] = [
                     'uuid' => $backupUuid,
                     'error' => $e->getMessage(),

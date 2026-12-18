@@ -45,7 +45,7 @@ interface DeleteDialogProps {
 function DeleteFileList({ files }: { files: string[] }) {
     if (files.length === 0) return null;
     return (
-        <div className='border-border bg-muted/40 max-h-36 overflow-y-auto rounded-lg border p-3'>
+        <div className='fp-surface-inset max-h-36 overflow-y-auto rounded-lg border p-3'>
             <ul className='space-y-1'>
                 {files.map((f) => (
                     <li key={f} className='text-foreground truncate font-mono text-xs'>
@@ -105,7 +105,7 @@ export function DeleteDialog({ open, onOpenChange, uuid, root, files, onSuccess 
                         </DialogDescription>
                     </DialogHeader>
                     <DeleteFileList files={safeFiles} />
-                    <DialogFooter className='gap-2 sm:gap-0'>
+                    <DialogFooter className='gap-2'>
                         <Button variant='ghost' onClick={() => handleClose(false)} disabled={loading}>
                             {t('files.dialogs.delete.cancel')}
                         </Button>
@@ -138,7 +138,7 @@ export function DeleteDialog({ open, onOpenChange, uuid, root, files, onSuccess 
                     </DialogDescription>
                 </DialogHeader>
                 <DeleteFileList files={safeFiles} />
-                <DialogFooter className='gap-2 sm:gap-0'>
+                <DialogFooter className='gap-2'>
                     <Button variant='ghost' onClick={() => handleClose(false)} disabled={loading}>
                         {t('files.dialogs.delete.cancel')}
                     </Button>

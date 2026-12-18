@@ -25,6 +25,8 @@ import { useSession } from '@/contexts/SessionContext';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import Permissions from '@/lib/permissions';
 import { PageHeader } from '@/components/featherui/PageHeader';
+import { ErrorState } from '@/components/featherui/ErrorState';
+import { PageLoading } from '@/components/featherui/PageLoading';
 import { Button } from '@/components/featherui/Button';
 import { Input } from '@/components/featherui/Input';
 import { Textarea } from '@/components/featherui/Textarea';
@@ -66,9 +68,9 @@ function Section({
     children: React.ReactNode;
 }) {
     return (
-        <section className='fp-surface rounded-2xl border p-5'>
+        <section className='fp-surface rounded-lg border p-5'>
             <div className='mb-4 flex items-start gap-3'>
-                <div className='bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl'>
+                <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                     <Icon className='h-4 w-4' />
                 </div>
                 <div>
@@ -113,6 +115,7 @@ export default function SecurityCenterPage() {
     const [yourIp, setYourIp] = useState('');
     const [stats, setStats] = useState<{ users: number; with_2fa: number } | null>(null);
     const [saving, setSaving] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -121,13 +124,14 @@ export default function SecurityCenterPage() {
                 axios.get('/api/admin/roles', { params: { limit: 100 } }).catch(() => null),
             ]);
             setPolicy(data.data.policy);
+            setLoadError(null);
             setYourIp(data.data.your_ip ?? '');
             setStats(data.data.stats ?? null);
             const rawRoles = rolesRes?.data?.data?.roles ?? [];
             const list = (Array.isArray(rawRoles) ? rawRoles : Object.values(rawRoles)) as Role[];
             setRoles(list.map((r) => ({ ...r, id: Number(r.id) })));
         } catch (error) {
-            toast.error(getApiErrorMessage(error, t, 'adminSecurity.loadFailed'));
+            setLoadError(getApiErrorMessage(error, t, 'adminSecurity.loadFailed'));
         }
     }, [t]);
 
@@ -176,8 +180,10 @@ export default function SecurityCenterPage() {
                 }
             />
 
-            {!policy ? (
-                <div className='text-muted-foreground py-12 text-center text-sm'>{t('common.loading')}</div>
+            {!policy && loadError ? (
+                <ErrorState message={loadError} onRetry={() => void load()} />
+            ) : !policy ? (
+                <PageLoading />
             ) : (
                 <div className='grid gap-6 lg:grid-cols-2'>
                     <Section

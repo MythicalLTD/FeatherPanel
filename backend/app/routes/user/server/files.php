@@ -492,4 +492,136 @@ return function (RouteCollection $routes): void {
         Rate::perMinute(20),
         'user-server-files'
     );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-trash-entry',
+        '/api/user/servers/{uuidShort}/trash/{entryId}',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $entryId = (string) ($args['entryId'] ?? '');
+
+            return (new ServerFilesController())->getTrashEntry($request, $uuidShort, $entryId);
+        },
+        'uuidShort',
+        ['GET'],
+        Rate::perMinute(60),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-trash-entry-restore',
+        '/api/user/servers/{uuidShort}/trash/{entryId}/restore',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $entryId = (string) ($args['entryId'] ?? '');
+
+            return (new ServerFilesController())->restoreTrashEntryFiles($request, $uuidShort, $entryId);
+        },
+        'uuidShort',
+        ['POST'],
+        Rate::perMinute(20),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-trash-entry-return',
+        '/api/user/servers/{uuidShort}/trash/{entryId}/return',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $entryId = (string) ($args['entryId'] ?? '');
+
+            return (new ServerFilesController())->returnTrashRestorations($request, $uuidShort, $entryId);
+        },
+        'uuidShort',
+        ['POST'],
+        Rate::perMinute(20),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-file-revisions',
+        '/api/user/servers/{uuidShort}/file-revisions',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+
+            return (new ServerFilesController())->listFileRevisions($request, $uuidShort);
+        },
+        'uuidShort',
+        ['GET'],
+        Rate::perMinute(60),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-file-revision',
+        '/api/user/servers/{uuidShort}/file-revisions/{revisionId}',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $revisionId = (string) ($args['revisionId'] ?? '');
+
+            return (new ServerFilesController())->getFileRevision($request, $uuidShort, $revisionId);
+        },
+        'uuidShort',
+        ['GET'],
+        Rate::perMinute(60),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-file-revision-restore',
+        '/api/user/servers/{uuidShort}/file-revisions/{revisionId}/restore',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $revisionId = (string) ($args['revisionId'] ?? '');
+
+            return (new ServerFilesController())->restoreFileRevision($request, $uuidShort, $revisionId);
+        },
+        'uuidShort',
+        ['POST'],
+        Rate::perMinute(20),
+        'user-server-files'
+    );
+
+    App::getInstance(true)->registerServerRoute(
+        $routes,
+        'session-server-file-operation-cancel',
+        '/api/user/servers/{uuidShort}/file-operations/{operationId}',
+        function (Request $request, array $args) {
+            $uuidShort = $args['uuidShort'] ?? null;
+            if (!$uuidShort) {
+                return ApiResponse::error('Missing or invalid UUID short', 'INVALID_UUID_SHORT', 400);
+            }
+            $operationId = (string) ($args['operationId'] ?? '');
+
+            return (new ServerFilesController())->cancelFileOperation($request, $uuidShort, $operationId);
+        },
+        'uuidShort',
+        ['DELETE'],
+        Rate::perMinute(30),
+        'user-server-files'
+    );
 };

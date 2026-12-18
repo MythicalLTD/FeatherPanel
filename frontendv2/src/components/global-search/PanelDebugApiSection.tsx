@@ -32,14 +32,14 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 function methodTone(method: string): string {
     switch (method.toUpperCase()) {
         case 'GET':
-            return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
+            return 'bg-sky-500/10 text-sky-700 dark:text-sky-400';
         case 'POST':
-            return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+            return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
         case 'PUT':
         case 'PATCH':
-            return 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+            return 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
         case 'DELETE':
-            return 'bg-red-500/15 text-red-700 dark:text-red-300';
+            return 'bg-red-500/10 text-red-700 dark:text-red-400';
         default:
             return 'bg-muted text-muted-foreground';
     }
@@ -66,13 +66,13 @@ function BodyBlock({ label, value, onCopy }: { label: string; value: string; onC
     return (
         <div className='border-border/60 overflow-hidden rounded-lg border'>
             <div className='border-border/60 bg-muted/30 flex items-center justify-between border-b px-3 py-1.5'>
-                <p className='text-muted-foreground text-[10px] font-medium uppercase'>{label}</p>
-                <Button size='sm' variant='ghost' className='h-6 px-2 text-[10px]' onClick={onCopy}>
+                <p className='text-muted-foreground text-xs font-medium'>{label}</p>
+                <Button size='sm' variant='ghost' className='h-6 px-2 text-xs' onClick={onCopy}>
                     <Copy className='mr-1 h-3 w-3' />
                     {t('common.copy')}
                 </Button>
             </div>
-            <pre className='custom-scrollbar text-foreground max-h-56 overflow-auto p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
+            <pre className='custom-scrollbar text-foreground max-h-56 overflow-auto p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                 {value || '-'}
             </pre>
         </div>
@@ -178,7 +178,7 @@ export function PanelDebugApiSection() {
 
     return (
         <div className='flex min-h-[28rem] flex-col gap-4 xl:flex-row'>
-            <aside className='border-border/60 bg-muted/15 flex w-full shrink-0 flex-col rounded-xl border xl:w-72'>
+            <aside className='border-border/60 bg-muted/15 flex w-full shrink-0 flex-col rounded-lg border xl:w-72'>
                 <div className='border-border/60 flex items-center justify-between gap-2 border-b px-3 py-2'>
                     <p className='text-foreground text-xs font-medium'>
                         {t('globalSearch.debug.apiHistory', { count: String(entries.length) })}
@@ -186,7 +186,7 @@ export function PanelDebugApiSection() {
                     <Button
                         size='sm'
                         variant='ghost'
-                        className='h-7 px-2 text-[10px]'
+                        className='h-7 px-2 text-xs'
                         onClick={clear}
                         disabled={entries.length === 0}
                     >
@@ -239,7 +239,7 @@ export function PanelDebugApiSection() {
                                         <div className='flex items-center gap-2'>
                                             <span
                                                 className={cn(
-                                                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                                                    'rounded px-1.5 py-0.5 text-[11px] font-medium',
                                                     methodTone(entry.method),
                                                 )}
                                             >
@@ -253,14 +253,12 @@ export function PanelDebugApiSection() {
                                             >
                                                 {entry.responseStatus ?? '-'}
                                             </span>
-                                            <span className='text-muted-foreground ml-auto text-[10px] tabular-nums'>
+                                            <span className='text-muted-foreground ml-auto text-xs tabular-nums'>
                                                 {entry.durationMs} ms
                                             </span>
                                         </div>
-                                        <p className='text-foreground mt-1 truncate font-mono text-[11px]'>
-                                            {entry.url}
-                                        </p>
-                                        <p className='text-muted-foreground mt-0.5 text-[10px]'>
+                                        <p className='text-foreground mt-1 truncate font-mono text-xs'>{entry.url}</p>
+                                        <p className='text-muted-foreground mt-0.5 text-xs'>
                                             {formatTime(entry.timestamp)}
                                             {entry.source !== 'captured' ? ` · ${entry.source}` : ''}
                                         </p>
@@ -273,13 +271,13 @@ export function PanelDebugApiSection() {
             </aside>
 
             <div className='flex min-w-0 flex-1 flex-col gap-4'>
-                <div className='border-border/60 bg-card rounded-xl border p-3'>
+                <div className='fp-surface rounded-lg border p-3'>
                     <p className='text-foreground mb-2 text-xs font-medium'>{t('globalSearch.debug.apiComposer')}</p>
                     <div className='flex flex-wrap items-center gap-2'>
                         <select
                             value={method}
                             onChange={(e) => setMethod(e.target.value)}
-                            className='border-border bg-background h-9 rounded-lg border px-2 text-sm font-medium'
+                            className='border-border bg-foreground/[0.02] h-9 rounded-lg border px-2 text-sm font-medium'
                         >
                             {HTTP_METHODS.map((value) => (
                                 <option key={value} value={value}>
@@ -291,7 +289,7 @@ export function PanelDebugApiSection() {
                             value={url}
                             onChange={(e) => setUrl(e.target.value)}
                             placeholder='/api/...'
-                            className='h-9 min-w-[12rem] flex-1 font-mono text-xs'
+                            className='h-9 min-w-[12rem] flex-1 font-mono text-sm'
                         />
                         <Button size='sm' onClick={() => void sendRequest()} disabled={sending || !url.trim()}>
                             {sending ? (
@@ -325,30 +323,30 @@ export function PanelDebugApiSection() {
                     </div>
                     <div className='mt-3 grid gap-3 lg:grid-cols-2'>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-[10px] font-medium uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('globalSearch.debug.apiHeaders')}
                             </p>
                             <Textarea
                                 value={headersText}
                                 onChange={(e) => setHeadersText(e.target.value)}
-                                className='min-h-[7rem] font-mono text-[11px]'
+                                className='min-h-[7rem] font-mono text-xs'
                                 spellCheck={false}
                             />
                         </div>
                         <div>
-                            <p className='text-muted-foreground mb-1 text-[10px] font-medium uppercase'>
+                            <p className='text-muted-foreground mb-1 text-xs font-medium'>
                                 {t('globalSearch.debug.apiBody')}
                             </p>
                             <Textarea
                                 value={bodyText}
                                 onChange={(e) => setBodyText(e.target.value)}
-                                className='min-h-[7rem] font-mono text-[11px]'
+                                className='min-h-[7rem] font-mono text-xs'
                                 spellCheck={false}
                                 placeholder={t('globalSearch.debug.apiBodyPlaceholder')}
                             />
                         </div>
                     </div>
-                    <p className='text-muted-foreground mt-2 text-[11px]'>{t('globalSearch.debug.apiComposerHint')}</p>
+                    <p className='text-muted-foreground mt-2 text-xs'>{t('globalSearch.debug.apiComposerHint')}</p>
                 </div>
 
                 {selected ? (
@@ -356,7 +354,10 @@ export function PanelDebugApiSection() {
                         <div className='flex flex-wrap items-center justify-between gap-2'>
                             <div className='flex flex-wrap items-center gap-2'>
                                 <span
-                                    className={cn('rounded px-2 py-0.5 text-xs font-bold', methodTone(selected.method))}
+                                    className={cn(
+                                        'rounded px-2 py-0.5 text-xs font-semibold',
+                                        methodTone(selected.method),
+                                    )}
                                 >
                                     {selected.method}
                                 </span>

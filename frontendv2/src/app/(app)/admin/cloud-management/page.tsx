@@ -263,7 +263,7 @@ export default function CloudManagementPage() {
 
             {cloudDisabled ? (
                 <PageCard title={t('demo.cloud.title')} icon={AlertTriangle}>
-                    <div className='flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4 text-amber-950 dark:text-amber-50'>
+                    <div className='text-foreground fp-surface-inset flex items-start gap-3 rounded-lg border p-4'>
                         <AlertTriangle className='mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300' />
                         <p className='text-sm leading-relaxed'>{t('demo.cloud.description')}</p>
                     </div>

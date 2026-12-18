@@ -19,7 +19,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 export type MailTransport =
-    'smtp' | 'resend' | 'sendgrid' | 'mailgun' | 'postmark' | 'brevo' | 'mailersend' | 'sparkpost' | 'ses';
+    'smtp' | 'resend' | 'sendgrid' | 'mailgun' | 'postmark' | 'brevo' | 'mailersend' | 'sparkpost' | 'ses' | 'mailkube';
 
 export type MailProviderMode = 'smtp' | 'api';
 
@@ -227,6 +227,27 @@ export const MAIL_PROVIDER_PRESETS: MailProviderPreset[] = [
         noteKey: 'admin.settings.mail_providers.notes.ses_smtp',
     },
     {
+        id: 'mailkube',
+        label: 'Mailkube (API)',
+        mode: 'api',
+        transport: 'mailkube',
+        freeTier: true,
+        docsUrl: 'https://docs.mailkube.com/docs/send/rest-api',
+        noteKey: 'admin.settings.mail_providers.notes.mailkube',
+    },
+    {
+        id: 'mailkube_smtp',
+        label: 'Mailkube (SMTP)',
+        mode: 'smtp',
+        transport: 'smtp',
+        host: 'smtp.mailkube.com',
+        port: '587',
+        encryption: 'starttls',
+        freeTier: true,
+        docsUrl: 'https://docs.mailkube.com/smtp-reference/connection',
+        noteKey: 'admin.settings.mail_providers.notes.mailkube_smtp',
+    },
+    {
         id: 'gmail',
         label: 'Gmail (SMTP)',
         mode: 'smtp',
@@ -286,9 +307,6 @@ export function isApiMailTransport(transport: string | undefined | null): boolea
 
 /** Setting keys that apply only when using SMTP transport. */
 export const SMTP_ONLY_SETTING_KEYS = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_encryption'] as const;
-
-/** Setting keys that apply only when using an HTTP API transport. */
-export const API_ONLY_SETTING_KEYS = ['mail_api_key', 'mail_api_domain', 'mail_api_region'] as const;
 
 /**
  * Whether a settings field should be shown for the current transport / preset.

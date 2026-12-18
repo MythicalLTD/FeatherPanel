@@ -40,7 +40,7 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                 icon={Wrench}
             >
                 <div className='max-w-md space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.webNodes.form.maintenance')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.webNodes.form.maintenance')}</Label>
                     <Select
                         value={form.maintenance_mode}
                         onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
@@ -50,7 +50,7 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                         <option value='false'>{t('admin.webNodes.form.maintenance_disabled')}</option>
                         <option value='true'>{t('admin.webNodes.form.maintenance_enabled')}</option>
                     </Select>
-                    <p className='text-muted-foreground/70 text-xs italic'>{t('admin.node.form.maintenance_help')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('admin.node.form.maintenance_help')}</p>
                 </div>
             </PageCard>
 
@@ -60,7 +60,7 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                 icon={Upload}
             >
                 <div className='max-w-md space-y-2'>
-                    <Label className='text-sm font-semibold'>{t('admin.webNodes.form.upload_size')}</Label>
+                    <Label className='text-sm font-medium'>{t('admin.webNodes.form.upload_size')}</Label>
                     <div className='relative'>
                         <Input
                             type='number'
@@ -71,11 +71,11 @@ export function AdvancedTab({ form, setForm, errors }: AdvancedTabProps) {
                             }
                             error={!!errors.upload_size}
                         />
-                        <span className='text-muted-foreground/50 absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold'>
+                        <span className='text-muted-foreground absolute top-1/2 right-3 -translate-y-1/2 text-xs font-semibold'>
                             {t('admin.node.form.memory_mib')}
                         </span>
                     </div>
-                    <p className='text-muted-foreground/70 text-xs italic'>{t('admin.node.form.upload_size_help')}</p>
+                    <p className='text-muted-foreground text-xs'>{t('admin.node.form.upload_size_help')}</p>
                 </div>
             </PageCard>
 

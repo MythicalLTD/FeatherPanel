@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build script for FeatherPanel OCI (Open Container Initiative)
 
-set -e
+set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -25,7 +25,6 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 DOCKERFILE="deploy/oci/Dockerfile"
-DOCKERIGNORE="deploy/oci/.dockerignore"
 
 # Help
 if [ "$1" == "--help" ] || [ "$1" == "-h" ]; then
@@ -105,9 +104,6 @@ export DOCKER_BUILDKIT=1
 # Build
 echo "Building image..."
 BUILD_ARGS=(-f "$DOCKERFILE" -t "$FULL_IMAGE" --progress=plain)
-if [ -f "$DOCKERIGNORE" ]; then
-    BUILD_ARGS+=(--ignorefile "$DOCKERIGNORE")
-fi
 
 if docker build "${BUILD_ARGS[@]}" . 2>&1 | tee build.log; then
 
