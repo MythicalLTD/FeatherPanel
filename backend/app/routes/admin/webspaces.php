@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 use App\Controllers\Admin\WebSpacesController;
 use Symfony\Component\Routing\RouteCollection;
 use App\Controllers\Admin\WebSpaceDnsController;
+use App\Controllers\Admin\WebspaceUptimeController;
 
 return function (RouteCollection $routes): void {
     App::getInstance(true)->registerAdminRoute(
@@ -30,6 +31,16 @@ return function (RouteCollection $routes): void {
         '/api/admin/webspaces',
         function (Request $request) {
             return (new WebSpacesController())->index($request);
+        },
+        Permissions::ADMIN_WEBSPACES_VIEW,
+    );
+
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-webspaces-uptime',
+        '/api/admin/webspaces/uptime',
+        function (Request $request) {
+            return (new WebspaceUptimeController())->index($request);
         },
         Permissions::ADMIN_WEBSPACES_VIEW,
     );

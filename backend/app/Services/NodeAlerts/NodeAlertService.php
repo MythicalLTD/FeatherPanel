@@ -19,6 +19,7 @@ namespace App\Services\NodeAlerts;
 
 use App\App;
 use App\Chat\Node;
+use App\Permissions;
 use App\Chat\Database;
 use App\Chat\MailList;
 use App\Chat\MailQueue;
@@ -38,9 +39,11 @@ class NodeAlertService
     public const TYPE_NODE_DOWN = 'node_down';
     public const TYPE_DISK_FULL = 'disk_full';
     public const TYPE_BACKUP_FAILED = 'backup_failed';
+    public const TYPE_WEB_NODE_DOWN = 'web_node_down';
+    public const TYPE_WEBSPACE_DOWN = 'webspace_down';
     public const TYPE_TEST = 'test';
 
-    public const TYPES = [self::TYPE_NODE_DOWN, self::TYPE_DISK_FULL, self::TYPE_BACKUP_FAILED, self::TYPE_TEST];
+    public const TYPES = [self::TYPE_NODE_DOWN, self::TYPE_DISK_FULL, self::TYPE_BACKUP_FAILED, self::TYPE_WEB_NODE_DOWN, self::TYPE_WEBSPACE_DOWN, self::TYPE_TEST];
 
     /** Disk alerts clear a little below the threshold so a node at the edge does not flap. */
     private const DISK_HYSTERESIS = 2;
@@ -52,8 +55,8 @@ class NodeAlertService
     /** @var (callable(array): array)|null test seam replacing the Wings probe */
     public static $prober;
 
-    /** @var array<int, array>|null */
-    private ?array $recipients = null;
+    /** @var array<string, list<array>> permission => admins */
+    private array $recipients = [];
 
     /**
      * Run one evaluation. Returns counters for the cron log.
@@ -136,7 +139,12 @@ class NodeAlertService
         $result = ['inbox' => 'skipped', 'email' => 'skipped', 'webhook' => 'skipped'];
         $config = App::getInstance(true)->getConfig();
         $appName = (string) $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');
-        $link = '/admin/nodes/status';
+        $webNodeId = (int) ($alert['web_node_id'] ?? 0);
+        [$link, $permission] = match ($alert['type']) {
+            self::TYPE_WEBSPACE_DOWN => ['/admin/webspaces/uptime', Permissions::ADMIN_WEBSPACES_VIEW],
+            self::TYPE_WEB_NODE_DOWN => ['/admin/web-nodes/' . $webNodeId, Permissions::ADMIN_WEB_NODES_VIEW],
+            default => ['/admin/nodes/status', Permissions::ADMIN_NODES_VIEW],
+        };
         $prefix = match ($alert['state']) {
             'resolved' => 'Resolved',
             'ongoing' => 'Still happening',
@@ -148,9 +156,10 @@ class NodeAlertService
         if ($policy['channel_inbox'] || $policy['channel_email']) {
             $alertNodeId = (int) ($alert['node_id'] ?? 0);
             $recipients = array_values(array_filter(
-                $this->recipients(),
-                static fn (array $user): bool => $alertNodeId <= 0
-                    || NodeVisibilityService::canViewNode($user, 'wings', $alertNodeId)
+                $this->recipients($permission),
+                static fn (array $user): bool => $webNodeId > 0
+                    ? NodeVisibilityService::canViewNode($user, 'web', $webNodeId)
+                    : $alertNodeId <= 0 || NodeVisibilityService::canViewNode($user, 'wings', $alertNodeId)
             ));
             foreach ($recipients as $user) {
                 if ($policy['channel_inbox']) {
@@ -160,7 +169,7 @@ class NodeAlertService
                         'severity' => $alert['severity'],
                         'message' => mb_substr((string) $alert['message'], 0, 300),
                         'node_name' => mb_substr((string) ($alert['details']['node'] ?? ''), 0, 120),
-                    ], $link, 'node_alert:' . $alert['type'] . ':' . ($alert['node_id'] ?? 0) . ':' . $alert['state']);
+                    ], $link, 'node_alert:' . ($webNodeId > 0 ? $alert['fingerprint'] : $alert['type'] . ':' . ($alert['node_id'] ?? 0)) . ':' . $alert['state']);
                     $result['inbox'] = $ok === false ? 'failed' : 'sent';
                 }
                 if ($policy['channel_email'] && !empty($user['email'])) {
@@ -222,6 +231,61 @@ class NodeAlertService
     public static function formatBackupCursor(string $completedAt, int $id): string
     {
         return substr($completedAt, 0, 19) . '|' . max(0, $id);
+    }
+
+    /** @return array{new: int, notified: int} */
+    public function raise(?int $nodeId, string $type, string $fingerprint, string $severity, string $message, array $details, array $policy, int $occurrences = 1, ?int $webNodeId = null): array
+    {
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('SELECT * FROM featherpanel_node_alerts WHERE fingerprint = :f AND status = \'open\' ORDER BY id DESC LIMIT 1');
+        $stmt->execute(['f' => $fingerprint]);
+        $open = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $json = (string) json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($open === false) {
+            $pdo->prepare('INSERT INTO featherpanel_node_alerts (node_id, web_node_id, type, fingerprint, severity, status, message, details, occurrences, last_notified_at) VALUES (:n, :w, :t, :f, :s, \'open\', :m, :d, :o, NOW())')
+                ->execute(['n' => $nodeId, 'w' => $webNodeId, 't' => $type, 'f' => $fingerprint, 's' => $severity, 'm' => mb_substr($message, 0, 500), 'd' => $json, 'o' => $occurrences]);
+            $alert = ['id' => (int) $pdo->lastInsertId(), 'node_id' => $nodeId, 'web_node_id' => $webNodeId, 'fingerprint' => $fingerprint, 'type' => $type, 'severity' => $severity, 'message' => $message, 'details' => $details, 'state' => 'triggered'];
+            $this->deliver($alert, $policy);
+
+            return ['new' => 1, 'notified' => 1];
+        }
+        $cooldownOver = $open['last_notified_at'] === null || strtotime((string) $open['last_notified_at']) <= time() - $policy['cooldown_minutes'] * 60;
+        $pdo->prepare('UPDATE featherpanel_node_alerts SET message = :m, details = :d, severity = :s, occurrences = occurrences + :o' . ($cooldownOver ? ', last_notified_at = NOW()' : '') . ' WHERE id = :id')
+            ->execute(['m' => mb_substr($message, 0, 500), 'd' => $json, 's' => $severity, 'o' => $type === self::TYPE_BACKUP_FAILED ? $occurrences : 1, 'id' => (int) $open['id']]);
+        if (!$cooldownOver) {
+            return ['new' => 0, 'notified' => 0];
+        }
+        $this->deliver(['id' => (int) $open['id'], 'node_id' => $nodeId, 'web_node_id' => $webNodeId, 'fingerprint' => $fingerprint, 'type' => $type, 'severity' => $severity, 'message' => $message, 'details' => $details, 'state' => 'ongoing'], $policy);
+
+        return ['new' => 0, 'notified' => 1];
+    }
+
+    public function resolve(string $fingerprint, array $policy, ?string $notice): int
+    {
+        $pdo = Database::getPdoConnection();
+        $stmt = $pdo->prepare('SELECT * FROM featherpanel_node_alerts WHERE fingerprint = :f AND status = \'open\'');
+        $stmt->execute(['f' => $fingerprint]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) {
+            return 0;
+        }
+        $pdo->prepare('UPDATE featherpanel_node_alerts SET status = \'resolved\', resolved_at = NOW() WHERE fingerprint = :f AND status = \'open\'')->execute(['f' => $fingerprint]);
+        if ($policy['notify_resolved']) {
+            $row = $rows[0];
+            $this->deliver([
+                'id' => (int) $row['id'],
+                'node_id' => $row['node_id'] !== null ? (int) $row['node_id'] : null,
+                'web_node_id' => $row['web_node_id'] !== null ? (int) $row['web_node_id'] : null,
+                'fingerprint' => $fingerprint,
+                'type' => (string) $row['type'],
+                'severity' => 'info',
+                'message' => $notice ?? ('Resolved: ' . $row['message']),
+                'details' => json_decode((string) $row['details'], true) ?: [],
+                'state' => 'resolved',
+            ], $policy);
+        }
+
+        return count($rows);
     }
 
     /** @return array<string, mixed> the stored health row */
@@ -328,64 +392,11 @@ class NodeAlertService
         return $out;
     }
 
-    /** @return array{new: int, notified: int} */
-    private function raise(?int $nodeId, string $type, string $fingerprint, string $severity, string $message, array $details, array $policy, int $occurrences = 1): array
+    /** Admins with the permission, not banned or deleted. */
+    private function recipients(string $permission): array
     {
-        $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT * FROM featherpanel_node_alerts WHERE fingerprint = :f AND status = \'open\' ORDER BY id DESC LIMIT 1');
-        $stmt->execute(['f' => $fingerprint]);
-        $open = $stmt->fetch(\PDO::FETCH_ASSOC);
-        $json = (string) json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($open === false) {
-            $pdo->prepare('INSERT INTO featherpanel_node_alerts (node_id, type, fingerprint, severity, status, message, details, occurrences, last_notified_at) VALUES (:n, :t, :f, :s, \'open\', :m, :d, :o, NOW())')
-                ->execute(['n' => $nodeId, 't' => $type, 'f' => $fingerprint, 's' => $severity, 'm' => mb_substr($message, 0, 500), 'd' => $json, 'o' => $occurrences]);
-            $alert = ['id' => (int) $pdo->lastInsertId(), 'node_id' => $nodeId, 'type' => $type, 'severity' => $severity, 'message' => $message, 'details' => $details, 'state' => 'triggered'];
-            $this->deliver($alert, $policy);
-
-            return ['new' => 1, 'notified' => 1];
-        }
-        $cooldownOver = $open['last_notified_at'] === null || strtotime((string) $open['last_notified_at']) <= time() - $policy['cooldown_minutes'] * 60;
-        $pdo->prepare('UPDATE featherpanel_node_alerts SET message = :m, details = :d, severity = :s, occurrences = occurrences + :o' . ($cooldownOver ? ', last_notified_at = NOW()' : '') . ' WHERE id = :id')
-            ->execute(['m' => mb_substr($message, 0, 500), 'd' => $json, 's' => $severity, 'o' => $type === self::TYPE_BACKUP_FAILED ? $occurrences : 1, 'id' => (int) $open['id']]);
-        if (!$cooldownOver) {
-            return ['new' => 0, 'notified' => 0];
-        }
-        $this->deliver(['id' => (int) $open['id'], 'node_id' => $nodeId, 'type' => $type, 'severity' => $severity, 'message' => $message, 'details' => $details, 'state' => 'ongoing'], $policy);
-
-        return ['new' => 0, 'notified' => 1];
-    }
-
-    private function resolve(string $fingerprint, array $policy, ?string $notice): int
-    {
-        $pdo = Database::getPdoConnection();
-        $stmt = $pdo->prepare('SELECT * FROM featherpanel_node_alerts WHERE fingerprint = :f AND status = \'open\'');
-        $stmt->execute(['f' => $fingerprint]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if ($rows === []) {
-            return 0;
-        }
-        $pdo->prepare('UPDATE featherpanel_node_alerts SET status = \'resolved\', resolved_at = NOW() WHERE fingerprint = :f AND status = \'open\'')->execute(['f' => $fingerprint]);
-        if ($policy['notify_resolved']) {
-            $row = $rows[0];
-            $this->deliver([
-                'id' => (int) $row['id'],
-                'node_id' => $row['node_id'] !== null ? (int) $row['node_id'] : null,
-                'type' => (string) $row['type'],
-                'severity' => 'info',
-                'message' => $notice ?? ('Resolved: ' . $row['message']),
-                'details' => json_decode((string) $row['details'], true) ?: [],
-                'state' => 'resolved',
-            ], $policy);
-        }
-
-        return count($rows);
-    }
-
-    /** Admins who can see node status, not banned or deleted. */
-    private function recipients(): array
-    {
-        if ($this->recipients !== null) {
-            return $this->recipients;
+        if (isset($this->recipients[$permission])) {
+            return $this->recipients[$permission];
         }
         $pdo = Database::getPdoConnection();
         $stmt = $pdo->prepare(
@@ -394,9 +405,9 @@ class NodeAlertService
              WHERE u.deleted = 'false' AND u.banned = 'false' AND p.permission IN ('admin.root', :perm)
              LIMIT 200"
         );
-        $stmt->execute(['perm' => \App\Permissions::ADMIN_NODES_VIEW]);
+        $stmt->execute(['perm' => $permission]);
 
-        return $this->recipients = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return $this->recipients[$permission] = $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     /** @return string "sent", "mail_disabled" or "failed" */
@@ -408,7 +419,7 @@ class NodeAlertService
             $body .= '<p>Error: ' . $esc((string) $alert['details']['error']) . '</p>';
         }
         $body .= '<p>Severity: ' . $esc((string) $alert['severity']) . '<br>Time: ' . gmdate('Y-m-d H:i') . ' UTC</p>'
-            . '<p><a href="' . $esc($url) . '">Open node status in ' . $esc($appName) . '</a></p>'
+            . '<p><a href="' . $esc($url) . '">Open ' . ($alert['type'] === self::TYPE_WEBSPACE_DOWN ? 'website uptime' : 'node status') . ' in ' . $esc($appName) . '</a></p>'
             . '<p style="color:#888;font-size:12px">Change node alert channels under Admin, Nodes, Status.</p>';
         $id = MailQueue::create(['user_uuid' => $user['uuid'], 'subject' => $appName . ': ' . $title, 'body' => $body]);
         if ($id === true) {

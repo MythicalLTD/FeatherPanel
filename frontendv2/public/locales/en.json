@@ -4665,7 +4665,8 @@
             "devices": "Devices",
             "crashHistory": "Crash history",
             "privateNetworks": "Private networks",
-            "openSource": "Open source"
+            "openSource": "Open source",
+            "websiteUptime": "Website uptime"
         },
         "hubs": {
             "activity": "Activity",
@@ -4786,7 +4787,8 @@
             "admin-myfeatherpanel-suggest": "Suggest a feature.",
             "admin-builder-studio": "Build plugins visually.",
             "admin-dev-plugins": "Create and test plugins locally.",
-            "admin-dev-console": "Run panel commands from the browser."
+            "admin-dev-console": "Run panel commands from the browser.",
+            "admin-website-uptime": "See which websites are up or down."
         }
     },
     "adminWingsBackups": {
@@ -24638,6 +24640,8 @@
             "node_down": "Node down",
             "disk_full": "Disk almost full",
             "backup_failed": "Backup failed",
+            "web_node_down": "Web node down",
+            "webspace_down": "Website down",
             "test": "Test alert"
         },
         "status": {
@@ -24671,7 +24675,7 @@
             "minutes": "minutes",
             "notifyResolved": "Notify when resolved",
             "inbox": "Panel inbox",
-            "inboxHint": "Admins who can view nodes get a bell notification.",
+            "inboxHint": "Admins who can view the affected node or website get a bell notification.",
             "email": "Email",
             "emailHint": "Uses the panel mail settings.",
             "webhook": "Webhook",
@@ -24699,7 +24703,9 @@
                 "skipped": "off",
                 "mail_disabled": "mail is turned off",
                 "no_recipients": "no recipients"
-            }
+            },
+            "webspaceDown": "Website down",
+            "webspaceDownHint": "Sites that are suspended or stopped on purpose are skipped."
         }
     },
     "adminInactive": {
@@ -25407,6 +25413,47 @@
             "generated": "Generated {date}",
             "showMore": "Show more",
             "scope": "Only libraries whose license requires a notice are listed. The panel's server parts (PHP backend, Rust runner, MCP server) never run in your browser; their notices ship with their releases."
+        }
+    },
+    "adminWebsiteUptime": {
+        "title": "Website uptime",
+        "description": "Every hosted website is checked once a minute from its own node.",
+        "loadFailed": "Couldn't load website uptime",
+        "search": "Search by name or domain",
+        "since": "since {time}",
+        "never": "Never",
+        "mobileUptime": "{days7} in 7 days, {days30} in 30 days",
+        "offlineNodes": "These web nodes are not responding, so their websites show the last known state: {nodes}",
+        "outdatedNodes": "Update FeatherQuilld on these web nodes to check their websites: {nodes}",
+        "alertsOff": "Website alerts are turned off. Turn them on under Nodes, Status, Alerts, Settings.",
+        "emptyTitle": "No websites yet",
+        "emptyDescription": "Websites appear here once you create a webspace.",
+        "states": {
+            "all": "All",
+            "up": "Up",
+            "down": "Down",
+            "paused": "Not checked",
+            "unknown": "Unknown"
+        },
+        "hints": {
+            "paused": "Stopped, suspended or installing",
+            "unknown": "No result yet, or a static site served directly by the proxy"
+        },
+        "errors": {
+            "container_stopped": "Container stopped",
+            "timeout": "No answer in time",
+            "connection_refused": "Connection refused",
+            "connection_failed": "Connection failed",
+            "unknown": "Unknown error"
+        },
+        "columns": {
+            "site": "Website",
+            "state": "State",
+            "result": "Last result",
+            "checked": "Last check",
+            "days7": "7 days",
+            "days30": "30 days",
+            "node": "Web node"
         }
     }
 }

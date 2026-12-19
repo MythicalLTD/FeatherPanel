@@ -1656,6 +1656,13 @@ class ApiClientController
             return ApiResponse::error('Failed to create API credentials', 'API_CLIENT_CREATION_FAILED', 500);
         }
 
+        // Daemon clients approved through the OAuth2 device flow (e.g. the
+        // FeatherWings setup wizard) sign in with the public key as Bearer
+        // token, so mark the freshly minted key as public-key capable.
+        if (ApiClient::updateApiClient($clientId, ['public_key_auth' => 1]) === false) {
+            return ApiResponse::error('Failed to configure API credentials', 'API_CLIENT_CONFIG_FAILED', 500);
+        }
+
         $authCode = $this->generateOpaqueToken('fpoauthcode_');
         OAuth2ApiAuthorization::updateAuthorization((int) $authorization['id'], [
             'status' => 'approved',

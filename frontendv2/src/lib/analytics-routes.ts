@@ -73,6 +73,7 @@ export const ANALYTICS_ROUTES = [
     '/admin/web-nodes/create',
     '/admin/webplates/create',
     '/admin/webspaces/create',
+    '/admin/webspaces/uptime',
     '/dashboard/kept-backups',
     '/admin/analytics/users',
     '/admin/databases/nodes',

@@ -22,8 +22,9 @@ use App\Chat\Node;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Permissions;
-use App\Chat\Subuser;
 use App\Chat\UserSshKey;
+use App\Helpers\TeamAccess;
+use App\SubuserPermissions;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Helpers\ServerGateway;
@@ -64,6 +65,15 @@ use Symfony\Component\HttpFoundation\Response;
 )]
 class SftpAuthController
 {
+    /** Permissions Wings checks on an SFTP session. */
+    private const FILE_PERMISSIONS = [
+        SubuserPermissions::FILE_READ,
+        SubuserPermissions::FILE_READ_CONTENT,
+        SubuserPermissions::FILE_CREATE,
+        SubuserPermissions::FILE_UPDATE,
+        SubuserPermissions::FILE_DELETE,
+    ];
+
     #[OA\Post(
         path: '/api/remote/sftp/auth',
         summary: 'SFTP authentication',
@@ -181,6 +191,13 @@ class SftpAuthController
 
             // Get user's file permissions for this server
             $permissions = $this->getUserFilePermissions($user['id'], $server['id']);
+            if ($permissions === []) {
+                App::getInstance(true)->getLogger()->warning('SFTP auth failed: User has no SFTP permissions on this server');
+
+                return ApiResponse::sendManualResponse([
+                    'error' => 'SFTP access denied',
+                ], 403);
+            }
 
             // Log successful authentication
             App::getInstance(true)->getLogger()->info('SFTP auth success');
@@ -397,112 +414,80 @@ class SftpAuthController
     }
 
     /**
-     * Get user's file permissions for a specific server.
+     * Get user's file permissions for a specific server. Empty means no SFTP access.
      *
-     * @param int $userId The user ID
-     * @param int $serverId The server ID
-     *
-     * @return array Array of permission strings
+     * @return list<string>
      */
     private function getUserFilePermissions(int $userId, int $serverId): array
     {
-        // Get server details
         $server = Server::getServerById($serverId);
-        if (!$server) {
-            return [];
-        }
-
-        // Admins with server management permissions get full file access
         $user = User::getUserById($userId);
-        if (
-            $user && (
-                PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_VIEW)
-                || PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)
-                || PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_DELETE)
-            )
-        ) {
-            return [
-                'file.read',
-                'file.read-content',
-                'file.create',
-                'file.update',
-                'file.delete',
-            ];
-        }
-
-        // System servers have no owner or subusers; staff access is handled above.
-        if (Server::isSystem($server)) {
+        if (!$server || !$user) {
             return [];
         }
 
-        // Check if user is the owner
-        if ($server['owner_id'] !== null && (int) $server['owner_id'] === $userId) {
-            // Owner gets full permissions
-            return [
-                'file.read',
-                'file.read-content',
-                'file.create',
-                'file.update',
-                'file.delete',
-            ];
+        $isSystem = Server::isSystem($server);
+        $fullAccess = PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_EDIT)
+            || PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_DELETE)
+            || (!$isSystem && $server['owner_id'] !== null && (int) $server['owner_id'] === $userId);
+        if ($fullAccess) {
+            return self::resolveFilePermissions(true, false, null);
         }
 
-        // Subuser permissions mapping → SFTP file permissions
-        $subuser = \App\Helpers\TeamAccess::effectiveSubuserRow($userId, $serverId);
+        // System servers have no owner or subusers, only staff.
+        $subuser = $isSystem ? null : TeamAccess::effectiveSubuserRow($userId, $serverId);
+        $granted = null;
         if ($subuser) {
-            $rawPermissions = $subuser['permissions'] ?? '[]';
-            $perms = is_array($rawPermissions) ? $rawPermissions : (json_decode($rawPermissions, true) ?: []);
-
-            // Wildcard grants full access
-            if (in_array('*', $perms, true)) {
-                return [
-                    'file.read',
-                    'file.read-content',
-                    'file.create',
-                    'file.update',
-                    'file.delete',
-                ];
-            }
-
-            $result = [];
-            // Current panel permissions (file.*)
-            if (in_array('file.read', $perms, true)) {
-                $result[] = 'file.read';
-            }
-            if (in_array('file.read-content', $perms, true)) {
-                $result[] = 'file.read-content';
-            }
-            if (in_array('file.create', $perms, true)) {
-                $result[] = 'file.create';
-            }
-            if (in_array('file.update', $perms, true)) {
-                $result[] = 'file.update';
-            }
-            if (in_array('file.delete', $perms, true)) {
-                $result[] = 'file.delete';
-            }
-            // Legacy permission names (files.*) for backward compatibility
-            if (in_array('files.read', $perms, true) || in_array('files.download', $perms, true)) {
-                $result[] = 'file.read';
-                $result[] = 'file.read-content';
-            }
-            if (in_array('files.write', $perms, true) || in_array('files.upload', $perms, true)) {
-                $result[] = 'file.create';
-                $result[] = 'file.update';
-            }
-            if (in_array('files.delete', $perms, true)) {
-                $result[] = 'file.delete';
-            }
-
-            // Default to read-only if no file-related permissions resolved
-            if (empty($result)) {
-                $result = ['file.read', 'file.read-content'];
-            }
-
-            return array_values(array_unique($result));
+            $raw = $subuser['permissions'] ?? [];
+            $granted = is_array($raw) ? $raw : json_decode((string) $raw, true);
+            $granted = is_array($granted) ? $granted : [];
         }
 
-        // Default for non-owners without subuser link: read-only
-        return ['file.read', 'file.read-content'];
+        return self::resolveFilePermissions(
+            false,
+            PermissionHelper::hasPermission($user['uuid'], Permissions::ADMIN_SERVERS_VIEW),
+            $granted
+        );
+    }
+
+    /**
+     * SFTP permissions by the same rules as SubuserPermissionChecker: the owner and
+     * edit-capable staff get everything, a subuser (or team member) exactly what was
+     * granted, and staff holding only admin.servers.view may read.
+     *
+     * @param array<mixed>|null $granted subuser/team permissions, null when there is no such link
+     *
+     * @return list<string>
+     */
+    private static function resolveFilePermissions(bool $fullAccess, bool $viewOnlyStaff, ?array $granted): array
+    {
+        if ($fullAccess) {
+            return self::FILE_PERMISSIONS;
+        }
+        if ($granted === null) {
+            return $viewOnlyStaff ? [SubuserPermissions::FILE_READ, SubuserPermissions::FILE_READ_CONTENT] : [];
+        }
+        if (in_array('*', $granted, true)) {
+            return self::FILE_PERMISSIONS;
+        }
+        if (!in_array(SubuserPermissions::FILE_SFTP, $granted, true)) {
+            return [];
+        }
+
+        // Legacy permission names (files.*) for backward compatibility
+        $legacy = [
+            'files.read' => [SubuserPermissions::FILE_READ, SubuserPermissions::FILE_READ_CONTENT],
+            'files.download' => [SubuserPermissions::FILE_READ, SubuserPermissions::FILE_READ_CONTENT],
+            'files.write' => [SubuserPermissions::FILE_CREATE, SubuserPermissions::FILE_UPDATE],
+            'files.upload' => [SubuserPermissions::FILE_CREATE, SubuserPermissions::FILE_UPDATE],
+            'files.delete' => [SubuserPermissions::FILE_DELETE],
+        ];
+        foreach ($legacy as $name => $current) {
+            if (in_array($name, $granted, true)) {
+                $granted = array_merge($granted, $current);
+            }
+        }
+
+        return array_values(array_intersect(self::FILE_PERMISSIONS, $granted));
     }
 }

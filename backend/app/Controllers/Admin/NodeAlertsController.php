@@ -17,9 +17,11 @@
 
 namespace App\Controllers\Admin;
 
+use App\Permissions;
 use App\Chat\Activity;
 use App\Chat\Database;
 use App\Helpers\ApiResponse;
+use App\Helpers\PermissionHelper;
 use App\Middleware\AuthMiddleware;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Services\NodeVisibilityService;
@@ -28,6 +30,7 @@ use App\Services\NodeAlerts\NodeAlertService;
 use App\Services\NodeAlerts\NodeAlertWebhook;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\NodeAlerts\WebspaceUptimeService;
 
 /**
  * Node health monitor: stored heartbeat per node, open alerts, failed backups,
@@ -95,16 +98,7 @@ class NodeAlertsController
                 ];
             }
         }
-        if ($allowedNodeIds === null) {
-            $open = $pdo->query("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100")->fetchAll(\PDO::FETCH_ASSOC);
-        } elseif ($allowedNodeIds === []) {
-            $open = [];
-        } else {
-            $placeholders = implode(',', array_fill(0, count($allowedNodeIds), '?'));
-            $openStmt = $pdo->prepare("SELECT * FROM featherpanel_node_alerts WHERE status = 'open' AND node_id IN (" . $placeholders . ") ORDER BY FIELD(severity, 'critical', 'warning', 'info'), created_at DESC LIMIT 100");
-            $openStmt->execute($allowedNodeIds);
-            $open = $openStmt->fetchAll(\PDO::FETCH_ASSOC);
-        }
+        $open = $pdo->query("SELECT a.* FROM featherpanel_node_alerts a WHERE a.status = 'open' AND " . $this->visibleAlerts($request) . " ORDER BY FIELD(a.severity, 'critical', 'warning', 'info'), a.created_at DESC LIMIT 100")->fetchAll(\PDO::FETCH_ASSOC);
         $policy = NodeAlertPolicy::get();
         $lastRun = $pdo->query('SELECT MAX(last_checked_at) FROM featherpanel_node_health')->fetchColumn();
 
@@ -123,9 +117,8 @@ class NodeAlertsController
     {
         $page = max(1, (int) $request->query->get('page', 1));
         $limit = min(100, max(1, (int) $request->query->get('limit', 20)));
-        $where = [];
+        $where = [$this->visibleAlerts($request)];
         $params = [];
-        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
         $type = (string) $request->query->get('type', '');
         if (in_array($type, NodeAlertService::TYPES, true)) {
             $where[] = 'a.type = :type';
@@ -144,30 +137,17 @@ class NodeAlertsController
             $where[] = 'a.node_id = :node';
             $params['node'] = $nodeId;
         }
-        if ($allowedNodeIds !== null) {
-            if ($allowedNodeIds === []) {
-                $where[] = 'a.node_id IS NULL';
-            } else {
-                $holders = [];
-                foreach ($allowedNodeIds as $index => $visibleNodeId) {
-                    $key = 'visible_node_' . $index;
-                    $holders[] = ':' . $key;
-                    $params[$key] = $visibleNodeId;
-                }
-                $where[] = 'a.node_id IN (' . implode(',', $holders) . ')';
-            }
-        }
         $search = trim((string) $request->query->get('search', ''));
         if ($search !== '') {
             $where[] = 'a.message LIKE :search';
             $params['search'] = '%' . addcslashes(mb_substr($search, 0, 100), '%_\\') . '%';
         }
-        $sql = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+        $sql = ' WHERE ' . implode(' AND ', $where);
         $pdo = Database::getPdoConnection();
         $count = $pdo->prepare('SELECT COUNT(*) FROM featherpanel_node_alerts a' . $sql);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
-        $stmt = $pdo->prepare('SELECT a.*, n.name AS node_name FROM featherpanel_node_alerts a LEFT JOIN featherpanel_nodes n ON n.id = a.node_id' . $sql . ' ORDER BY a.id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit));
+        $stmt = $pdo->prepare('SELECT a.*, COALESCE(n.name, wn.name) AS node_name FROM featherpanel_node_alerts a LEFT JOIN featherpanel_nodes n ON n.id = a.node_id LEFT JOIN featherpanel_web_nodes wn ON wn.id = a.web_node_id' . $sql . ' ORDER BY a.id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit));
         $stmt->execute($params);
 
         return ApiResponse::success([
@@ -186,17 +166,10 @@ class NodeAlertsController
     public function resolve(Request $request, int $id): Response
     {
         $pdo = Database::getPdoConnection();
-        $lookup = $pdo->prepare('SELECT node_id FROM featherpanel_node_alerts WHERE id = :id LIMIT 1');
+        $lookup = $pdo->prepare('SELECT a.id FROM featherpanel_node_alerts a WHERE a.id = :id AND ' . $this->visibleAlerts($request));
         $lookup->execute(['id' => $id]);
-        $nodeId = $lookup->fetchColumn();
-        $allowedNodeIds = NodeVisibilityService::getEffectiveAllowedNodeIds($request->attributes->get('user'), 'wings');
-        if ($nodeId === false) {
+        if ($lookup->fetchColumn() === false) {
             return ApiResponse::error('Alert not found', 'NODE_ALERT_NOT_FOUND', 404);
-        }
-        if ($allowedNodeIds !== null) {
-            if (!in_array((int) $nodeId, $allowedNodeIds, true)) {
-                return ApiResponse::error('Alert not found', 'NODE_ALERT_NOT_FOUND', 404);
-            }
         }
         $stmt = $pdo->prepare("UPDATE featherpanel_node_alerts SET status = 'resolved', resolved_at = NOW() WHERE id = :id AND status = 'open'");
         $stmt->execute(['id' => $id]);
@@ -265,9 +238,41 @@ class NodeAlertsController
             return ApiResponse::error('A restricted administrator cannot run a global node health evaluation', 'NODE_VISIBILITY_SCOPE_EXCEEDED', 403);
         }
         $stats = (new NodeAlertService())->evaluate();
+        (new WebspaceUptimeService())->evaluate();
         $this->log($request, 'node_alert_check_now', 'Ran the node health check by hand');
 
         return ApiResponse::success(['stats' => $stats], 'Node health check finished');
+    }
+
+    /** SQL condition on alias `a`: the alerts this admin may see, by permission and node visibility. */
+    private function visibleAlerts(Request $request): string
+    {
+        $user = $request->attributes->get('user');
+        $scope = static function (string $column, ?array $allowed): string {
+            if ($allowed === null) {
+                return '1 = 1';
+            }
+
+            return $allowed === [] ? '1 = 0' : $column . ' IN (' . implode(',', array_map('intval', $allowed)) . ')';
+        };
+        $types = [];
+        foreach (
+            [
+            NodeAlertService::TYPE_WEB_NODE_DOWN => Permissions::ADMIN_WEB_NODES_VIEW,
+            NodeAlertService::TYPE_WEBSPACE_DOWN => Permissions::ADMIN_WEBSPACES_VIEW,
+            ] as $type => $permission
+        ) {
+            if (is_array($user) && PermissionHelper::hasPermission((string) ($user['uuid'] ?? ''), $permission, $user)) {
+                $types[] = "'" . $type . "'";
+            }
+        }
+        $sql = '(a.web_node_id IS NULL AND ' . $scope('a.node_id', NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'wings')) . ')';
+        if ($types !== []) {
+            $sql .= ' OR (a.web_node_id IS NOT NULL AND a.type IN (' . implode(',', $types) . ') AND '
+                . $scope('a.web_node_id', NodeVisibilityService::getEffectiveAllowedNodeIds($user, 'web')) . ')';
+        }
+
+        return '(' . $sql . ')';
     }
 
     private function present(array $row): array
@@ -275,6 +280,7 @@ class NodeAlertsController
         return [
             'id' => (int) $row['id'],
             'node_id' => $row['node_id'] !== null ? (int) $row['node_id'] : null,
+            'web_node_id' => $row['web_node_id'] !== null ? (int) $row['web_node_id'] : null,
             'node_name' => $row['node_name'] ?? null,
             'type' => $row['type'],
             'severity' => $row['severity'],
