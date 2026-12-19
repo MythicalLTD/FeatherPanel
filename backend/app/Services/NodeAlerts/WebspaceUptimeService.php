@@ -62,9 +62,11 @@ class WebspaceUptimeService
     /** @param array<string, mixed> $entry one site as reported by FeatherQuilld */
     public static function classify(array $entry): string
     {
-        if (!empty($entry['suspended'])
+        if (
+            !empty($entry['suspended'])
             || ($entry['status'] ?? 'installed') !== 'installed'
-            || ($entry['expected_state'] ?? 'running') !== 'running') {
+            || ($entry['expected_state'] ?? 'running') !== 'running'
+        ) {
             return self::STATE_PAUSED;
         }
 
