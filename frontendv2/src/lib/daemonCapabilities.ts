@@ -56,6 +56,7 @@ export type DaemonFeature =
     | 'install_exit_code'
     | 'cpu_shares'
     | 'allocation_firewall'
+    | 'network_manager'
     | 'credential_propagation'
     | 'chunked_upload'
     | 'bandwidth';
@@ -103,6 +104,7 @@ const FEATHERWINGS_CAPS: DaemonCapabilitiesMap = {
     install_exit_code: true,
     cpu_shares: true,
     allocation_firewall: true,
+    network_manager: true,
     credential_propagation: true,
     chunked_upload: true,
     bandwidth: true,
@@ -149,6 +151,7 @@ const WINGS_RS_CAPS: DaemonCapabilitiesMap = {
     install_exit_code: false,
     cpu_shares: false,
     allocation_firewall: false,
+    network_manager: false,
     credential_propagation: false,
     chunked_upload: false,
     bandwidth: false,
