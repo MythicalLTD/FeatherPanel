@@ -258,8 +258,8 @@ class NodeAlertsController
         $types = [];
         foreach (
             [
-            NodeAlertService::TYPE_WEB_NODE_DOWN => Permissions::ADMIN_WEB_NODES_VIEW,
-            NodeAlertService::TYPE_WEBSPACE_DOWN => Permissions::ADMIN_WEBSPACES_VIEW,
+                NodeAlertService::TYPE_WEB_NODE_DOWN => Permissions::ADMIN_WEB_NODES_VIEW,
+                NodeAlertService::TYPE_WEBSPACE_DOWN => Permissions::ADMIN_WEBSPACES_VIEW,
             ] as $type => $permission
         ) {
             if (is_array($user) && PermissionHelper::hasPermission((string) ($user['uuid'] ?? ''), $permission, $user)) {
