@@ -105,6 +105,7 @@ class NodeAlertWebhook
      *   state?: string,
      *   message?: string,
      *   node_id?: int|null,
+     *   web_node_id?: int|null,
      *   details?: array<string, mixed>
      * } $alert
      *
@@ -128,6 +129,7 @@ class NodeAlertWebhook
                 'state' => $state,
                 'message' => $alert['message'] ?? null,
                 'node_id' => $alert['node_id'] ?? null,
+                'web_node_id' => $alert['web_node_id'] ?? null,
                 'details' => is_array($alert['details'] ?? null) ? $alert['details'] : [],
             ],
             'panel' => ['name' => $appName, 'url' => $appUrl],
