@@ -256,7 +256,7 @@ Optional environment variables for `build:public-docs`:
 
 <!-- COUNT-STATS:START -->
 
-_Last updated: 2026-12-19T16:59:53.848Z_
+_Last updated: 2026-12-20T13:44:49.856Z_
 
 | Extension | Files | Lines |
 | --- | ---: | ---: |
