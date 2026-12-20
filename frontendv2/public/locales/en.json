@@ -443,6 +443,7 @@
             "ALREADY_PENDING_CANCELLATION": "Subscription is already scheduled to cancel at the end of the billing period",
             "ALREADY_REVIEWED": "You already reviewed this product",
             "AMOUNT_TOO_LOW": "Plan amount is too low for card payments",
+            "API_CLIENT_CONFIG_FAILED": "Couldn't configure API credentials",
             "API_CLIENT_CREATION_FAILED": "Couldn't create API client",
             "API_CLIENT_DELETION_FAILED": "Couldn't delete API client",
             "API_CLIENT_NOT_FOUND": "API client not found",
