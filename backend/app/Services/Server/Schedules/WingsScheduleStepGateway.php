@@ -18,9 +18,9 @@
 namespace App\Services\Server\Schedules;
 
 use App\Chat\Server;
-use GuzzleHttp\Client;
 use App\Chat\SpellVariable;
 use App\Chat\ServerVariable;
+use App\Helpers\PinnedStream;
 use App\Services\Wings\Wings;
 use App\Services\Webhooks\WebhookSender;
 
@@ -157,26 +157,16 @@ final class WingsScheduleStepGateway implements ScheduleStepGateway
         }
 
         try {
-            $response = (new Client([
+            $response = PinnedStream::request($method, $url, $options + [
                 'timeout' => $timeout,
                 'connect_timeout' => min(5, $timeout),
                 'allow_redirects' => false,
                 'http_errors' => false,
-                'stream' => true,
-            ]))->request($method, $url, $options);
+            ]);
         } catch (\Throwable $e) {
             throw new \RuntimeException('HTTP request failed: ' . $e->getMessage());
         }
-        $snippet = '';
-        $stream = $response->getBody();
-        while (!$stream->eof() && strlen($snippet) < 8192) {
-            $chunk = $stream->read(8192 - strlen($snippet));
-            if ($chunk === '') {
-                break;
-            }
-            $snippet .= $chunk;
-        }
-        $stream->close();
+        $snippet = PinnedStream::readLimited($response, 8192);
 
         return ['status' => $response->getStatusCode(), 'body' => mb_convert_encoding($snippet, 'UTF-8', 'UTF-8')];
     }

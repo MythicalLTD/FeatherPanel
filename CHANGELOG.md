@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6.1 STABLE
+
+### Fixed
+- **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
+- **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.
+- **Security:** webhooks, schedule HTTP requests and WebDAV backup downloads now always connect to the address that passed the public address check, so a DNS answer that changes in between can no longer point them at an internal service.
+
+
 ## v1.6.0 STABLE
 
 ### Added

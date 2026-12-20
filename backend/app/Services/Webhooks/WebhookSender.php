@@ -18,7 +18,7 @@
 namespace App\Services\Webhooks;
 
 use App\App;
-use GuzzleHttp\Client;
+use App\Helpers\PinnedStream;
 use App\Config\ConfigInterface;
 use App\Helpers\SafeUrlFetcher;
 
@@ -290,25 +290,16 @@ final class WebhookSender
         }
 
         try {
-            $response = (new Client([
+            $response = PinnedStream::request('POST', $url, $pin + [
                 'timeout' => 10,
                 'connect_timeout' => 5,
                 'allow_redirects' => false,
                 'http_errors' => false,
-                'stream' => true,
-            ]))->post($url, $pin + ['headers' => $headers, 'body' => $body]);
+                'headers' => $headers,
+                'body' => $body,
+            ]);
             $status = $response->getStatusCode();
-            $snippet = '';
-            $stream = $response->getBody();
-            while (!$stream->eof() && strlen($snippet) < self::SNIPPET_BYTES) {
-                $chunk = $stream->read(self::SNIPPET_BYTES - strlen($snippet));
-                if ($chunk === '') {
-                    break;
-                }
-                $snippet .= $chunk;
-            }
-            $stream->close();
-            $snippet = mb_convert_encoding($snippet, 'UTF-8', 'UTF-8');
+            $snippet = mb_convert_encoding(PinnedStream::readLimited($response, self::SNIPPET_BYTES), 'UTF-8', 'UTF-8');
             $ok = $status >= 200 && $status < 300;
 
             return $result($ok, $status, $snippet, $ok ? null : 'HTTP ' . $status);

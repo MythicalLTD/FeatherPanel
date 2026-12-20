@@ -24,8 +24,10 @@ use App\Permissions;
 use App\Chat\Activity;
 use GuzzleHttp\Client;
 use App\Chat\ApiClient;
+use GuzzleHttp\Psr7\Utils;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
+use GuzzleHttp\Psr7\FnStream;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\IpAddressMatcher;
@@ -34,6 +36,7 @@ use App\Helpers\ApiKeyPermissions;
 use App\Middleware\AuthMiddleware;
 use App\Chat\OAuth2ApiAuthorization;
 use App\CloudFlare\CloudFlareRealIP;
+use App\Services\Webhooks\WebhookSender;
 use GuzzleHttp\Exception\GuzzleException;
 use App\Helpers\Validation\RequestValidator;
 use Symfony\Component\HttpFoundation\Request;
@@ -1632,7 +1635,7 @@ class ApiClientController
             if ($authorization['status'] === 'denied') {
                 $mode = $this->resolveOAuth2Mode($authorization);
 
-                return $this->buildDeniedResponse($mode, $authorization);
+                return $this->buildDeniedResponse($mode, $authorization, false);
             }
 
             return ApiResponse::error('Authorization request is no longer pending', 'AUTHORIZATION_NOT_PENDING', 400);
@@ -1723,7 +1726,7 @@ class ApiClientController
         if ($authorization['status'] !== 'pending') {
             $mode = $this->resolveOAuth2Mode($authorization);
             if ($authorization['status'] === 'denied') {
-                return $this->buildDeniedResponse($mode, $authorization);
+                return $this->buildDeniedResponse($mode, $authorization, false);
             }
             if ($authorization['status'] === 'approved') {
                 $approvedApiClient = ApiClient::getApiClientById((int) $authorization['api_client_id']);
@@ -1852,6 +1855,12 @@ class ApiClientController
         ], 'Grantable API key permissions fetched successfully', 200);
     }
 
+    /** Overridable in tests. */
+    protected function createCallbackClient(): Client
+    {
+        return new Client();
+    }
+
     /**
      * Personal API keys (including the ones used for MCP) follow the panel-wide
      * `user_allow_api_keys_create` setting. When an admin turns that off, the
@@ -1952,20 +1961,19 @@ class ApiClientController
             return null;
         }
 
+        // Server mode makes the panel itself POST the freshly issued credentials
+        // to this URL, so it must not become an SSRF primitive: https only (no
+        // custom app schemes) and the host has to resolve to public addresses.
+        if ($mode === 'server' && ($scheme !== 'https' || !\App\Helpers\SafeUrlFetcher::isAllowedUrl($url))) {
+            return null;
+        }
+
         // For web callbacks, keep strict safety checks.
         if (in_array($scheme, ['https', 'http'], true)) {
             if ($host === '') {
                 return null;
             }
-            if ($mode === 'server') {
-                // Server mode makes the panel POST the freshly issued
-                // credentials to this URL, so the URL must not become an SSRF
-                // primitive: https only and the host has to resolve to public
-                // addresses (the same rule the generic URL fetcher enforces).
-                if ($scheme !== 'https' || !\App\Helpers\SafeUrlFetcher::isAllowedUrl($url)) {
-                    return null;
-                }
-            } elseif ($scheme === 'http' && !in_array($host, ['localhost', '127.0.0.1'], true)) {
+            if ($scheme === 'http' && !in_array($host, ['localhost', '127.0.0.1'], true)) {
                 // User/browser mode keeps strict web redirect protections.
                 return null;
             }
@@ -2166,9 +2174,20 @@ class ApiClientController
         ], 'OAuth2 API authorization approved', 200);
     }
 
-    private function buildDeniedResponse(string $mode, array $authorization): Response
+    /**
+     * @param bool $notifyCallback false when replaying an already denied request, so the
+     *                             server-mode callback is not sent again
+     */
+    private function buildDeniedResponse(string $mode, array $authorization, bool $notifyCallback = true): Response
     {
         if ($mode === 'server') {
+            if (!$notifyCallback) {
+                return ApiResponse::success([
+                    'mode' => 'server',
+                    'authorized' => false,
+                ], 'Request was already denied', 200);
+            }
+
             $callbackDelivery = $this->deliverServerModeCallback((string) $authorization['callback_url'], [
                 'success' => false,
                 'error' => 'access_denied',
@@ -2216,40 +2235,61 @@ class ApiClientController
     }
 
     /**
-     * @return array{ok: bool, status_code: int|null, body: string|null, error: string|null}
+     * POST a server-mode result to the callback URL. The host is checked again here and the
+     * connection is pinned to the checked addresses, redirects are not followed, and the
+     * response body is discarded: the caller only learns the status code.
+     *
+     * @return array{ok: bool, status_code: int|null, body: null, error: string|null}
      */
     private function deliverServerModeCallback(string $callbackUrl, array $payload): array
     {
+        $failed = static fn (?int $statusCode, string $error): array => [
+            'ok' => false,
+            'status_code' => $statusCode,
+            'body' => null,
+            'error' => $error,
+        ];
+
+        if (strtolower((string) parse_url($callbackUrl, PHP_URL_SCHEME)) !== 'https') {
+            return $failed(null, 'Callback URL must use HTTPS');
+        }
+        // Never allow private targets here, whatever the admin webhook setting says.
+        [$pin] = WebhookSender::pin($callbackUrl, false);
+        if ($pin === null) {
+            return $failed(null, 'Callback URL is not allowed');
+        }
+
         try {
-            $client = new Client([
+            // Do not set 'stream' here: Guzzle then uses the PHP stream handler, which
+            // ignores the cURL options and with them the pinned addresses.
+            $response = $this->createCallbackClient()->request('POST', $callbackUrl, $pin + [
                 'timeout' => 15,
+                'connect_timeout' => 5,
                 'http_errors' => false,
-            ]);
-            $response = $client->request('POST', $callbackUrl, [
+                'allow_redirects' => false,
+                'protocols' => ['https'],
+                'verify' => true,
+                'sink' => FnStream::decorate(Utils::streamFor(''), [
+                    'write' => static fn (string $chunk): int => strlen($chunk),
+                ]),
                 'headers' => [
                     'Content-Type' => 'application/json',
                     'Accept' => 'application/json, text/plain, */*',
                 ],
                 'json' => $payload,
             ]);
-            $statusCode = $response->getStatusCode();
-            $body = (string) $response->getBody();
-            $ok = $statusCode >= 200 && $statusCode < 300;
-
-            return [
-                'ok' => $ok,
-                'status_code' => $statusCode,
-                'body' => $body,
-                'error' => $ok ? null : 'Callback endpoint responded with non-2xx status',
-            ];
         } catch (GuzzleException $e) {
-            return [
-                'ok' => false,
-                'status_code' => null,
-                'body' => null,
-                'error' => $e->getMessage(),
-            ];
+            App::getInstance(true)->getLogger()->warning('OAuth2 server callback failed: ' . $e->getMessage());
+
+            return $failed(null, 'Failed to contact callback endpoint');
         }
+
+        $statusCode = $response->getStatusCode();
+        if ($statusCode < 200 || $statusCode >= 300) {
+            return $failed($statusCode, 'Callback endpoint responded with non-2xx status');
+        }
+
+        return ['ok' => true, 'status_code' => $statusCode, 'body' => null, 'error' => null];
     }
 
     /**
