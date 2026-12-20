@@ -571,7 +571,37 @@ ensure_docker_updater_env() {
 	fi
 }
 
+configure_docker_updater_firewall() {
+	# Containers reach the host updater on port 9418 through host-local addresses
+	# (docker0 gateway or their own bridge gateway). Docker never inserts INPUT-chain
+	# rules for container -> host traffic, so an active firewall with a deny policy
+	# (e.g. ufw, the Ubuntu default) silently drops it and in-panel updates can never
+	# reach the updater. 172.16.0.0/12 covers Docker's default address pool, including
+	# compose networks (re)created later with fresh subnets.
+	if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+		if ! ufw status 2>/dev/null | grep -qE "9418/tcp"; then
+			if ufw allow from 172.16.0.0/12 to any port 9418 proto tcp comment 'FeatherPanel updater (docker networks)' >>"$LOG_FILE" 2>&1; then
+				log_info "ufw: allowed Docker networks (172.16.0.0/12) to reach the panel updater on port 9418."
+			else
+				log_warn "Failed to allow updater port 9418 in ufw; in-panel updates may not reach the host updater."
+			fi
+		fi
+	elif command -v iptables >/dev/null 2>&1; then
+		if ! iptables -C INPUT -p tcp -s 172.16.0.0/12 --dport 9418 -j ACCEPT >/dev/null 2>&1; then
+			if iptables -I INPUT -p tcp -s 172.16.0.0/12 --dport 9418 -j ACCEPT >>"$LOG_FILE" 2>&1; then
+				log_info "iptables: allowed Docker networks (172.16.0.0/12) to reach the panel updater on port 9418."
+			else
+				log_warn "Failed to allow updater port 9418 in iptables; in-panel updates may not reach the host updater."
+			fi
+		fi
+	fi
+}
+
 setup_host_docker_updater() {
+	# The firewall rule is updater-implementation agnostic (socat fallback and the
+	# FeatherCLI updater both listen on 9418), so configure it before either path.
+	configure_docker_updater_firewall
+
 	# FeatherCLI ships a hardened updater (bound to the Docker gateway, panel containers only,
 	# async jobs with progress and branch switching). Prefer it when available.
 	if command -v feathercli >/dev/null 2>&1 && feathercli install updater setup --help >/dev/null 2>&1; then
