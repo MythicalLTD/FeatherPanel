@@ -1,5 +1,5 @@
 # Multi-stage build for Next.js frontend
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 # Set working directory for the builder stage
 WORKDIR /app
@@ -22,7 +22,7 @@ COPY . .
 RUN pnpm build
 
 # Production stage with Caddy + Node.js
-FROM node:22-alpine AS production
+FROM node:24-alpine AS production
 
 # Install Caddy and supervisor (Alpine community repo)
 RUN apk add --no-cache caddy supervisor

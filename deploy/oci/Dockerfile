@@ -4,7 +4,7 @@
 #   docker build -f deploy/oci/Dockerfile -t featherpanel-oci .
 #   docker run -p 80:80 -v featherpanel_data:/home/container/data featherpanel-oci
 
-FROM --platform=$BUILDPLATFORM node:22-bookworm AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:24-bookworm AS frontend-builder
 
 WORKDIR /app
 RUN npm install -g pnpm
@@ -29,7 +29,7 @@ RUN set -eu; \
     rm -rf .next/standalone/node_modules; \
     mv /runtime-deps/node_modules .next/standalone/
 
-FROM --platform=$BUILDPLATFORM node:22-bookworm AS mcp-builder
+FROM --platform=$BUILDPLATFORM node:24-bookworm AS mcp-builder
 WORKDIR /mcp
 RUN npm install -g pnpm@12.29.0
 COPY mcp/package.json mcp/pnpm-lock.yaml mcp/pnpm-workspace.yaml mcp/.npmrc ./
@@ -94,7 +94,7 @@ RUN F="$(command -v frankenphp 2>/dev/null || true)"; \
 ARG TARGETARCH
 RUN case "$TARGETARCH" in \
       arm|386) apt-get update ;; \
-      *) curl -fsSLo /tmp/nodesource.sh https://deb.nodesource.com/setup_22.x \
+      *) curl -fsSLo /tmp/nodesource.sh https://deb.nodesource.com/setup_24.x \
            && bash /tmp/nodesource.sh && rm /tmp/nodesource.sh ;; \
     esac \
     && apt-get install -y nodejs \
