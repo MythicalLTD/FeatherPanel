@@ -1057,24 +1057,6 @@ class UserDataExportService
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    private function resolvePublicFilePath(string $filePath): ?string
-    {
-        $normalizedPath = ltrim($filePath, '/');
-        if ($normalizedPath === '') {
-            return null;
-        }
-
-        $publicRoot = $this->getPublicRoot();
-        $fullPath = realpath($publicRoot . '/' . $normalizedPath);
-        $publicRealPath = realpath($publicRoot);
-
-        if ($fullPath === false || $publicRealPath === false || !str_starts_with($fullPath, $publicRealPath . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $fullPath;
-    }
-
     private function generateUuid(): string
     {
         $bytes = random_bytes(16);
@@ -1315,20 +1297,6 @@ class UserDataExportService
         }
 
         return rtrim($base, '/\\') . '/user-data-exports';
-    }
-
-    private function getPublicRoot(): string
-    {
-        if (defined('APP_DIR')) {
-            $publicRoot = realpath(rtrim((string) APP_DIR, '/\\') . '/public');
-            if ($publicRoot !== false) {
-                return $publicRoot;
-            }
-
-            return $this->normalizePath(rtrim((string) APP_DIR, '/\\') . '/public');
-        }
-
-        return dirname(__DIR__, 4) . '/public';
     }
 
     private function normalizePath(string $path): string

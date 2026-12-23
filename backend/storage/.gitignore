@@ -17,3 +17,5 @@ mcversionmanager/
 /db_signon_tokens/
 /caches/security-store/
 /caches/spell-git/
+# Files users upload to support tickets (private)
+/ticket-attachments/

@@ -11,6 +11,7 @@
 - **Choose which emails are sent:** Admin → Mail templates → Sending turns single types of email off for the whole panel, such as server crash, backup or ticket emails. Panel, Discord and push notifications still arrive, and emails needed to sign in or confirm an action are always sent.
 - **WebSpace template and startup command:** the WebSpace settings page and the admin edit page can switch a site to another WebPlate with the same runtime and set its own startup command. Files are kept and the container is recreated.
 - **Web hosting settings:** Admin → Settings has a Web hosting section to choose whether users may switch templates (on by default) and change the startup command (off by default).
+- **Website uptime:** web nodes check their sites, and Admin → WebSpaces → Uptime lists the state and the uptime of the last 7 and 30 days. Admins are alerted after a set number of failed checks and again when the site recovers.
 
 ### Improved
 - Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
