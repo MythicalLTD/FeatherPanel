@@ -34,6 +34,7 @@ import { Select } from '@/components/ui/select-native';
 import { TableSkeleton } from '@/components/featherui/TableSkeleton';
 import { WebSpaceDomainsManager, type DomainRoute } from '@/components/webspace/WebSpaceDomainsManager';
 import { WebSpaceDnsZoneEditor } from '@/components/webspace/WebSpaceDnsZoneEditor';
+import { selectableWebPlates, type WebPlateOption } from '@/lib/webplate-switch';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface WebSpace {
@@ -51,18 +52,12 @@ interface WebSpace {
     webplate_id?: number;
     webplate_runtime?: string;
     webplate_name?: string;
+    startup?: string | null;
     cpu_limit?: number;
     memory_limit?: number;
     bandwidth_limit_gb?: number | null;
     waf_enabled?: boolean;
     backend_host?: string;
-}
-
-interface WebPlateOption {
-    id: number;
-    name: string;
-    runtime: string;
-    docker_image?: string;
 }
 
 interface CustomSslStatus {
@@ -88,6 +83,7 @@ export default function AdminWebSpaceEditPage() {
     const [removingSsl, setRemovingSsl] = useState(false);
     const [webplateConfirmOpen, setWebplateConfirmOpen] = useState(false);
     const [originalWebplateId, setOriginalWebplateId] = useState('');
+    const [originalStartup, setOriginalStartup] = useState('');
     const [runtime, setRuntime] = useState('static');
     const [form, setForm] = useState({
         name: '',
@@ -102,13 +98,22 @@ export default function AdminWebSpaceEditPage() {
         backend_host: '',
         database_limit: '1',
         mailbox_limit: '0',
-        document_root: 'public',
+        document_root: '',
+        startup: '',
     });
 
     const compatiblePlates = useMemo(
-        () => plates.filter((p) => p.runtime.toLowerCase() === runtime.toLowerCase()),
-        [plates, runtime],
+        () =>
+            selectableWebPlates(
+                plates,
+                plates.find((p) => String(p.id) === originalWebplateId),
+                originalStartup,
+            ),
+        [plates, originalWebplateId, originalStartup],
     );
+    const selectedStartup = (compatiblePlates.find((p) => String(p.id) === form.webplate_id)?.startup ?? '').trim();
+    const webplateChanged = form.webplate_id !== '' && form.webplate_id !== originalWebplateId;
+    const startupChanged = selectedStartup !== '' && form.startup.trim() !== (webplateChanged ? '' : originalStartup);
 
     const loadPlates = useCallback(
         async (plateRuntime: string) => {
@@ -151,6 +156,7 @@ export default function AdminWebSpaceEditPage() {
             setDomainRoutes(routes);
             const webplateId = String(space.webplate_id ?? '');
             setOriginalWebplateId(webplateId);
+            setOriginalStartup(space.startup || '');
             setForm({
                 name: space.name || '',
                 description: space.description || '',
@@ -167,7 +173,8 @@ export default function AdminWebSpaceEditPage() {
                 backend_host: space.backend_host || '',
                 database_limit: String(space.database_limit ?? 1),
                 mailbox_limit: String(space.mailbox_limit ?? 0),
-                document_root: space.document_root || 'public',
+                document_root: space.document_root || '',
+                startup: space.startup || '',
             });
             await loadPlates(plateRuntime);
             await loadCustomSsl();
@@ -208,10 +215,9 @@ export default function AdminWebSpaceEditPage() {
                 backend_host: form.backend_host.trim(),
                 database_limit: Math.max(0, Number(form.database_limit) || 0),
                 mailbox_limit: Math.max(0, Number(form.mailbox_limit) || 0),
-                document_root: form.document_root.trim() || 'public',
-                ...(form.webplate_id && form.webplate_id !== originalWebplateId
-                    ? { webplate_id: Number(form.webplate_id) }
-                    : {}),
+                document_root: form.document_root.trim(),
+                ...(webplateChanged ? { webplate_id: Number(form.webplate_id) } : {}),
+                ...(startupChanged ? { startup: form.startup.trim() } : {}),
             });
             toast.success(t('admin.webSpaces.messages.updated'));
             router.push(`/admin/webspaces/${uuid}`);
@@ -228,7 +234,6 @@ export default function AdminWebSpaceEditPage() {
             return;
         }
 
-        const webplateChanged = form.webplate_id && form.webplate_id !== originalWebplateId;
         const selectedPlate = compatiblePlates.find((p) => String(p.id) === form.webplate_id);
         const imageChanged =
             webplateChanged &&
@@ -236,7 +241,7 @@ export default function AdminWebSpaceEditPage() {
             compatiblePlates.find((p) => String(p.id) === originalWebplateId)?.docker_image !==
                 selectedPlate.docker_image;
 
-        if (webplateChanged && (runtime !== 'static' || imageChanged)) {
+        if (startupChanged || (webplateChanged && (runtime !== 'static' || imageChanged))) {
             setWebplateConfirmOpen(true);
             return;
         }
@@ -332,9 +337,18 @@ export default function AdminWebSpaceEditPage() {
                             </Label>
                             <Select
                                 value={form.webplate_id}
-                                onChange={(e) => setForm({ ...form, webplate_id: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({
+                                        ...form,
+                                        webplate_id: e.target.value,
+                                        // An own command belongs to the template it was written for.
+                                        startup: e.target.value === originalWebplateId ? originalStartup : '',
+                                    })
+                                }
                             >
-                                <option value=''>{t('admin.webSpaces.form.webplate_placeholder')}</option>
+                                {compatiblePlates.length === 0 && (
+                                    <option value=''>{t('admin.webSpaces.form.webplate_placeholder')}</option>
+                                )}
                                 {compatiblePlates.map((plate) => (
                                     <option key={plate.id} value={String(plate.id)}>
                                         {plate.name} ({plate.runtime})
@@ -345,6 +359,24 @@ export default function AdminWebSpaceEditPage() {
                                 {t('admin.webSpaces.form.webplate_edit_help')}
                             </p>
                         </div>
+                        {selectedStartup !== '' && (
+                            <div className='space-y-2'>
+                                <Label htmlFor='webspace-startup'>{t('admin.webSpaces.form.startup')}</Label>
+                                <Input
+                                    id='webspace-startup'
+                                    value={form.startup}
+                                    placeholder={selectedStartup}
+                                    maxLength={2048}
+                                    spellCheck={false}
+                                    autoComplete='off'
+                                    onChange={(e) => setForm({ ...form, startup: e.target.value })}
+                                    className='font-mono text-xs'
+                                />
+                                <p className='text-muted-foreground text-xs'>
+                                    {t('admin.webSpaces.form.startup_help')}
+                                </p>
+                            </div>
+                        )}
                         <div className='space-y-2'>
                             <Label>{t('admin.webSpaces.form.disk')}</Label>
                             <SizeInput

@@ -163,6 +163,8 @@ class SettingsController
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
         ConfigInterface::MODULE_WEB_ENABLED,
+        ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+        ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
         ConfigInterface::MODULE_VDS_ENABLED,
         ConfigInterface::PTERODACTYL_IMPORTER_VISIBILITY,
         ConfigInterface::VNC_PROXY_VIA_PANEL,
@@ -276,6 +278,15 @@ class SettingsController
                 ConfigInterface::MODULE_WEB_ENABLED,
                 ConfigInterface::MODULE_VDS_ENABLED,
                 ConfigInterface::PTERODACTYL_IMPORTER_VISIBILITY,
+            ],
+        ],
+        'web' => [
+            'name' => 'Web hosting',
+            'description' => 'What users may change on their own WebSpaces',
+            'icon' => 'globe',
+            'settings' => [
+                ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
             ],
         ],
         'vds' => [
@@ -3333,6 +3344,38 @@ class SettingsController
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'oauth',
+            ],
+            ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE => [
+                'name' => ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                        'true',
+                    ),
+                'description' => 'Allow users to switch their WebSpace to another WebPlate with the same runtime, for example a newer PHP version',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'web',
+            ],
+            ConfigInterface::WEB_ALLOW_STARTUP_CHANGE => [
+                'name' => ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
+                        'false',
+                    ),
+                'description' => 'Allow users to set their own startup command on WebSpaces whose WebPlate has one (Node.js, Python and similar)',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'web',
             ],
             ConfigInterface::SERVER_ALLOW_EGG_CHANGE => [
                 'name' => ConfigInterface::SERVER_ALLOW_EGG_CHANGE,

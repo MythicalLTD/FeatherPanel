@@ -1109,6 +1109,7 @@
             "MAIL_API_DOMAIN_REQUIRED": "Mailgun sending domain (mail_api_domain) is required",
             "MAIL_API_KEY_REQUIRED": "API key (mail_api_key) is required for HTTP mail providers",
             "MAIL_API_REGION_REQUIRED": "AWS SES region (mail_api_region) is required (e.g. us-east-1)",
+            "MAIL_DELIVERY_SAVE_FAILED": "Couldn't save email settings",
             "MAIL_FROM_REQUIRED": "A valid From address (smtp_from) is required when email is enabled",
             "MAIL_HOST_NODE_MISMATCH": "Mail host isn't available for this WebSpace node",
             "MAIL_HOST_NOT_FOUND": "Mail host not found",
@@ -1116,6 +1117,7 @@
             "MAIL_NOT_RESENDABLE": "Only failed emails can be resent",
             "MAIL_SES_KEY_FORMAT": "Amazon SES API key must be ACCESS_KEY:SECRET_KEY",
             "MAIL_SMTP_HOST_REQUIRED": "SMTP host is required when mail transport is smtp",
+            "MAIL_TYPE_REQUIRED": "This email is required and can't be turned off",
             "MAX_OPEN_TICKETS_REACHED": "You have reached the maximum number of open tickets ({$maxOpenTickets}). Close or wait for resolution of existing tickets before creating a new one.",
             "MEMBER_UUID_REQUIRED": "Your panel user isn't mapped to a Mythic team member. Re-link Cloud Connections with a matching email.",
             "MESSAGE_MISMATCH": "Message doesn't belong to this ticket",
@@ -1419,7 +1421,7 @@
             "ROLE_NOT_FOUND": "Role not found",
             "ROLE_UPDATE_FAILED": "Couldn't update role",
             "RULE_NOT_FOUND": "Rule not found",
-            "RUNTIME_FAMILY_MISMATCH": "WebPlate runtime family must match the current WebSpace (e.g. php → php only)",
+            "RUNTIME_FAMILY_MISMATCH": "The template must use the same runtime as the site, for example PHP to PHP.",
             "RUN_NOW_FAILED": "Couldn't queue schedule",
             "SAME_SOURCE_DESTINATION": "Can't transfer to the same node",
             "SAVE_ERROR": "Couldn't save translation file",
@@ -1548,6 +1550,7 @@
             "UNAUTHORIZED": "You must be signed in to continue.",
             "UNAUTHORIZED_ACCESS": "You aren't allowed to access this SSH key",
             "UNLINK_FAILED": "Couldn't unlink Discord account",
+            "UNKNOWN_MAIL_TYPE": "Unknown email type",
             "UNLOCK_FAILED": "Couldn't unlock backup",
             "UNMANAGED_ACTIONS_NOT_PERMITTED": "Unmanaged actions aren't permitted in demo mode",
             "UNSUPPORTED_DATABASE_TYPE": "Unsupported database type",
@@ -1999,7 +2002,12 @@
             "TEAM_RESOURCE_NOT_FOUND": "That VDS or WebSpace was not found.",
             "TEAM_RESOURCE_NOT_OWNED": "You can only add a VDS or WebSpace you own.",
             "TEAM_RESOURCE_ALREADY_ATTACHED": "This is already shared with the team.",
-            "TEAM_RESOURCE_LIMIT_REACHED": "This team reached the maximum number of shared resources."
+            "TEAM_RESOURCE_LIMIT_REACHED": "This team reached the maximum number of shared resources.",
+            "WEBPLATE_CHANGE_DISABLED": "Switching templates is turned off.",
+            "WEBPLATE_STARTUP_REQUIRED": "This template has no startup command, so the site cannot switch to it.",
+            "WEBSPACE_STARTUP_INVALID": "The startup command must be a single line of at most 2048 characters.",
+            "WEBSPACE_STARTUP_DISABLED": "Changing the startup command is turned off.",
+            "STARTUP_NOT_SUPPORTED": "This template does not use a startup command."
         },
         "global": {}
     },
@@ -15026,6 +15034,14 @@
                 "server_bandwidth_warn_percent": {
                     "label": "Quota warning (%)",
                     "description": "Notify the owner when this share of the quota is used. 0 = no early warning."
+                },
+                "web_allow_webplate_change": {
+                    "label": "Let users switch templates",
+                    "description": "Users can switch a WebSpace to another WebPlate with the same runtime, for example a newer PHP version."
+                },
+                "web_allow_startup_change": {
+                    "label": "Let users change the startup command",
+                    "description": "Users can set their own command on WebSpaces whose WebPlate has one (Node.js, Python and similar). It runs inside the container of the site."
                 }
             },
             "category_select": "Settings category",
@@ -15153,6 +15169,12 @@
                     "other": {
                         "title": "Other",
                         "description": "Remaining module settings."
+                    }
+                },
+                "web": {
+                    "webspaces": {
+                        "title": "WebSpaces",
+                        "description": "Changes users can make on the settings page of a WebSpace."
                     }
                 },
                 "vds": {
@@ -15511,6 +15533,10 @@
                 "modules": {
                     "name": "Modules",
                     "description": "Turn whole parts of the panel on or off. A disabled module disappears from menus, the dashboard and search, and its API refuses requests."
+                },
+                "web": {
+                    "name": "Web hosting",
+                    "description": "What users may change on their own WebSpaces."
                 },
                 "vds": {
                     "name": "VDS",
@@ -17541,7 +17567,23 @@
             },
             "tabs": {
                 "templates": "Templates",
-                "components": "Components"
+                "components": "Components",
+                "delivery": "Sending"
+            },
+            "delivery": {
+                "description": "Choose which emails the panel sends. Turning one off stops it for every user. Notifications in the panel, Discord and browser push still work. Mass and test emails are always sent.",
+                "separate": "Sign-in alerts and node alerts have their own switches:",
+                "security_link": "Security",
+                "nodes_link": "Node status",
+                "required": "Always sent",
+                "required_help": "Users need this email to sign in or confirm an action.",
+                "contains_password": "Can contain a password the user gets nowhere else.",
+                "turn_all_on": "Turn all on",
+                "turn_all_off": "Turn all off",
+                "saved_on": "Turned on.",
+                "saved_off": "Turned off.",
+                "load_failed": "Couldn't load the email list.",
+                "save_failed": "Couldn't save the change."
             },
             "components": {
                 "create": "Component",
@@ -18642,9 +18684,9 @@
                 "owner_id": "Owner",
                 "owner_id_help": "Select the user who will own this WebSpace.",
                 "owner_id_invalid": "Select a valid owner",
-                "webplate_edit_help": "Switch PHP version or runtime image within the same family (e.g. php → php). The container will be recreated expect brief downtime.",
+                "webplate_edit_help": "Switch to another WebPlate with the same runtime, for example a newer PHP version. The container is recreated, so expect brief downtime.",
                 "webplate_change_title": "Recreate runtime?",
-                "webplate_change_body": "Changing the WebPlate updates the container image and restarts the site. Traffic may be unavailable for a short period. Files and data are preserved.",
+                "webplate_change_body": "The site restarts with the new WebPlate or startup command and may be offline for a short time. Files and data are kept.",
                 "webplate_change_confirm": "Save & recreate",
                 "custom_ssl_use_acme": "Switch back to automatic SSL (ACME)",
                 "custom_ssl_remove_confirm": "Remove the custom certificate and use automatic ACME again?",
@@ -18664,7 +18706,9 @@
                 "backend_host_help": "Optional per-WebSpace override for generated proxy configs. Leave empty to use the web node default (usually 127.0.0.1).",
                 "hostingPackage": "Hosting package",
                 "hostingPackageNone": "Custom limits (no package)",
-                "hostingPackageHelp": "Prefills disk, CPU, memory, bandwidth, and database limits from a named package."
+                "hostingPackageHelp": "Prefills disk, CPU, memory, bandwidth, and database limits from a named package.",
+                "startup": "Startup command",
+                "startup_help": "Leave empty to use the command of the WebPlate. The app has to listen on the container port of the WebPlate."
             },
             "status": {
                 "installing": "Installing",
@@ -20613,8 +20657,7 @@
             "saveFailed": "Couldn't save settings",
             "noPermission": "You don't have permission to update settings",
             "phpTitle": "PHP",
-            "phpHelp": "Switch PHP version, edit php.ini, and pick PHP extensions. Saving php.ini or extensions recreates the container.",
-            "phpVersion": "PHP version",
+            "phpHelp": "Edit php.ini and pick PHP extensions. Saving either one recreates the container.",
             "savePhpIni": "Save php.ini",
             "phpIniUnavailable": "Couldn't load php.ini, so editing is turned off. Reload the page to try again.",
             "phpIniSaved": "php.ini saved",
@@ -20701,7 +20744,22 @@
             "malwareScanFailed": "Malware scan failed",
             "malwareScheduleEnabled": "Weekly malware scan scheduled",
             "malwareScheduleFailed": "Couldn't schedule malware scan",
-            "malwareLast": "Last scan: {files} files, {infected} infected"
+            "malwareLast": "Last scan: {files} files, {infected} infected",
+            "runtime": {
+                "title": "Template and startup",
+                "description": "The software this site runs on and the command that starts it.",
+                "template": "Template",
+                "templateHelp": "You can switch to templates with the same runtime, for example another PHP version. Your files stay in place.",
+                "templateLocked": "Your host has turned off switching templates.",
+                "startup": "Startup command",
+                "startupHelp": "Leave empty to use the default of the template. Your app has to listen on port {port}.",
+                "startupLocked": "Your host has turned off changing the startup command.",
+                "useDefault": "Use default",
+                "save": "Save and restart",
+                "saved": "Saved, the site is restarting",
+                "confirmTitle": "Restart the site?",
+                "confirmBody": "The container is recreated with the new settings, so the site is offline for a moment. Files and data are kept."
+            }
         },
         "domainsPage": {
             "title": "Domains & SSL",

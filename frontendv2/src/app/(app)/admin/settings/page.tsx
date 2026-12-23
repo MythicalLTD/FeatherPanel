@@ -598,6 +598,7 @@ export default function SettingsPage() {
                 return Smartphone;
             case 'modules':
                 return Boxes;
+            case 'web':
             case 'advanced':
                 return Globe;
             default:

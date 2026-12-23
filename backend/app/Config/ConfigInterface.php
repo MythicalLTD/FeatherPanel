@@ -289,6 +289,14 @@ interface ConfigInterface
     public const API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH = 'api_clients_allow_public_key_auth';
 
     /**
+     * Web hosting Related Configs.
+     */
+    /** When true, users may switch their WebSpace to another WebPlate with the same runtime. */
+    public const WEB_ALLOW_WEBPLATE_CHANGE = 'web_allow_webplate_change';
+    /** When true, users may set their own startup command on WebSpaces whose WebPlate has one. */
+    public const WEB_ALLOW_STARTUP_CHANGE = 'web_allow_startup_change';
+
+    /**
      * Servers Related Configs.
      */
     public const SERVER_ALLOW_EGG_CHANGE = 'server_allow_egg_change';

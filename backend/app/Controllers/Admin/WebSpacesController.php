@@ -35,6 +35,7 @@ use App\Helpers\WebSpacePresenter;
 use App\Helpers\WebSpaceDaemonSync;
 use App\Helpers\FeatherQuilldClient;
 use App\Helpers\WebSpacePluginEvents;
+use App\Helpers\WebSpaceRuntimeChange;
 use App\Helpers\WebSpaceScheduleTasks;
 use App\Helpers\WebSpaceActivityLogger;
 use App\Services\NodeVisibilityService;
@@ -354,9 +355,6 @@ class WebSpacesController
         if (array_key_exists('document_root', $content)) {
             $fields['document_root'] = trim((string) $content['document_root']);
         }
-        if (array_key_exists('webplate_id', $content)) {
-            $fields['webplate_id'] = (int) $content['webplate_id'];
-        }
         if (array_key_exists('domain_routes', $content) && is_array($content['domain_routes'])) {
             $fields['domain_routes'] = $content['domain_routes'];
         }
@@ -365,6 +363,21 @@ class WebSpacesController
         }
         if (array_key_exists('backend_host', $content)) {
             $fields['backend_host'] = trim((string) $content['backend_host']);
+        }
+
+        if (array_key_exists('webplate_id', $content) || WebSpaceRuntimeChange::changesStartup($space, $content)) {
+            $newPlate = null;
+            if (array_key_exists('webplate_id', $content)) {
+                $newPlate = WebPlate::getById((int) $content['webplate_id']);
+                if (!$newPlate) {
+                    return ApiResponse::error('WebPlate not found', 'WEBPLATE_NOT_FOUND', 404);
+                }
+            }
+            $change = WebSpaceRuntimeChange::apply($space, $content, $fields, WebPlate::getById((int) $space['webplate_id']) ?? [], $newPlate);
+            if ($change['error'] !== null) {
+                return ApiResponse::error($change['error'], $change['code'], 400);
+            }
+            $fields = $change['fields'];
         }
 
         if ($fields === []) {
@@ -404,25 +417,6 @@ class WebSpacesController
         }
 
         $previousSpace = $space;
-
-        if (isset($fields['webplate_id'])) {
-            $newPlateId = (int) $fields['webplate_id'];
-            $newPlate = WebPlate::getById($newPlateId);
-            if (!$newPlate) {
-                return ApiResponse::error('WebPlate not found', 'WEBPLATE_NOT_FOUND', 404);
-            }
-            $currentPlate = WebPlate::getById((int) $space['webplate_id']);
-            $currentRuntime = strtolower(trim((string) ($currentPlate['runtime'] ?? 'static')));
-            $newRuntime = strtolower(trim((string) ($newPlate['runtime'] ?? 'static')));
-            if (!WebPlate::runtimeFamiliesMatch($currentRuntime, $newRuntime)) {
-                return ApiResponse::error(
-                    'WebPlate runtime family must match the current WebSpace (e.g. php → php only)',
-                    'RUNTIME_FAMILY_MISMATCH',
-                    400,
-                );
-            }
-            $fields['image'] = (string) ($newPlate['docker_image'] ?? '');
-        }
 
         $webNode = WebNode::getWebNodeById((int) $space['web_node_id']);
         if (!$webNode) {

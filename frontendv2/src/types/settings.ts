@@ -30,6 +30,9 @@ export interface AppSettings {
     module_game_enabled?: string;
     module_web_enabled?: string;
     module_vds_enabled?: string;
+    /** What users may change on their own WebSpaces. */
+    web_allow_webplate_change?: string;
+    web_allow_startup_change?: string;
     /** 'auto' (default), 'always' or 'hidden'. */
     pterodactyl_importer_visibility?: string;
     server_allow_allocation_select: string;

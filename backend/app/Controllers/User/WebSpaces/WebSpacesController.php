@@ -17,6 +17,7 @@
 
 namespace App\Controllers\User\WebSpaces;
 
+use App\App;
 use App\Chat\WebNode;
 use App\Chat\WebPlate;
 use App\Chat\WebSpace;
@@ -24,6 +25,7 @@ use App\Helpers\TeamAccess;
 use App\Helpers\ApiResponse;
 use App\Chat\WebSpaceSubuser;
 use OpenApi\Attributes as OA;
+use App\Config\ConfigInterface;
 use App\Helpers\WebSpaceLimits;
 use App\Helpers\WebSpaceGateway;
 use App\Helpers\WebSpaceWafRules;
@@ -32,6 +34,7 @@ use App\Helpers\WebSpaceDaemonSync;
 use App\WebSpaceSubuserPermissions;
 use App\Helpers\FeatherQuilldClient;
 use App\Helpers\WebSpacePluginEvents;
+use App\Helpers\WebSpaceRuntimeChange;
 use App\Helpers\CheckWebSpacePermission;
 use App\Plugins\Events\Events\WebSpaceEvent;
 use Symfony\Component\HttpFoundation\Request;
@@ -318,9 +321,6 @@ class WebSpacesController
                 403
             );
         }
-        if (array_key_exists('webplate_id', $content)) {
-            $fields['webplate_id'] = (int) $content['webplate_id'];
-        }
         if (array_key_exists('waf_enabled', $content)) {
             $fields['waf_enabled'] = !empty($content['waf_enabled']) ? 1 : 0;
         }
@@ -339,6 +339,37 @@ class WebSpacesController
             $fields['waf_deny_paths'] = $content['waf_deny_paths'];
         }
 
+        $changesPlate = WebSpaceRuntimeChange::changesPlate($space, $content);
+        $changesStartup = WebSpaceRuntimeChange::changesStartup($space, $content);
+        if ($changesPlate || $changesStartup) {
+            $config = App::getInstance(true)->getConfig();
+            if ($changesPlate && $config->getSetting(ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE, 'true') !== 'true') {
+                return ApiResponse::error('Changing the WebPlate is disabled', 'WEBPLATE_CHANGE_DISABLED', 403);
+            }
+            if ($changesStartup && $config->getSetting(ConfigInterface::WEB_ALLOW_STARTUP_CHANGE, 'false') !== 'true') {
+                return ApiResponse::error('Changing the startup command is disabled', 'WEBSPACE_STARTUP_DISABLED', 403);
+            }
+            // Applying the change starts the site again.
+            if (WebSpaceGateway::isSuspended($space)) {
+                return ApiResponse::error('WebSpace is suspended', 'WEBSPACE_SUSPENDED', 403);
+            }
+        }
+
+        if (array_key_exists('webplate_id', $content) || WebSpaceRuntimeChange::changesStartup($space, $content)) {
+            $newPlate = null;
+            if (array_key_exists('webplate_id', $content)) {
+                $newPlate = WebPlate::getById((int) $content['webplate_id']);
+                if (!$newPlate) {
+                    return ApiResponse::error('WebPlate not found', 'WEBPLATE_NOT_FOUND', 404);
+                }
+            }
+            $change = WebSpaceRuntimeChange::apply($space, $content, $fields, WebPlate::getById((int) $space['webplate_id']) ?? [], $newPlate);
+            if ($change['error'] !== null) {
+                return ApiResponse::error($change['error'], $change['code'], 400);
+            }
+            $fields = $change['fields'];
+        }
+
         if ($fields === []) {
             return ApiResponse::error('No updatable fields provided', 'MISSING_FIELDS', 400);
         }
@@ -348,24 +379,6 @@ class WebSpacesController
         $webNode = WebNode::getWebNodeById((int) $space['web_node_id']);
         if (!$webNode) {
             return ApiResponse::error('Web node not found', 'WEB_NODE_NOT_FOUND', 404);
-        }
-
-        if (isset($fields['webplate_id'])) {
-            $newPlate = WebPlate::getById((int) $fields['webplate_id']);
-            if (!$newPlate) {
-                return ApiResponse::error('WebPlate not found', 'WEBPLATE_NOT_FOUND', 404);
-            }
-            $currentPlate = WebPlate::getById((int) $space['webplate_id']);
-            $currentRuntime = strtolower(trim((string) ($currentPlate['runtime'] ?? 'static')));
-            $newRuntime = strtolower(trim((string) ($newPlate['runtime'] ?? 'static')));
-            if (!WebPlate::runtimeFamiliesMatch($currentRuntime, $newRuntime)) {
-                return ApiResponse::error(
-                    'WebPlate runtime family must match the current WebSpace (e.g. php → php only)',
-                    'RUNTIME_FAMILY_MISMATCH',
-                    400,
-                );
-            }
-            $fields['image'] = (string) ($newPlate['docker_image'] ?? '');
         }
 
         $sslEnabled = array_key_exists('ssl', $fields) ? (bool) $fields['ssl'] : !empty($space['ssl']);

@@ -52,6 +52,7 @@ import MailHtmlFrame from '@/components/common/MailHtmlFrame';
 import { FeatherIDE } from '@/components/featherui/FeatherIDE';
 import { EditorMode, fetchMailPreview, MailTemplateEditor } from '@/components/admin/mail-templates/MailTemplateEditor';
 import { MailComponentsPanel } from '@/components/admin/mail-templates/MailComponentsPanel';
+import { MailDeliveryPanel } from '@/components/admin/mail-templates/MailDeliveryPanel';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
 import { usePersistedListFilters } from '@/hooks/usePersistedListFilters';
 import { WidgetRenderer } from '@/components/server/WidgetRenderer';
@@ -89,7 +90,7 @@ export default function MailTemplatesPage() {
     const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
     const [categories, setCategories] = useState<MailCategory[]>([]);
     const [meta, setMeta] = useState<MailTemplateMeta | null>(null);
-    const [section, setSection] = useState<'templates' | 'components'>('templates');
+    const [section, setSection] = useState<'templates' | 'components' | 'delivery'>('templates');
     const [components, setComponents] = useState<MailComponentRow[]>([]);
     const [componentsLoading, setComponentsLoading] = useState(false);
     const [editComponentSlug, setEditComponentSlug] = useState<string | null>(null);
@@ -543,9 +544,19 @@ export default function MailTemplatesPage() {
                 >
                     {t('admin.mail_templates.tabs.components')}
                 </Button>
+                <Button
+                    type='button'
+                    size='sm'
+                    variant={section === 'delivery' ? 'selected' : 'ghost'}
+                    onClick={() => setSection('delivery')}
+                >
+                    {t('admin.mail_templates.tabs.delivery')}
+                </Button>
             </div>
 
-            {section === 'components' ? (
+            {section === 'delivery' ? (
+                <MailDeliveryPanel />
+            ) : section === 'components' ? (
                 <MailComponentsPanel
                     components={components}
                     loading={componentsLoading}

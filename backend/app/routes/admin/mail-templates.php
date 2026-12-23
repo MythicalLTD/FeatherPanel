@@ -59,6 +59,30 @@ return function (RouteCollection $routes): void {
         ['POST']
     );
 
+    // List the types of email and whether they are sent
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-mail-templates-delivery',
+        '/api/admin/mail-templates/delivery',
+        function (Request $request) {
+            return (new MailTemplatesController())->delivery($request);
+        },
+        Permissions::ADMIN_TEMPLATE_EMAIL_VIEW,
+        ['GET']
+    );
+
+    // Turn types of email on or off (before {id}, which also accepts PATCH)
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-mail-templates-delivery-update',
+        '/api/admin/mail-templates/delivery',
+        function (Request $request) {
+            return (new MailTemplatesController())->updateDelivery($request);
+        },
+        Permissions::ADMIN_TEMPLATE_EMAIL_EDIT,
+        ['PATCH']
+    );
+
     // Get specific mail template
     App::getInstance(true)->registerAdminRoute(
         $routes,

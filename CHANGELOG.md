@@ -8,6 +8,9 @@
 - **Health checks from the CLI:** `php cli health` tests the panel, the async runner and every node. `nodes health` and `nodes logs` work for game (Wings), VDS (Proxmox) and web hosting (FeatherQuilld) nodes.
 - `logs show` prints the panel logs without uploading them, `migrate status` lists pending migrations and `plugins list` shows the last problem of each plugin.
 - **Temporary bans and suspensions:** user bans and server or VDS suspensions can get an end date (1 hour to 30 days, or a custom date) and are lifted automatically when it is reached. A server whose own expiry date has passed stays suspended.
+- **Choose which emails are sent:** Admin → Mail templates → Sending turns single types of email off for the whole panel, such as server crash, backup or ticket emails. Panel, Discord and push notifications still arrive, and emails needed to sign in or confirm an action are always sent.
+- **WebSpace template and startup command:** the WebSpace settings page and the admin edit page can switch a site to another WebPlate with the same runtime and set its own startup command. Files are kept and the container is recreated.
+- **Web hosting settings:** Admin → Settings has a Web hosting section to choose whether users may switch templates (on by default) and change the startup command (off by default).
 
 ### Improved
 - Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
@@ -22,6 +25,8 @@
 - `testAsyncRunner`, replaced by `php cli runner`.
 
 ### Fixed
+- The admin WebSpace edit page only offered static WebPlates, and saving it changed an empty document root to `public`.
+- Switching a WebSpace to another WebPlate now also applies the document root of the new WebPlate, and switches the web node would refuse are rejected before anything is saved.
 - **Security:** password, passkey and e-mail code sign-in no longer reveal that an account is banned before the sign-in is verified.
 - **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
 - **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.
