@@ -418,7 +418,7 @@ class UserDataExportService
             $targetFolder = $attachmentsDir . '/tickets/' . $this->sanitizePathSegment((string) $ticketUuid);
             $this->prepareDirectory($targetFolder);
 
-            $sourcePath = $this->resolvePublicFilePath((string) ($attachment['file_path'] ?? ''));
+            $sourcePath = \App\Chat\TicketAttachment::sanitizeAndResolveFilePath((string) ($attachment['file_path'] ?? ''));
             $targetName = $this->sanitizePathSegment((string) ($attachment['file_name'] ?? ('attachment-' . ($attachment['id'] ?? uniqid()))));
             $targetPath = $targetFolder . '/' . $targetName;
             $relativeTarget = 'featherpanel/attachments/tickets/' . $this->sanitizePathSegment((string) $ticketUuid) . '/' . $targetName;

@@ -177,6 +177,7 @@ export function UserIdentityCard({
                     active
                     reason={user.ban_reason}
                     actedAt={user.banned_at}
+                    expiresAt={user.ban_expires_at}
                     actedBy={user.banned_by}
                     title={t('admin.moderation.user_banned_title')}
                     inactiveLabel={t('admin.moderation.user_not_banned')}

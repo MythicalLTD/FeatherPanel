@@ -341,76 +341,50 @@ class TicketAttachment
         }
     }
 
-    /**
-     * Sanitize and resolve the file path to prevent directory traversal attacks.
-     *
-     * @param string $filePath The file path from the database (e.g., '/attachments/filename.ext')
-     *
-     * @return string|null The resolved absolute file path, or null if invalid
-     */
+    public static function storageDirectory(): string
+    {
+        return rtrim(APP_STORAGE_DIR, '/\\') . '/ticket-attachments/';
+    }
+
+    public static function downloadUrl(int $id, bool $admin = false): string
+    {
+        return '/api/' . ($admin ? 'admin' : 'user') . '/ticket-attachments/' . $id . '/download';
+    }
+
     public static function sanitizeAndResolveFilePath(string $filePath): ?string
     {
-        if (empty($filePath)) {
+        $normalized = ltrim($filePath, '/');
+        if (str_starts_with($normalized, 'ticket-attachments/')) {
+            $directory = self::storageDirectory();
+            $filename = substr($normalized, strlen('ticket-attachments/'));
+        } elseif (str_starts_with($normalized, 'attachments/')) {
+            $directory = APP_PUBLIC . '/attachments/';
+            $filename = substr($normalized, strlen('attachments/'));
+        } elseif ($normalized !== '' && !str_contains($normalized, '/')) {
+            $directory = APP_PUBLIC . '/attachments/';
+            $filename = $normalized;
+        } else {
+            return null;
+        }
+        if (
+            $filename === '' || $filename === '.' || $filename === '..'
+            || strpbrk($filename, "/\\\0") !== false
+        ) {
+            return null;
+        }
+        // Migrated legacy rows retain their path so old records need no database rewrite.
+        if (!str_starts_with($normalized, 'ticket-attachments/') && is_file(self::storageDirectory() . $filename)) {
+            $directory = self::storageDirectory();
+        }
+        $root = realpath($directory);
+        $resolved = realpath($directory . $filename);
+        if (
+            $root === false || $resolved === false || !is_file($resolved)
+            || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)
+        ) {
             return null;
         }
 
-        // Normalize the path by removing leading slashes
-        $normalizedPath = ltrim($filePath, '/\\');
-
-        // Check if path starts with 'attachments/' - it should be stored as '/attachments/filename.ext'
-        if (strpos($normalizedPath, 'attachments/') !== 0) {
-            App::getInstance(true)->getLogger()->warning(
-                'Invalid attachment file path format: ' . $filePath
-            );
-
-            return null;
-        }
-
-        // Check for path traversal attempts (even after normalization)
-        if (strpos($normalizedPath, '..') !== false || strpos($normalizedPath, '../') !== false) {
-            App::getInstance(true)->getLogger()->warning(
-                'Path traversal detected in attachment file path: ' . $filePath
-            );
-
-            return null;
-        }
-
-        // Construct the full path
-        $fullPath = APP_PUBLIC . '/' . $normalizedPath;
-
-        // Resolve the real path to handle symlinks, normalize separators, and resolve '..' components
-        $resolvedPath = realpath($fullPath);
-        if ($resolvedPath === false) {
-            // File doesn't exist, but path format is valid - return null
-            return null;
-        }
-
-        // Ensure the resolved path is within the attachments directory
-        // Use realpath to normalize the attachments directory path as well
-        $attachmentsDirPath = APP_PUBLIC . '/attachments/';
-        $realAttachmentsDir = realpath($attachmentsDirPath);
-        if ($realAttachmentsDir === false) {
-            // Attachments directory doesn't exist - this is an error condition
-            App::getInstance(true)->getLogger()->warning(
-                'Attachments directory does not exist: ' . $attachmentsDirPath
-            );
-
-            return null;
-        }
-
-        // Normalize directory path for comparison (ensure it ends with directory separator)
-        $realAttachmentsDir = rtrim($realAttachmentsDir, '/\\') . DIRECTORY_SEPARATOR;
-
-        // Check if the resolved path is within the attachments directory
-        $normalizedResolved = $resolvedPath . (is_dir($resolvedPath) ? DIRECTORY_SEPARATOR : '');
-        if (strpos($normalizedResolved, $realAttachmentsDir) !== 0) {
-            App::getInstance(true)->getLogger()->warning(
-                'Attachment file path outside allowed directory. Resolved: ' . $resolvedPath . ', Allowed: ' . $realAttachmentsDir
-            );
-
-            return null;
-        }
-
-        return $resolvedPath;
+        return $resolved;
     }
 }

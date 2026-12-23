@@ -29,6 +29,7 @@ interface ModerationStatusCardProps {
     active: boolean;
     reason?: string | null;
     actedAt?: string | null;
+    expiresAt?: string | null;
     actedBy?: ModerationStaffActor | null;
     title: string;
     inactiveLabel: string;
@@ -38,6 +39,7 @@ export function ModerationStatusCard({
     active,
     reason,
     actedAt,
+    expiresAt,
     actedBy,
     title,
     inactiveLabel,
@@ -73,6 +75,14 @@ export function ModerationStatusCard({
                         <p className='text-muted-foreground text-xs font-medium'>{t('admin.moderation.status_at')}</p>
                         <p className='mt-1'>
                             {actedAt ? formatDateTimeInTz(actedAt, dateOpts) : t('admin.moderation.unknown_time')}
+                        </p>
+                    </div>
+                    <div>
+                        <p className='text-muted-foreground text-xs font-medium'>{t('admin.moderation.status_ends')}</p>
+                        <p className='mt-1'>
+                            {expiresAt
+                                ? formatDateTimeInTz(expiresAt, dateOpts)
+                                : t('admin.moderation.durations.permanent')}
                         </p>
                     </div>
                 </div>

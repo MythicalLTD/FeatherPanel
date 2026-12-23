@@ -19,6 +19,8 @@ import { ReactNode } from 'react';
 import { useVmInstance } from '@/contexts/VmInstanceContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTranslation } from '@/contexts/TranslationContext';
+import { useDateFormatOptions } from '@/contexts/PreferencesContext';
+import { formatDateTimeInTz } from '@/lib/dateUtils';
 import { SuspendedState } from '@/components/featherui/SuspendedState';
 
 interface VdsSuspendedWrapperProps {
@@ -29,6 +31,7 @@ export function VdsSuspendedWrapper({ children }: VdsSuspendedWrapperProps) {
     const { instance } = useVmInstance();
     const { settings } = useSettings();
     const { t } = useTranslation();
+    const dateOpts = useDateFormatOptions();
 
     if (instance?.suspended === 1 || instance?.status === 'suspended') {
         const suspension = instance.suspension;
@@ -40,12 +43,14 @@ export function VdsSuspendedWrapper({ children }: VdsSuspendedWrapperProps) {
                 description={suspension?.message || t('vds.suspended_banner.message')}
                 resourceName={instance.hostname}
                 details={[
-                    { label: t('vds.suspended_banner.reason'), value: suspension?.reason ?? null },
+                    { label: t('servers.suspended_banner.reason'), value: suspension?.reason ?? null },
                     {
-                        label: t('vds.suspended_banner.since_label'),
-                        value: suspension?.suspended_at
-                            ? t('vds.suspended_banner.since_value', { date: suspension.suspended_at })
-                            : null,
+                        label: t('servers.suspended_banner.since'),
+                        value: suspension?.suspended_at ? formatDateTimeInTz(suspension.suspended_at, dateOpts) : null,
+                    },
+                    {
+                        label: t('servers.suspended_banner.ends'),
+                        value: suspension?.expires_at ? formatDateTimeInTz(suspension.expires_at, dateOpts) : null,
                     },
                 ]}
                 backHref='/dashboard'

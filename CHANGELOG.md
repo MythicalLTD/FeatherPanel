@@ -7,8 +7,11 @@
 - **More CLI commands:** `users`, `servers`, `vds`, `webspaces`, `nodes`, `roles`, `locations`, `apikeys`, `activity`, `settings`, `cache` and `info` have scriptable subcommands, most lists with `--json`, and exit with code 1 on failure.
 - **Health checks from the CLI:** `php cli health` tests the panel, the async runner and every node. `nodes health` and `nodes logs` work for game (Wings), VDS (Proxmox) and web hosting (FeatherQuilld) nodes.
 - `logs show` prints the panel logs without uploading them, `migrate status` lists pending migrations and `plugins list` shows the last problem of each plugin.
+- **Temporary bans and suspensions:** user bans and server or VDS suspensions can get an end date (1 hour to 30 days, or a custom date) and are lifted automatically when it is reached. A server whose own expiry date has passed stays suspended.
 
 ### Improved
+- Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
+- Suspension e-mails include the end date, and servers suspended because they expired now record that as the reason.
 - User changes made with the `users` command follow the same rules as the admin area: a ban needs a reason, the last full administrator cannot be locked out, and webhooks, e-mails and session sign-out are applied.
 - The older commands (`cron`, `logs`, `migrate`, `module`, `plugins`, `rebuild`, `setup`, `snapshots`, `developer`, `seedWebPlates`, `help`) share the new output and exit with code 1 on failure. The `saas` commands are unchanged.
 - `setup` no longer overwrites an existing `.env` (and its encryption key) unless `--force` is given, and then keeps a backup of it.
@@ -19,6 +22,7 @@
 - `testAsyncRunner`, replaced by `php cli runner`.
 
 ### Fixed
+- **Security:** password, passkey and e-mail code sign-in no longer reveal that an account is banned before the sign-in is verified.
 - **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
 - **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.
 - **Security:** webhooks, schedule HTTP requests and WebDAV backup downloads now always connect to the address that passed the public address check, so a DNS answer that changes in between can no longer point them at an internal service.

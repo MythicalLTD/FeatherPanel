@@ -420,22 +420,18 @@ class TicketsController
 
             // Get attachments for this message and normalize URLs
             $messageAttachments = TicketAttachment::getAll($ticket['id'], (int) $message['id']);
-            $baseUrl = App::getInstance(true)->getConfig()->getSetting(
-                ConfigInterface::APP_URL,
-                'https://featherpanel.mythical.systems'
-            );
             foreach ($messageAttachments as &$attachment) {
-                $filePath = $attachment['file_path'] ?? '';
-                // Normalize to "attachments/<filename>"
-                $filePath = ltrim((string) $filePath, '/');
-                $filePath = preg_replace('#^attachments/#', '', $filePath);
-                $attachment['url'] = rtrim($baseUrl, '/') . '/attachments/' . $filePath;
+                $attachment['url'] = TicketAttachment::downloadUrl((int) $attachment['id'], true);
             }
             $message['attachments'] = $messageAttachments;
         }
 
         // Get attachments
         $attachments = TicketAttachment::getAll($ticket['id']);
+        foreach ($attachments as &$ticketAttachment) {
+            $ticketAttachment['url'] = TicketAttachment::downloadUrl((int) $ticketAttachment['id'], true);
+        }
+        unset($ticketAttachment);
 
         return ApiResponse::success([
             'ticket' => $ticket,

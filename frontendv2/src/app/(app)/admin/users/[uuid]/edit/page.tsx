@@ -69,6 +69,8 @@ import {
     ModerationReasonFields,
     ModerationReasonValue,
     isModerationReasonValid,
+    EMPTY_MODERATION_REASON,
+    moderationPayload,
 } from '@/components/admin/ModerationReasonFields';
 import {
     AbuseIPDBBanReportFields,
@@ -219,10 +221,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
     const [resendingMailId, setResendingMailId] = useState<number | null>(null);
     const [banDialogOpen, setBanDialogOpen] = useState(false);
     const [banSubmitting, setBanSubmitting] = useState(false);
-    const [banReason, setBanReason] = useState<ModerationReasonValue>({
-        reason_category: '',
-        reason_details: '',
-    });
+    const [banReason, setBanReason] = useState<ModerationReasonValue>(EMPTY_MODERATION_REASON);
     const [abuseipdbReport, setAbuseipdbReport] = useState<AbuseIPDBReportValue>({
         report_to_abuseipdb: false,
         abuseipdb_categories: [],
@@ -453,7 +452,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
             return;
         }
 
-        setBanReason({ reason_category: '', reason_details: '' });
+        setBanReason(EMPTY_MODERATION_REASON);
         setAbuseipdbReport({ report_to_abuseipdb: false, abuseipdb_categories: [] });
         setBanDialogOpen(true);
     };
@@ -472,7 +471,7 @@ export default function UserEditPage({ params }: { params: Promise<{ uuid: strin
         try {
             const payload: Record<string, unknown> = {
                 banned: 'true',
-                ...banReason,
+                ...moderationPayload(banReason),
             };
             if (abuseipdbReport.report_to_abuseipdb) {
                 payload.report_to_abuseipdb = true;

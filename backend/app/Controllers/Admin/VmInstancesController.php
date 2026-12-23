@@ -757,7 +757,7 @@ class VmInstancesController
         $assignedIps = VmInstanceIp::getByInstanceId($id);
 
         $instance = ModerationReasonHelper::enrichServerSuspensionMetadata($instance);
-        $instance = TimeHelper::normaliseRow($instance, ['suspended_at', 'created_at', 'updated_at', 'expires_at']);
+        $instance = TimeHelper::normaliseRow($instance, ['suspended_at', 'suspension_expires_at', 'created_at', 'updated_at', 'expires_at']);
 
         return ApiResponse::success(
             ['instance' => array_merge($instance, $extra, ['assigned_ips' => $assignedIps])],
@@ -2892,6 +2892,16 @@ class VmInstancesController
                 schema: new OA\Schema(type: 'integer')
             ),
         ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'reason_category', type: 'string', nullable: true, description: 'Reason category, required without reason_details'),
+                    new OA\Property(property: 'reason_details', type: 'string', nullable: true, description: 'Reason text, shown to the user'),
+                    new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true, description: 'When the suspension ends by itself. Omit it to keep the suspension until staff lifts it.'),
+                ]
+            )
+        ),
         responses: [
             new OA\Response(
                 response: 200,
@@ -2924,9 +2934,14 @@ class VmInstancesController
         if ($reasonError !== null) {
             return ApiResponse::error($reasonError, 'MODERATION_REASON_REQUIRED', 400);
         }
+        try {
+            $expiresAt = ModerationReasonHelper::parseExpiry($body);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'MODERATION_INVALID_EXPIRY', 400);
+        }
 
         $admin = $request->attributes->get('user');
-        $ok = VmInstance::update($id, ModerationReasonHelper::suspensionAppliedFields($parsed['reason'], $admin));
+        $ok = VmInstance::update($id, ModerationReasonHelper::suspensionAppliedFields($parsed['reason'], $admin, $expiresAt));
         if (!$ok) {
             return ApiResponse::error('Failed to suspend VM instance', 'FAILED_TO_SUSPEND', 500);
         }
@@ -2998,6 +3013,7 @@ class VmInstancesController
                     'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                     'vm_hostname' => $instance['hostname'] ?? 'VM-' . $id,
                     'suspension_reason' => $parsed['reason'],
+                    'suspension_expires' => ModerationReasonHelper::expiryLabel($expiresAt),
                 ]);
             } catch (\Exception $e) {
                 App::getInstance(true)->getLogger()->error('Failed to send VM suspended email: ' . $e->getMessage());

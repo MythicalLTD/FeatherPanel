@@ -519,7 +519,7 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'ban_expires_at', 'deletion_requested_at', 'deletion_scheduled_at']);
         $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
@@ -610,7 +610,7 @@ class UsersController
         }
 
         $user = ModerationReasonHelper::enrichUserBanMetadata($user);
-        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'deletion_requested_at', 'deletion_scheduled_at']);
+        $user = TimeHelper::normaliseRow($user, ['last_seen', 'first_seen', 'banned_at', 'ban_expires_at', 'deletion_requested_at', 'deletion_scheduled_at']);
         $user = self::withOverview($user, $request->attributes->get('user'), $accountToken);
 
         return ApiResponse::success(['user' => $user, 'roles' => $rolesMap], 'User fetched successfully', 200);
@@ -1095,6 +1095,7 @@ class UsersController
                 $data['reason_category'],
                 $data['reason_details'],
                 $data['reason'],
+                $data['expires_at'],
                 $data['report_to_abuseipdb'],
                 $data['abuseipdb_categories'],
                 $data['abuseipdb_comment']
@@ -1106,7 +1107,12 @@ class UsersController
                 if ($reasonError !== null) {
                     return ApiResponse::error($reasonError, 'MODERATION_REASON_REQUIRED', 400);
                 }
-                $data = array_merge($data, ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser));
+                try {
+                    $expiresAt = ModerationReasonHelper::parseExpiry($banRequestBody);
+                } catch (\InvalidArgumentException $e) {
+                    return ApiResponse::error($e->getMessage(), 'MODERATION_INVALID_EXPIRY', 400);
+                }
+                $data = array_merge($data, ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser, $expiresAt));
                 $banReasonForEmail = $parsed['reason'];
                 $becameBanned = true;
             } elseif (!$wantsBanned && $wasBanned) {
@@ -1193,6 +1199,7 @@ class UsersController
                 'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                 'suspension_time' => date('Y-m-d H:i:s'),
                 'suspension_reason' => $banReasonForEmail,
+                'suspension_expires' => ModerationReasonHelper::expiryLabel($data['ban_expires_at'] ?? null),
             ]);
         } elseif ($becameUnbanned) {
             self::unsuspendOwnedWebSpaces((int) $user['id']);
@@ -2176,6 +2183,16 @@ class UsersController
                 schema: new OA\Schema(type: 'string', format: 'uuid')
             ),
         ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'reason_category', type: 'string', nullable: true, description: 'Reason category, required without reason_details'),
+                    new OA\Property(property: 'reason_details', type: 'string', nullable: true, description: 'Reason text, shown to the user'),
+                    new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true, description: 'When the ban ends by itself. Omit it to keep the ban until staff lifts it.'),
+                ]
+            )
+        ),
         responses: [
             new OA\Response(response: 200, description: 'User banned successfully'),
             new OA\Response(response: 400, description: 'Bad request - User is already banned or demo mode restriction'),
@@ -2225,9 +2242,14 @@ class UsersController
         if ($reasonError !== null) {
             return ApiResponse::error($reasonError, 'MODERATION_REASON_REQUIRED', 400);
         }
+        try {
+            $expiresAt = ModerationReasonHelper::parseExpiry($body);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'MODERATION_INVALID_EXPIRY', 400);
+        }
 
         $staffUser = $request->attributes->get('user');
-        $updated = User::updateUser($user['uuid'], ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser));
+        $updated = User::updateUser($user['uuid'], ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser, $expiresAt));
         if (!$updated) {
             return ApiResponse::error('Failed to ban user', 'FAILED_TO_BAN_USER', 500);
         }
@@ -2254,7 +2276,7 @@ class UsersController
                 UserEvent::onUserUpdated(),
                 [
                     'user' => $user,
-                    'updated_data' => array_merge(ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser), ['ban_reason' => $parsed['reason']]),
+                    'updated_data' => array_merge(ModerationReasonHelper::banAppliedFields($parsed['reason'], $staffUser, $expiresAt), ['ban_reason' => $parsed['reason']]),
                     'updated_by' => $staffUser,
                 ]
             );
@@ -2281,6 +2303,7 @@ class UsersController
             'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
             'suspension_time' => date('Y-m-d H:i:s'),
             'suspension_reason' => $parsed['reason'],
+            'suspension_expires' => ModerationReasonHelper::expiryLabel($expiresAt),
         ]);
 
         $app->getLogger()->info('User ' . $user['uuid'] . ' banned by ' . ($request->attributes->get('user')['uuid'] ?? 'unknown'));

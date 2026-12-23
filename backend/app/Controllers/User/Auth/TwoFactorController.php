@@ -20,6 +20,7 @@ namespace App\Controllers\User\Auth;
 use App\App;
 use App\Chat\User;
 use App\Chat\Activity;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -170,8 +171,8 @@ class TwoFactorController
         if (!$google2fa->verifyKey($data['secret'], $data['code'])) {
             return ApiResponse::error('Invalid code', 'INVALID_CODE');
         }
-        if ($userInfo['banned'] == 'true') {
-            return ApiResponse::error('User is banned', 'USER_BANNED');
+        if (AccountBan::isActive($userInfo)) {
+            return AccountBan::response($userInfo);
         }
 
         User::updateUser($userInfo['uuid'], ['last_ip' => CloudFlareRealIP::getRealIP(), 'two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']]);

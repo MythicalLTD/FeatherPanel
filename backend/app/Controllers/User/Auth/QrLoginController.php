@@ -19,6 +19,7 @@ namespace App\Controllers\User\Auth;
 
 use App\Chat\User;
 use App\Cache\Cache;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Helpers\AppUrlHelper;
 use OpenApi\Attributes as OA;
@@ -297,7 +298,7 @@ class QrLoginController
             return ApiResponse::error('Unauthorized', 'UNAUTHORIZED', 401);
         }
 
-        if (($user['banned'] ?? 'false') === 'true' || ($user['deleted'] ?? 'false') === 'true') {
+        if (AccountBan::isActive($user) || ($user['deleted'] ?? 'false') === 'true') {
             return ApiResponse::error('Account is not allowed to approve QR login', 'USER_BANNED', 403);
         }
 
@@ -470,11 +471,17 @@ class QrLoginController
             return ApiResponse::error('User not found', 'USER_NOT_FOUND', 400);
         }
 
-        if (($userInfo['banned'] ?? 'false') === 'true' || ($userInfo['deleted'] ?? 'false') === 'true') {
+        if (AccountBan::isActive($userInfo)) {
             Cache::forget($exchangeKey);
             $this->forgetChallenge($challengeId, $challenge);
 
-            return ApiResponse::error('Account is banned or deleted', 'USER_BANNED', 403);
+            return AccountBan::response($userInfo, 403);
+        }
+        if (($userInfo['deleted'] ?? 'false') === 'true') {
+            Cache::forget($exchangeKey);
+            $this->forgetChallenge($challengeId, $challenge);
+
+            return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403);
         }
 
         // Consume tokens before minting cookie so retries cannot reuse them.

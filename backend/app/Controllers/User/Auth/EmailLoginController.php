@@ -19,6 +19,7 @@ namespace App\Controllers\User\Auth;
 
 use App\App;
 use App\Chat\User;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -146,7 +147,7 @@ class EmailLoginController
         }
 
         // Check if user is banned
-        if ($userInfo['banned'] == 'true') {
+        if (AccountBan::isActive($userInfo)) {
             global $eventManager;
             if (isset($eventManager) && $eventManager !== null) {
                 $eventManager->emit(
@@ -304,11 +305,6 @@ class EmailLoginController
             return ApiResponse::error('Invalid email or code', 'INVALID_CREDENTIALS', 401);
         }
 
-        // Check if user is banned
-        if ($userInfo['banned'] == 'true') {
-            return ApiResponse::error('User is banned', 'USER_BANNED', 401);
-        }
-
         // Verify code
         $storedCode = $userInfo['email_login_code'] ?? null;
         $expiresAt = $userInfo['email_login_expires'] ?? null;
@@ -366,6 +362,11 @@ class EmailLoginController
         }
 
         AccountLockoutHelper::clear($lockoutId);
+
+        // After the code check: only the account owner may learn about the ban.
+        if (AccountBan::isActive($userInfo)) {
+            return AccountBan::response($userInfo, 401);
+        }
 
         // Check if 2FA is enabled
         if (isset($userInfo['two_fa_enabled']) && $userInfo['two_fa_enabled'] == 'true') {

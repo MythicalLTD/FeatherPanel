@@ -45,6 +45,8 @@ import {
     ModerationReasonFields,
     ModerationReasonValue,
     isModerationReasonValid,
+    EMPTY_MODERATION_REASON,
+    moderationPayload,
 } from '@/components/admin/ModerationReasonFields';
 import { ModerationStatusCard, ModerationStaffActor } from '@/components/admin/ModerationStatusCard';
 import { toast } from 'sonner';
@@ -73,17 +75,13 @@ interface ActionsTabProps {
     isSuspended: boolean;
     suspensionReason?: string | null;
     suspendedAt?: string | null;
+    suspensionExpiresAt?: string | null;
     suspendedBy?: ModerationStaffActor | null;
     currentNodeId?: number | null;
     daemonType?: string | null;
     nodeCapabilities?: Partial<Record<string, boolean>> | null;
     onRefresh: () => void;
 }
-
-const emptyReason: ModerationReasonValue = {
-    reason_category: '',
-    reason_details: '',
-};
 
 export function ActionsTab({
     serverId,
@@ -92,6 +90,7 @@ export function ActionsTab({
     isSuspended,
     suspensionReason,
     suspendedAt,
+    suspensionExpiresAt,
     suspendedBy,
     currentNodeId,
     daemonType,
@@ -122,7 +121,7 @@ export function ActionsTab({
 
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-    const [suspendReason, setSuspendReason] = useState<ModerationReasonValue>(emptyReason);
+    const [suspendReason, setSuspendReason] = useState<ModerationReasonValue>(EMPTY_MODERATION_REASON);
     const [warnDialogOpen, setWarnDialogOpen] = useState(false);
     const [warning, setWarning] = useState(false);
     const [warnTitle, setWarnTitle] = useState('');
@@ -187,10 +186,10 @@ export function ActionsTab({
 
         setSuspending(true);
         try {
-            await axios.post(`/api/admin/servers/${serverId}/suspend`, suspendReason);
+            await axios.post(`/api/admin/servers/${serverId}/suspend`, moderationPayload(suspendReason));
             toast.success(t('admin.servers.edit.actions.suspend_success'));
             setSuspendDialogOpen(false);
-            setSuspendReason(emptyReason);
+            setSuspendReason(EMPTY_MODERATION_REASON);
             onRefresh();
         } catch (error: unknown) {
             console.error('Error suspending server:', error);
@@ -408,7 +407,7 @@ export function ActionsTab({
                             <Button
                                 variant='destructive'
                                 onClick={() => {
-                                    setSuspendReason(emptyReason);
+                                    setSuspendReason(EMPTY_MODERATION_REASON);
                                     setSuspendDialogOpen(true);
                                 }}
                                 loading={suspending}
@@ -423,6 +422,7 @@ export function ActionsTab({
                         active={isSuspended}
                         reason={suspensionReason}
                         actedAt={suspendedAt}
+                        expiresAt={suspensionExpiresAt}
                         actedBy={suspendedBy}
                         title={t('admin.moderation.server_suspended_title')}
                         inactiveLabel={t('admin.moderation.server_not_suspended')}

@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\User;
 use App\Cache\Cache;
 use App\Chat\SsoIdentity;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -393,13 +394,13 @@ class OidcController
             ]);
         }
 
-        if (($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true') {
+        if (($user['deleted'] ?? 'false') !== 'true' && !AccountBan::isActive($user)) {
             SsoIdentity::link((int) $user['id'], 'oidc:' . $providerId, $subject, is_string($email) ? $email : null);
         }
 
         // Claim to role rules (Admin > OAuth role mappings): always on first login, later only with sync on login.
         if (
-            ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true'
+            ($user['deleted'] ?? 'false') !== 'true' && !AccountBan::isActive($user)
             && OAuthRoleMapper::apply($user, 'oidc:' . $providerId, $claims, $isNewUser) !== null
         ) {
             $user = User::getUserByUuid((string) $user['uuid']) ?? $user;

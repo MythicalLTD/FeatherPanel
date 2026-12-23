@@ -18,6 +18,7 @@
 namespace App\Mail\templates;
 
 use App\Mail\MailTemplateSupport;
+use App\Helpers\ModerationReasonHelper;
 
 class AccountBanned
 {
@@ -57,6 +58,7 @@ class AccountBanned
         return [
             'suspension_time' => (string) ($data['suspension_time'] ?? ''),
             'suspension_reason' => (string) ($data['suspension_reason'] ?? ''),
+            'suspension_expires' => (string) ($data['suspension_expires'] ?? ModerationReasonHelper::expiryLabel(null)),
         ];
     }
 }

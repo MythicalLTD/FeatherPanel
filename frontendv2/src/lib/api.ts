@@ -43,14 +43,23 @@ const api = axios.create({
     withCredentials: true,
 });
 
-const handleAuthStateFailure = () => {
+/** Ban details for the login page, kept when a signed-in user is sent there because of a ban. */
+export const BAN_NOTICE_KEY = 'fp_ban_notice';
+
+const handleAuthStateFailure = (banNotice?: string) => {
     if (typeof window === 'undefined') return;
+
+    // Several requests can fail at once: a later one must not wipe the notice.
+    const keptBanNotice = banNotice ?? sessionStorage.getItem(BAN_NOTICE_KEY);
 
     const preservedClientSync = localStorage.getItem('fp:ui:pref:sync');
 
     // Clear all storage
     localStorage.clear();
     sessionStorage.clear();
+    if (keptBanNotice) {
+        sessionStorage.setItem(BAN_NOTICE_KEY, keptBanNotice);
+    }
 
     if (preservedClientSync) {
         localStorage.setItem('fp:ui:pref:sync', preservedClientSync);
@@ -143,7 +152,7 @@ const attachWingsQueueInterceptor = (client: AxiosInstance) => {
 const attachCommonResponseInterceptor = (client: AxiosInstance) => {
     client.interceptors.response.use(
         (response) => response,
-        (error: AxiosError<{ error_code?: string; error_message?: string }>) => {
+        (error: AxiosError<{ error_code?: string; error_message?: string; data?: unknown }>) => {
             // Never treat Cloudflare challenges as a logout cookie may still be valid.
             if (isCloudflareChallengeAxios(error)) {
                 return Promise.reject(error);
@@ -169,7 +178,9 @@ const attachCommonResponseInterceptor = (client: AxiosInstance) => {
                     (status === 401 && (isSessionEndpoint || isAuthEndpoint) && errorCode !== 'TWO_FACTOR_REQUIRED'));
 
             if (shouldForceLogout) {
-                handleAuthStateFailure();
+                handleAuthStateFailure(
+                    errorCode === 'USER_BANNED' ? JSON.stringify(error.response?.data?.data ?? {}) : undefined,
+                );
             }
             return Promise.reject(error);
         },

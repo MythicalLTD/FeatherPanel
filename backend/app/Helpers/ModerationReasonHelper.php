@@ -104,6 +104,44 @@ class ModerationReasonHelper
     }
 
     /**
+     * End date of a temporary ban or suspension from the `expires_at` field of a request.
+     *
+     * Dates without an offset are read as UTC. Null means it lasts until staff lifts it.
+     *
+     * @throws \InvalidArgumentException when the value is not a date in the future
+     */
+    public static function parseExpiry(array $body): ?string
+    {
+        $value = $body['expires_at'] ?? null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $value)) {
+            throw new \InvalidArgumentException('The end date must be an ISO 8601 date and time.');
+        }
+        try {
+            $utc = new \DateTimeZone('UTC');
+            $date = (new \DateTimeImmutable($value, $utc))->setTimezone($utc);
+        } catch (\Exception) {
+            throw new \InvalidArgumentException('The end date must be an ISO 8601 date and time.');
+        }
+        if ($date->getTimestamp() <= time()) {
+            throw new \InvalidArgumentException('The end date must be in the future.');
+        }
+        if ((int) $date->format('Y') > 9999) {
+            throw new \InvalidArgumentException('The end date is too far in the future.');
+        }
+
+        return $date->format('Y-m-d H:i:s');
+    }
+
+    /** End date as shown in e-mails. */
+    public static function expiryLabel(?string $expiresAt): string
+    {
+        return $expiresAt === null || $expiresAt === '' ? 'Until lifted by staff' : $expiresAt . ' UTC';
+    }
+
+    /**
      * @param array<string, mixed> $row
      *
      * @return array<string, mixed>
@@ -154,12 +192,13 @@ class ModerationReasonHelper
     /**
      * @return array<string, string|null>
      */
-    public static function banAppliedFields(string $reason, ?array $staffUser): array
+    public static function banAppliedFields(string $reason, ?array $staffUser, ?string $expiresAt = null): array
     {
         return [
             'banned' => 'true',
             'ban_reason' => $reason,
             'banned_at' => gmdate('Y-m-d H:i:s'),
+            'ban_expires_at' => $expiresAt,
             'banned_by_uuid' => is_array($staffUser) ? ($staffUser['uuid'] ?? null) : null,
         ];
     }
@@ -173,6 +212,7 @@ class ModerationReasonHelper
             'banned' => 'false',
             'ban_reason' => null,
             'banned_at' => null,
+            'ban_expires_at' => null,
             'banned_by_uuid' => null,
         ];
     }
@@ -180,12 +220,13 @@ class ModerationReasonHelper
     /**
      * @return array<string, int|string|null>
      */
-    public static function suspensionAppliedFields(string $reason, ?array $staffUser): array
+    public static function suspensionAppliedFields(string $reason, ?array $staffUser, ?string $expiresAt = null): array
     {
         return [
             'suspended' => 1,
             'suspension_reason' => $reason,
             'suspended_at' => gmdate('Y-m-d H:i:s'),
+            'suspension_expires_at' => $expiresAt,
             'suspended_by_uuid' => is_array($staffUser) ? ($staffUser['uuid'] ?? null) : null,
         ];
     }
@@ -199,6 +240,7 @@ class ModerationReasonHelper
             'suspended' => 0,
             'suspension_reason' => null,
             'suspended_at' => null,
+            'suspension_expires_at' => null,
             'suspended_by_uuid' => null,
         ];
     }

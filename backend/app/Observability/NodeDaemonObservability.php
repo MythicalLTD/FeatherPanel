@@ -865,7 +865,7 @@ final class NodeDaemonObservability
             'timeout' => self::TIMEOUT,
             'connect_timeout' => 3,
             // Same TLS policy as the rest of the panel's daemon traffic (self-signed node certs).
-            'verify' => false,
+            'verify' => true,
             'http_errors' => false,
             // Never follow redirects: a redirect must not carry a token to another host.
             'allow_redirects' => false,

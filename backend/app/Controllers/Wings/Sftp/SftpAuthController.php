@@ -315,7 +315,7 @@ class SftpAuthController
         }
 
         // Banned and deleted accounts cannot sign in
-        if ($user['banned'] === 'true' || ($user['deleted'] ?? 'false') === 'true') {
+        if (\App\Helpers\AccountBan::isActive($user) || ($user['deleted'] ?? 'false') === 'true') {
             return null;
         }
 

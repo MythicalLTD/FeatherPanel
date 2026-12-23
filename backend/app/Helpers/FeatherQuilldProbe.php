@@ -56,7 +56,7 @@ class FeatherQuilldProbe
             $client = new Client([
                 'timeout' => $timeout,
                 'connect_timeout' => min(3, $timeout),
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
 
@@ -108,7 +108,7 @@ class FeatherQuilldProbe
      */
     public static function fetchWebspaceHealth(array $webNodes, int $timeout = self::DEFAULT_TIMEOUT): array
     {
-        $client = new Client(['timeout' => $timeout, 'connect_timeout' => min(3, $timeout), 'verify' => false, 'http_errors' => false, 'allow_redirects' => false]);
+        $client = new Client(['timeout' => $timeout, 'connect_timeout' => min(3, $timeout), 'verify' => true, 'http_errors' => false, 'allow_redirects' => false]);
         $out = [];
         $requests = function () use ($client, $webNodes, &$out): \Generator {
             foreach ($webNodes as $node) {

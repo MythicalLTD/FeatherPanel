@@ -449,7 +449,7 @@ class VmInstance
      */
     public static function update(int $id, array $data): bool
     {
-        $allowed = ['hostname', 'notes', 'user_uuid', 'is_system', 'vm_ip_id', 'memory', 'cpus', 'cores', 'disk_gb', 'on_boot', 'suspended', 'suspension_reason', 'suspended_at', 'suspended_by_uuid', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
+        $allowed = ['hostname', 'notes', 'user_uuid', 'is_system', 'vm_ip_id', 'memory', 'cpus', 'cores', 'disk_gb', 'on_boot', 'suspended', 'suspension_reason', 'suspended_at', 'suspension_expires_at', 'suspended_by_uuid', 'backup_limit', 'backup_retention_mode', 'snapshot_limit', 'iso_mode', 'bandwidth_limit_gb', 'expires_at'];
         $updates = [];
         $params = ['id' => $id];
 
@@ -595,9 +595,9 @@ class VmInstance
 
                 continue;
             }
-            if ($key === 'suspended_at') {
-                $updates[] = 'suspended_at = :suspended_at';
-                $params['suspended_at'] = $data['suspended_at'] === null ? null : $data['suspended_at'];
+            if ($key === 'suspended_at' || $key === 'suspension_expires_at') {
+                $updates[] = '`' . $key . '` = :' . $key;
+                $params[$key] = $data[$key];
             }
         }
 

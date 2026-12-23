@@ -68,7 +68,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => $timeout,
                 'connect_timeout' => min(10, $timeout),
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
 
@@ -527,7 +527,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 60,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('PUT', $url, [
@@ -603,7 +603,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 600,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('POST', $url, [
@@ -770,7 +770,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 600,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('GET', $url, [
@@ -851,7 +851,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 60,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('POST', $url, [
@@ -1048,7 +1048,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 300,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('GET', $url, [
@@ -1376,7 +1376,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 120,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('GET', $url, [
@@ -1448,7 +1448,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 600,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('GET', $url, [
@@ -1541,7 +1541,7 @@ class FeatherQuilldClient
             $client = new Client([
                 'timeout' => 300,
                 'connect_timeout' => 10,
-                'verify' => false,
+                'verify' => true,
                 'http_errors' => false,
             ]);
             $response = $client->request('POST', $url, [

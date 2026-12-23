@@ -412,6 +412,10 @@ class User
             if (array_key_exists('password', $data) && !array_key_exists('password_set', $data) && in_array('password_set', $columns, true)) {
                 $data['password_set'] = 'true';
             }
+            // Plugins may lift a ban by flipping the flag only: its end date must not apply to a later ban.
+            if (in_array($data['banned'] ?? null, ['false', false], true) && in_array('ban_expires_at', $columns, true)) {
+                $data['ban_expires_at'] = null;
+            }
             $missing = array_diff(array_keys($data), $columns);
             if (!empty($missing)) {
                 App::getInstance(true)->getLogger()->error('Invalid fields: ' . implode(', ', $missing));

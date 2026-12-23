@@ -51,7 +51,12 @@ export interface VmInstance {
     suspended?: number;
     expires_at?: string | null;
     /** Only set on the synthetic record built from a VM_INSTANCE_SUSPENDED response. */
-    suspension?: { reason: string | null; suspended_at: string | null; message: string | null } | null;
+    suspension?: {
+        reason: string | null;
+        suspended_at: string | null;
+        expires_at: string | null;
+        message: string | null;
+    } | null;
 }
 
 interface VmInstanceContextType {
@@ -108,6 +113,7 @@ export function VmInstanceProvider({ children, instanceId, initialInstance }: Vm
                         suspension: {
                             reason: errorData?.data?.reason ?? null,
                             suspended_at: errorData?.data?.suspended_at ?? null,
+                            expires_at: errorData?.data?.expires_at ?? null,
                             message: errorData?.data?.message ?? null,
                         },
                     };

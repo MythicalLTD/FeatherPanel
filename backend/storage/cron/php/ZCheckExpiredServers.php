@@ -136,7 +136,11 @@ class ZCheckExpiredServers implements TimeTask
         foreach ($expiredServers as $server) {
             try {
                 // Suspend the server
-                $success = Server::updateServerById((int) $server['id'], ['suspended' => 1]);
+                $reason = ModerationReasonHelper::formatReason('payment_overdue', 'Service expired on ' . $server['expires_at']);
+                $success = Server::updateServerById((int) $server['id'], ModerationReasonHelper::suspensionAppliedFields($reason, [
+                    'uuid' => 'system',
+                    'username' => 'System',
+                ]));
 
                 if ($success) {
                     ++$suspendedCount;

@@ -32,6 +32,10 @@
         "restoreFailed": "Couldn't start the restore"
     },
     "auth": {
+        "ban": {
+            "reason": "Reason: {reason}",
+            "ends": "Ends: {date}"
+        },
         "legal": {
             "login_prefix": "By continuing, you agree to our",
             "register_prefix": "By creating an account, you agree to our",
@@ -3547,7 +3551,10 @@
             "title": "Server suspended",
             "message": "This server has been suspended and can't be accessed right now. If you think this is a mistake, contact support.",
             "contact_support": "Contact support",
-            "back_to_dashboard": "Back to dashboard"
+            "back_to_dashboard": "Back to dashboard",
+            "reason": "Reason",
+            "since": "Suspended",
+            "ends": "Ends"
         },
         "subuser": "Subuser",
         "noDescription": "No description",
@@ -9011,13 +9018,27 @@
         "moderation": {
             "reason_category_label": "Reason category",
             "reason_category_placeholder": "Select a category (optional)",
-            "reason_details_label": "Details for staff",
-            "reason_details_placeholder": "Describe why this action was taken. Visible to staff only.",
-            "reason_details_help": "Provide a category, at least 3 characters of detail, or both. This helps other staff understand the decision.",
+            "reason_details_label": "Details",
+            "reason_details_placeholder": "Describe why this action was taken. The user will see this.",
+            "reason_details_help": "Provide a category, at least 3 characters of detail, or both. The user sees this reason, so keep internal notes out of it.",
             "reason_required": "A reason is required when suspending or banning.",
             "status_reason": "Reason",
             "status_by": "Actioned by",
             "status_at": "Actioned at",
+            "status_ends": "Ends",
+            "duration_label": "Duration",
+            "duration_help": "A temporary ban or suspension is lifted automatically when it ends.",
+            "custom_until_label": "End date",
+            "custom_until_help": "Uses the time zone of your device. It must be in the future.",
+            "durations": {
+                "permanent": "Until lifted by staff",
+                "1h": "1 hour",
+                "1d": "1 day",
+                "3d": "3 days",
+                "7d": "7 days",
+                "30d": "30 days",
+                "custom": "Custom end date"
+            },
             "no_reason_recorded": "No reason recorded",
             "unknown_staff": "Unknown staff member",
             "unknown_time": "Unknown time",
@@ -10486,7 +10507,7 @@
             "suspend": "Suspend",
             "unsuspend": "Unsuspend",
             "suspend_confirm_title": "Suspend VDS instance?",
-            "suspend_confirm_description": "Provide a reason for staff before suspending {hostname}. The owner will be notified by email.",
+            "suspend_confirm_description": "Provide a reason for suspending {hostname}. The owner sees it in the panel and by email.",
             "suspend_success": "VDS instance suspended",
             "unsuspend_success": "VDS instance unsuspended",
             "snapshot_limit": "Snapshot limit",
@@ -11645,7 +11666,7 @@
                     "suspend": "Suspend",
                     "unsuspend": "Unsuspend",
                     "suspend_confirm_title": "Suspend server?",
-                    "suspend_confirm_description": "Provide a reason for staff before suspending {name}. The owner will be notified by email.",
+                    "suspend_confirm_description": "Provide a reason for suspending {name}. The owner sees it in the panel and by email.",
                     "suspend_success": "Server suspended",
                     "suspend_failed": "Couldn't suspend server",
                     "unsuspend_success": "Server unsuspended",
@@ -13738,7 +13759,7 @@
                 "ban_user": "Ban user",
                 "unban_user": "Unban user",
                 "ban_confirm_title": "Ban user?",
-                "ban_confirm_description": "Provide a reason for staff before banning {username}. The user will be notified by email.",
+                "ban_confirm_description": "Provide a reason for banning {username}. The user sees it when signing in and by email.",
                 "disable_2fa": "Disable 2FA",
                 "unlink_discord": "Unlink Discord",
                 "loading": "Loading user…",
@@ -21891,10 +21912,7 @@
         },
         "suspended_banner": {
             "title": "VDS suspended",
-            "message": "This VDS has been suspended and can't be accessed right now. If you think this is a mistake, contact support.",
-            "reason": "Reason",
-            "since_label": "Suspended",
-            "since_value": "{date} UTC"
+            "message": "This VDS has been suspended and can't be accessed right now. If you think this is a mistake, contact support."
         },
         "settings": {
             "title": "VDS settings",

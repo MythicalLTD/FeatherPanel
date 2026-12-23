@@ -57,6 +57,8 @@ import {
     ModerationReasonFields,
     ModerationReasonValue,
     isModerationReasonValid,
+    EMPTY_MODERATION_REASON,
+    moderationPayload,
 } from '@/components/admin/ModerationReasonFields';
 import { ModerationStatusCard, ModerationStaffActor } from '@/components/admin/ModerationStatusCard';
 import { usePluginWidgets } from '@/hooks/usePluginWidgets';
@@ -134,10 +136,7 @@ export default function VmInstanceEditPage() {
     const [nodeTpmStorageDefault, setNodeTpmStorageDefault] = useState('');
     const [suspending, setSuspending] = useState(false);
     const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-    const [suspendReason, setSuspendReason] = useState<ModerationReasonValue>({
-        reason_category: '',
-        reason_details: '',
-    });
+    const [suspendReason, setSuspendReason] = useState<ModerationReasonValue>(EMPTY_MODERATION_REASON);
     const [vmBackupLimit, setVmBackupLimit] = useState(5);
     const [snapshotLimit, setSnapshotLimit] = useState('');
     const [isoMode, setIsoMode] = useState('inherit');
@@ -590,10 +589,10 @@ export default function VmInstanceEditPage() {
 
         setSuspending(true);
         try {
-            await axios.post(`/api/admin/vm-instances/${id}/suspend`, suspendReason);
+            await axios.post(`/api/admin/vm-instances/${id}/suspend`, moderationPayload(suspendReason));
             toast.success(t('admin.vmInstances.suspend_success'));
             setSuspendDialogOpen(false);
-            setSuspendReason({ reason_category: '', reason_details: '' });
+            setSuspendReason(EMPTY_MODERATION_REASON);
             await fetchInstance();
         } catch (err) {
             toast.error(getApiErrorMessage(err, t, 'common.error'));
@@ -717,7 +716,7 @@ export default function VmInstanceEditPage() {
                                 variant='outline'
                                 size='sm'
                                 onClick={() => {
-                                    setSuspendReason({ reason_category: '', reason_details: '' });
+                                    setSuspendReason(EMPTY_MODERATION_REASON);
                                     setSuspendDialogOpen(true);
                                 }}
                                 disabled={suspending}
@@ -743,6 +742,7 @@ export default function VmInstanceEditPage() {
                 active={instance.suspended === 1}
                 reason={instance.suspension_reason as string | null | undefined}
                 actedAt={instance.suspended_at as string | null | undefined}
+                expiresAt={instance.suspension_expires_at as string | null | undefined}
                 actedBy={instance.suspended_by as ModerationStaffActor | null | undefined}
                 title={t('admin.moderation.vds_suspended_title')}
                 inactiveLabel={t('admin.moderation.vds_not_suspended')}

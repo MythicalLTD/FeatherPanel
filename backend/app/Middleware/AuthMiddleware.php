@@ -20,6 +20,7 @@ namespace App\Middleware;
 use App\App;
 use App\Chat\User;
 use App\Chat\ApiClient;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Helpers\ApiKeyScopes;
 use App\Config\ConfigInterface;
@@ -48,8 +49,8 @@ class AuthMiddleware implements MiddlewareInterface
             if ($userInfo == null) {
                 return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
             }
-            if ($userInfo['banned'] == 'true') {
-                return ApiResponse::error('User is banned', 'USER_BANNED');
+            if (AccountBan::isActive($userInfo)) {
+                return AccountBan::response($userInfo);
             }
             if (($userInfo['deleted'] ?? 'false') === 'true') {
                 return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403, []);
@@ -155,8 +156,8 @@ class AuthMiddleware implements MiddlewareInterface
                 if ($userInfo == null) {
                     return ApiResponse::error('API client user not found', 'USER_NOT_FOUND', 404, []);
                 }
-                if ($userInfo['banned'] == 'true') {
-                    return ApiResponse::error('User is banned', 'USER_BANNED');
+                if (AccountBan::isActive($userInfo)) {
+                    return AccountBan::response($userInfo);
                 }
                 if (($userInfo['deleted'] ?? 'false') === 'true') {
                     return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403, []);

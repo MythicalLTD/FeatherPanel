@@ -652,7 +652,7 @@ class ServersController
         }
 
         $server = ModerationReasonHelper::enrichServerSuspensionMetadata($server);
-        $server = TimeHelper::normaliseRow($server, ['installed_at', 'suspended_at']);
+        $server = TimeHelper::normaliseRow($server, ['installed_at', 'suspended_at', 'suspension_expires_at']);
 
         return ApiResponse::success($server, 'Server fetched successfully', 200);
     }
@@ -914,7 +914,7 @@ class ServersController
         );
 
         $server = ModerationReasonHelper::enrichServerSuspensionMetadata($server);
-        $server = TimeHelper::normaliseRow($server, ['installed_at', 'suspended_at']);
+        $server = TimeHelper::normaliseRow($server, ['installed_at', 'suspended_at', 'suspension_expires_at']);
 
         return ApiResponse::success($server, 'Server fetched successfully', 200);
     }
@@ -3075,6 +3075,16 @@ class ServersController
                 schema: new OA\Schema(type: 'integer')
             ),
         ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'reason_category', type: 'string', nullable: true, description: 'Reason category, required without reason_details'),
+                    new OA\Property(property: 'reason_details', type: 'string', nullable: true, description: 'Reason text, shown to the user'),
+                    new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true, description: 'When the suspension ends by itself. Omit it to keep the suspension until staff lifts it.'),
+                ]
+            )
+        ),
         responses: [
             new OA\Response(
                 response: 200,
@@ -3109,9 +3119,14 @@ class ServersController
         if ($reasonError !== null) {
             return ApiResponse::error($reasonError, 'MODERATION_REASON_REQUIRED', 400);
         }
+        try {
+            $expiresAt = ModerationReasonHelper::parseExpiry($body);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 'MODERATION_INVALID_EXPIRY', 400);
+        }
 
         $staffUser = $request->attributes->get('user');
-        $ok = Server::updateServerById($id, ModerationReasonHelper::suspensionAppliedFields($parsed['reason'], $staffUser));
+        $ok = Server::updateServerById($id, ModerationReasonHelper::suspensionAppliedFields($parsed['reason'], $staffUser, $expiresAt));
         if (!$ok) {
             return ApiResponse::error('Failed to suspend server', 'FAILED_TO_SUSPEND', 500);
         }
@@ -3165,6 +3180,7 @@ class ServersController
                     'enabled' => $config->getSetting(ConfigInterface::SMTP_ENABLED, 'false'),
                     'server_name' => $server['name'],
                     'suspension_reason' => $parsed['reason'],
+                    'suspension_expires' => ModerationReasonHelper::expiryLabel($expiresAt),
                     'server_url' => MailTemplateSupport::serverUrl($appUrl, (string) ($server['uuidShort'] ?? '')),
                 ]);
             }
