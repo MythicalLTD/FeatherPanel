@@ -20,65 +20,44 @@ namespace App\Cli\Commands;
 use App\Cli\App;
 use App\Chat\Database;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Prompt;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Rebuild extends App implements CommandBuilder
 {
     public static function execute(array $args): void
     {
-        $app = App::getInstance();
-        if (!file_exists(__DIR__ . '/../../../storage/config/.env')) {
-            \App\App::getInstance(true)->getLogger()->warning('Executed a command without a .env file');
-            $app->send('&cThe .env file does not exist. Please create one before running this command');
-            exit;
-        }
-        $app->send($app->color1 . 'Rebuilding the database...');
-
-        $app->send('&7Are you sure you want to rebuild the database? This will delete all data! Type &ayes &7to continue or &cno &7to cancel.');
-        $app->send('&7This action is irreversible!');
-        $app->send('&7Type your answer below:');
-        $line = trim(readline('> '));
-
-        if ($line !== 'yes') {
-            $app->send('&cRebuild cancelled.');
-
-            return;
-        }
-
-        $app->send($app->color3 . 'Rebuilding...');
-
-        try {
-            \App\App::getInstance(true)->loadEnv();
-            $db = new Database((string) \App\App::env('DATABASE_HOST', '127.0.0.1'), (string) \App\App::env('DATABASE_DATABASE', ''), (string) \App\App::env('DATABASE_USER', ''), (string) \App\App::env('DATABASE_PASSWORD', ''), (int) \App\App::env('DATABASE_PORT', '3306'));
-            $db = $db->getPdo();
-        } catch (\Exception $e) {
-            $app->send('&cFailed to connect to the database: &r' . $e->getMessage());
-            exit;
-        }
-
-        try {
-            $db->query('SET foreign_key_checks = 0');
-            $tables = $db->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
-            foreach ($tables as $table) {
-                $db->query("DROP TABLE `$table`");
-            }
-            $db->query('SET foreign_key_checks = 1');
-        } catch (\Exception $e) {
-            $app->send('&cFailed to rebuild the database: &r' . $e->getMessage());
-            exit;
-        }
-
-        $app->send('&aDatabase nuked successfully.');
-        $app->send('&7Please run the migrations to rebuild the database.');
-        exit;
+        Subcommands::run(null, ['rebuild', 'run', ...array_slice($args, 1)], ['run' => self::getDescription()], ['run' => self::rebuild(...)]);
     }
 
     public static function getDescription(): string
     {
-        return 'Rebuild the database!';
+        return 'Delete ALL data by dropping every table, then run migrate to start over. Asks for the database name first';
     }
 
     public static function getSubCommands(): array
     {
         return [];
+    }
+
+    private static function rebuild(): void
+    {
+        $name = (string) \App\App::env('DATABASE_DATABASE', '');
+        Output::warning("This permanently deletes every table in the database \"$name\".");
+        // On purpose without a --yes option: nothing should wipe a panel unattended.
+        if (Prompt::ask('Type the database name to continue', 'the answer in a terminal, there is no option for it') !== $name) {
+            throw new CliException('Cancelled, nothing was changed');
+        }
+
+        $pdo = Database::getPdoConnection();
+        $pdo->exec('SET foreign_key_checks = 0');
+        $tables = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
+        foreach ($tables as $table) {
+            $pdo->exec('DROP TABLE `' . str_replace('`', '``', (string) $table) . '`');
+        }
+        $pdo->exec('SET foreign_key_checks = 1');
+        Output::success('Dropped ' . count($tables) . ' tables. Run "migrate" to create an empty panel');
     }
 }

@@ -18,54 +18,26 @@
 namespace App\Cli\Commands;
 
 use App\Cli\App;
-use App\Chat\Database;
 use App\Chat\WebPlate;
-use App\App as MainApp;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Subcommands;
 
-/**
- * Upsert bundled system WebPlates without running full migrations.
- */
 class SeedWebPlates extends App implements CommandBuilder
 {
     public static function execute(array $args): void
     {
-        $cliApp = App::getInstance();
-        $cliApp->send($cliApp->color1 . '&l[FeatherPanel] &r' . $cliApp->color3 . 'Seed system WebPlates');
-        $cliApp->send('&7' . str_repeat('─', 50));
-
-        if (!file_exists(__DIR__ . '/../../../storage/config/.env')) {
-            $cliApp->send('&c&l❌ Error: &rThe .env file does not exist.');
-            exit(1);
-        }
-
-        try {
-            MainApp::getInstance(true)->loadEnv();
-            new Database(
-                (string) MainApp::env('DATABASE_HOST', '127.0.0.1'),
-                (string) MainApp::env('DATABASE_DATABASE', ''),
-                (string) MainApp::env('DATABASE_USER', ''),
-                (string) MainApp::env('DATABASE_PASSWORD', ''),
-                (int) MainApp::env('DATABASE_PORT', '3306'),
-            );
-
-            $result = WebPlate::seedSystemDefaults();
-            $cliApp->send(
-                '&a&l✅ Done: &r&f'
-                . $result['created'] . '&r&a created, &r&f'
-                . $result['updated'] . '&r&a updated, &r&f'
-                . $result['skipped'] . '&r&a skipped',
-            );
-            $cliApp->send('&7System plates keep author=system and refresh on migrate. Change author to fork.');
-        } catch (\Throwable $e) {
-            $cliApp->send('&c&l❌ Failed: &r' . $e->getMessage());
-            exit(1);
-        }
+        Subcommands::run(null, ['seedWebPlates', 'run', ...array_slice($args, 1)], ['run' => self::getDescription()], [
+            'run' => static function (): void {
+                $result = WebPlate::seedSystemDefaults();
+                Output::success("{$result['created']} created, {$result['updated']} updated, {$result['skipped']} skipped");
+            },
+        ]);
     }
 
     public static function getDescription(): string
     {
-        return 'Upsert bundled system WebPlate templates (static, PHP, Node, Python)';
+        return 'Create or refresh the bundled WebPlate templates (static, PHP, Node, Python). Change the author of a template to keep your own version';
     }
 
     public static function getSubCommands(): array

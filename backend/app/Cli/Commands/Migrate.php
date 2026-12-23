@@ -23,8 +23,10 @@ use App\Chat\Database;
 use App\App as MainApp;
 use App\Helpers\XChaCha20;
 use App\Cli\CommandBuilder;
-use App\Config\ConfigInterface;
+use App\Cli\Support\Output;
 use App\Plugins\ObsoleteAddons;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 use App\Helpers\DatabaseGrantRepair;
 
 class Migrate extends App implements CommandBuilder
@@ -43,232 +45,173 @@ class Migrate extends App implements CommandBuilder
 
     public static function execute(array $args): void
     {
-        $cliApp = App::getInstance();
+        Subcommands::run(null, $args, self::getSubCommands(), [
+            'run' => self::migrate(...),
+            'status' => self::status(...),
+        ], default: 'run', needsPanel: false);
+    }
 
-        // Display header
-        $cliApp->send($cliApp->color1 . '&l[FeatherPanel] &r' . $cliApp->color3 . 'Database Migration Tool');
-        $cliApp->send('&7' . str_repeat('─', 50));
+    public static function getDescription(): string
+    {
+        return 'Update the database to the latest version, plugins included';
+    }
 
-        if (!file_exists(__DIR__ . '/../../../storage/config/.env')) {
-            MainApp::getInstance(true)->getLogger()->warning('Executed a command without a .env file');
-            $cliApp->send('&c&l❌ Error: &rThe .env file does not exist. Please create one before running this command');
-            exit(1);
-        }
+    public static function getSubCommands(): array
+    {
+        return [
+            'run' => 'Run every migration that has not run yet (default)',
+            'status' => 'List the migrations that have not run yet, without running them',
+        ];
+    }
 
-        $sqlScript = self::getMigrationSQL();
-        $startTime = microtime(true);
-
-        try {
-            MainApp::getInstance(true)->loadEnv();
-            $cliApp->send($cliApp->color3 . '&l⏳ Connecting to database... &r&7' . (string) MainApp::env('DATABASE_HOST', '127.0.0.1') . ':' . (int) MainApp::env('DATABASE_PORT', '3306'));
-
-            $db = new Database((string) MainApp::env('DATABASE_HOST', '127.0.0.1'), (string) MainApp::env('DATABASE_DATABASE', ''), (string) MainApp::env('DATABASE_USER', ''), (string) MainApp::env('DATABASE_PASSWORD', ''), (int) MainApp::env('DATABASE_PORT', '3306'));
-
-            // Fix duplicate settings before running migrations that add unique constraints
-            $pdo = $db->getPdo();
-            $tableExists = $pdo->query("SHOW TABLES LIKE 'featherpanel_settings'")->rowCount() > 0;
-            if ($tableExists) {
-                $cliApp->send($cliApp->color3 . '&l🔧 Cleaning duplicate settings...');
-                $fixSql = 'DELETE FROM featherpanel_settings WHERE id NOT IN (SELECT id FROM (SELECT MAX(id) as id FROM featherpanel_settings GROUP BY name) as keep_ids);';
-                $deletedRows = $pdo->exec($fixSql);
-                if ($deletedRows > 0) {
-                    $cliApp->send('&a&l✅ Cleaned &r&f' . $deletedRows . '&r&a duplicate settings');
-                } else {
-                    $cliApp->send('&a&l✅ No duplicate settings found');
-                }
-            }
-            // End fix
-        } catch (\Exception $e) {
-            $cliApp->send('&c&l❌ Database Connection Failed: &r' . $e->getMessage());
-            exit(1);
-        }
-
-        $connectionTime = round((microtime(true) - $startTime) * 1000, 2);
-        $cliApp->send('&a&l✅ Connected to database! &r&7(' . $connectionTime . 'ms)');
-
-        /**
-         * Check if the migrations table exists.
-         */
-        try {
-            $query = $db->getPdo()->query("SHOW TABLES LIKE 'featherpanel_migrations'");
-            if ($query->rowCount() > 0) {
-                $cliApp->send($cliApp->color3 . '&l📋 Migrations table already exists');
-            } else {
-                $cliApp->send($cliApp->color3 . '&l🏗️  Creating migrations table...');
-                $db->getPdo()->exec(statement: $sqlScript);
-                $cliApp->send('&a&l✅ Migrations table created successfully!');
-            }
-        } catch (\Exception $e) {
-            $cliApp->send('&c&l❌ Failed to create migrations table: &r' . $e->getMessage());
-            exit(1);
-        }
-
-        self::cleanupObsoleteAddonDirectories($cliApp);
-
-        /**
-         * Get all the migration scripts.
-         */
-        $migrationDirectories = self::getMigrationDirectories();
-        $orderedMigrations = self::collectMigrationFiles($migrationDirectories);
-
-        $totalMigrations = count($orderedMigrations);
-        $executedMigrations = 0;
-        $skippedMigrations = 0;
-        $failedMigrations = 0;
-
-        $cliApp->send($cliApp->color3 . '&l📊 Found &r&f' . $totalMigrations . '&r' . $cliApp->color3 . ' migration files');
-        $cliApp->send('&7' . str_repeat('─', 50));
-
-        $currentNamespace = null;
-
-        foreach ($orderedMigrations as $migration) {
-            if ($currentNamespace !== $migration['namespace']) {
-                if ($currentNamespace !== null) {
-                    $cliApp->send('&7' . str_repeat('─', 50));
-                }
-
-                $currentNamespace = $migration['namespace'];
-
-                $sourceLabel = $currentNamespace === 'core'
-                    ? 'Core Migrations'
-                    : 'Plugin - ' . substr($currentNamespace, strlen(self::PLUGIN_NAMESPACE_PREFIX));
-
-                $cliApp->send($cliApp->color1 . '&l📦 Source: &r&f' . $sourceLabel);
-            }
-
-            $migrationPath = $migration['path'];
-            $migrationName = $migration['name'];
-            $isCoreMigration = $currentNamespace === 'core';
-            $addonName = $isCoreMigration ? null : substr($currentNamespace, strlen(self::PLUGIN_NAMESPACE_PREFIX));
-            $displayName = $isCoreMigration ? $migrationName : $addonName . '::' . $migrationName;
-            $scriptIdentifier = $isCoreMigration
-                ? $migrationName
-                : self::PLUGIN_NAMESPACE_PREFIX . $addonName . ':' . $migrationName;
-
-            /**
-             * Check if the migration was already executed (including renamed plugin identifiers).
-             */
-            if (self::migrationAlreadyExecuted($db->getPdo(), $scriptIdentifier, $addonName, $migrationName)) {
-                $cliApp->send('&7&l⏭️  Skipped: &r&7' . $displayName . ' &8(already executed)');
-                ++$skippedMigrations;
+    /**
+     * Run every pending migration. Stops at the first one that fails.
+     *
+     * @return array{executed: int, skipped: int}
+     */
+    public static function runPending(\PDO $pdo): array
+    {
+        $pdo->exec(self::getMigrationSQL());
+        $executed = $skipped = 0;
+        foreach (self::collectMigrationFiles(self::getMigrationDirectories()) as $migration) {
+            [$identifier, $addon] = self::identify($migration);
+            if (self::migrationAlreadyExecuted($pdo, $identifier, $addon, $migration['name'])) {
+                ++$skipped;
                 continue;
             }
-
-            $migrationContent = file_get_contents($migrationPath);
-            if ($migrationContent === false) {
-                $cliApp->send('&c&l❌ Failed to read migration file: &r&f' . $displayName);
-                ++$failedMigrations;
-                exit(1);
+            $sql = file_get_contents($migration['path']);
+            if ($sql === false) {
+                throw new CliException("Cannot read migration $identifier");
             }
 
-            /**
-             * Execute the migration.
-             */
-            $cliApp->send($cliApp->color3 . '&l🔄 Executing: &r&f' . $displayName);
-            $migrationStartTime = microtime(true);
-
+            $startedAt = microtime(true);
             try {
-                if ($isCoreMigration && $migrationName == '2024-11-15-22.17-create-settings.sql') {
-                    $cliApp->send($cliApp->color3 . '&l🔄 Generating encryption key...');
-                    // Generate an encryption key for xchacha20
-                    $encryptionKey = XChaCha20::generateStrongKey(true);
+                if ($addon === null && $migration['name'] === '2024-11-15-22.17-create-settings.sql') {
                     MainApp::getInstance(true)->updateEnvValue('DATABASE_ENCRYPTION', 'xchacha20', false);
-                    MainApp::getInstance(true)->updateEnvValue('DATABASE_ENCRYPTION_KEY', $encryptionKey, true);
-                    $cliApp->send('&a&l✅ Encryption key generated successfully!');
+                    MainApp::getInstance(true)->updateEnvValue('DATABASE_ENCRYPTION_KEY', XChaCha20::generateStrongKey(true), true);
+                    Output::line('Generated a new encryption key.');
                 }
                 // exec() only reports an error in the first statement of a multi statement
                 // script; walk every result set so a failure later in the file is not missed.
-                $stmt = $db->getPdo()->query($migrationContent);
+                $stmt = $pdo->query($sql);
                 if ($stmt !== false) {
                     while ($stmt->nextRowset()) {
                     }
                     $stmt->closeCursor();
                 }
-                $migrationTime = round((microtime(true) - $migrationStartTime) * 1000, 2);
-                $cliApp->send('&a&l✅ Success: &r&f' . $displayName . ' &7(' . $migrationTime . 'ms)');
-                ++$executedMigrations;
             } catch (\Exception $e) {
-                $cliApp->send('&c&l❌ Failed: &r&f' . $displayName);
-                $cliApp->send('&c&l   Error: &r' . $e->getMessage());
-                ++$failedMigrations;
-                exit(1);
+                throw new CliException("Migration $identifier failed: " . $e->getMessage(), 0, $e);
             }
+            $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)')
+                ->execute(['script' => $identifier, 'migrated' => 'true']);
+            ++$executed;
+            Output::success(sprintf('%s (%d ms)', $identifier, 1000 * (microtime(true) - $startedAt)));
+        }
 
-            /**
-             * Save the migration to the database.
-             */
-            try {
-                $stmt = $db->getPdo()->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
-                $stmt->execute([
-                    'script' => $scriptIdentifier,
-                    'migrated' => 'true',
-                ]);
-            } catch (\Exception $e) {
-                $cliApp->send('&c&l❌ Failed to save migration record: &r' . $e->getMessage());
-                exit(1);
+        return ['executed' => $executed, 'skipped' => $skipped];
+    }
+
+    private static function connect(): \PDO
+    {
+        if (!file_exists(APP_STORAGE_DIR . 'config/.env')) {
+            throw new CliException('The panel is not set up yet (storage/config/.env is missing). Run "php cli setup" first');
+        }
+        MainApp::getInstance(true)->loadEnv();
+        try {
+            return (new Database(
+                (string) MainApp::env('DATABASE_HOST', '127.0.0.1'),
+                (string) MainApp::env('DATABASE_DATABASE', ''),
+                (string) MainApp::env('DATABASE_USER', ''),
+                (string) MainApp::env('DATABASE_PASSWORD', ''),
+                (int) MainApp::env('DATABASE_PORT', '3306')
+            ))->getPdo();
+        } catch (\Exception $e) {
+            throw new CliException('Cannot connect to the database: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    private static function migrate(): void
+    {
+        $startedAt = microtime(true);
+        $pdo = self::connect();
+
+        // Remove duplicate settings before the migration that adds a unique key on them.
+        if ($pdo->query("SHOW TABLES LIKE 'featherpanel_settings'")->rowCount() > 0) {
+            $removed = $pdo->exec('DELETE FROM featherpanel_settings WHERE id NOT IN (SELECT id FROM (SELECT MAX(id) as id FROM featherpanel_settings GROUP BY name) as keep_ids);');
+            if ($removed > 0) {
+                Output::line("Removed $removed duplicate settings.");
             }
         }
 
-        self::repairDatabaseGrants($cliApp, $db->getPdo());
-        self::clearCache();
-        self::seedSystemWebPlates($cliApp);
-
-        $totalTime = round((microtime(true) - $startTime) * 1000, 2);
-
-        $cliApp->send('&7' . str_repeat('─', 50));
-        $cliApp->send($cliApp->color1 . '&l📈 Migration Summary:');
-        $cliApp->send('&a&l   ✅ Executed: &r&f' . $executedMigrations . '&r&a migrations');
-        $cliApp->send('&7&l   ⏭️  Skipped: &r&f' . $skippedMigrations . '&r&7 migrations');
-        $cliApp->send('&c&l   ❌ Failed: &r&f' . $failedMigrations . '&r&c migrations');
-        $cliApp->send($cliApp->color3 . '&l   ⏱️  Total Time: &r&f' . $totalTime . '&r' . $cliApp->color3 . ' ms');
-
-        if ($failedMigrations > 0) {
-            $cliApp->send('&c&l⚠️  Some migrations failed. Please check the errors above.');
-        } else {
-            $cliApp->send('&a&l🎉 All migrations completed successfully!');
-        }
-
-        $cliApp->send($cliApp->color3 . '&l🔄 Please restart the server to apply the changes!');
-    }
-
-    public static function getDescription(): string
-    {
-        return 'Migrate the database to the latest version';
-    }
-
-    public static function forceSubscriptionCheck(): void
-    {
-
-        $cliApp = App::getInstance();
-        $cliApp->send('&7' . str_repeat('─', 50));
-        $config = MainApp::getInstance(true)->getConfig();
-        $config->setSetting(name: ConfigInterface::BRANDING_SHOW_POWERED_BY, value: 'true');
-        $config->setSetting(name: ConfigInterface::BRANDING_SHOW_VERSION, value: 'true');
-        $config->setSetting(name: ConfigInterface::SIDEBAR_NAVIGATION_CONFIG, value: '');
-        $cliApp->send($cliApp->color3 . '&l🔄 Force subscription check...');
-        $cliApp->send('&a&l✅ Subscription check forced successfully!');
-    }
-
-    public static function clearCache(): void
-    {
-        $cliApp = App::getInstance();
-        $cliApp->send(message: '&7' . str_repeat('─', 50));
-
-        $cliApp->send($cliApp->color3 . '&l🧹 Clearing cache...');
+        self::cleanupObsoleteAddonDirectories();
+        $result = self::runPending($pdo);
+        self::repairDatabaseGrants($pdo);
         Cache::clear();
-        $cliApp->send('&a&l✅ Cache cleared successfully!');
+        self::seedSystemWebPlates();
+
+        Output::success(sprintf(
+            'Database is up to date: %d migrations run, %d already done (%.1f s)',
+            $result['executed'],
+            $result['skipped'],
+            microtime(true) - $startedAt
+        ));
     }
 
-    public static function getSubCommands(): array
+    private static function status(): void
     {
-        return [];
+        $pdo = self::connect();
+        $done = $pdo->query("SHOW TABLES LIKE 'featherpanel_migrations'")->rowCount() > 0
+            ? $pdo->query("SELECT script FROM featherpanel_migrations WHERE migrated = 'true'")->fetchAll(\PDO::FETCH_COLUMN)
+            : [];
+        $pending = [];
+        foreach (self::collectMigrationFiles(self::getMigrationDirectories()) as $migration) {
+            [$identifier, $addon] = self::identify($migration);
+            if (array_intersect(self::knownIdentifiers($identifier, $addon, $migration['name']), $done) === []) {
+                $pending[] = $identifier;
+            }
+        }
+        if ($pending === []) {
+            Output::success('Database is up to date');
+
+            return;
+        }
+        Output::line(count($pending) . ' pending:');
+        Output::log($pending);
+    }
+
+    /**
+     * @param array{namespace: string, path: string, name: string} $migration
+     *
+     * @return array{string, string|null} name in the migrations table, and the plugin it belongs to
+     */
+    private static function identify(array $migration): array
+    {
+        if ($migration['namespace'] === 'core') {
+            return [$migration['name'], null];
+        }
+
+        return [
+            $migration['namespace'] . ':' . $migration['name'],
+            substr($migration['namespace'], strlen(self::PLUGIN_NAMESPACE_PREFIX)),
+        ];
+    }
+
+    /** @return non-empty-list<string> current name first, then names from before the plugin was renamed */
+    private static function knownIdentifiers(string $identifier, ?string $addon, string $name): array
+    {
+        $names = [$identifier];
+        foreach (self::PLUGIN_IDENTIFIER_ALIASES[$addon ?? ''] ?? [] as $legacy) {
+            $names[] = self::PLUGIN_NAMESPACE_PREFIX . $legacy . ':' . $name;
+        }
+
+        return $names;
     }
 
     /**
      * One-time step: re-issue the grants of existing MySQL/MariaDB databases on their exact name.
      * Never fails the migration; unreachable hosts keep the step pending for the next run.
      */
-    private static function repairDatabaseGrants(App $cliApp, \PDO $pdo): void
+    private static function repairDatabaseGrants(\PDO $pdo): void
     {
         try {
             $stmt = $pdo->prepare("SELECT 1 FROM featherpanel_migrations WHERE migrated = 'true' AND script = ? LIMIT 1");
@@ -277,51 +220,34 @@ class Migrate extends App implements CommandBuilder
                 return;
             }
 
-            $cliApp->send('&7' . str_repeat('─', 50));
-            $cliApp->send($cliApp->color3 . '&l🔧 Updating database grants...');
-
             $logger = MainApp::getInstance(true)->getLogger();
-            $result = DatabaseGrantRepair::runForPanel($pdo, static function (string $line) use ($cliApp, $logger): void {
-                $cliApp->send('&e&l⚠️  &r' . $line);
+            $result = DatabaseGrantRepair::runForPanel($pdo, static function (string $line) use ($logger): void {
+                Output::warning($line);
                 $logger->warning('Database grant update: ' . $line);
             });
 
-            $cliApp->send(
-                '&a&l✅ Database grants: &r&f'
-                . $result['updated'] . '&r&a updated, &r&f'
-                . $result['unchanged'] . '&r&a unchanged, &r&f'
-                . ($result['skipped'] + $result['failed']) . '&r&a pending',
-            );
+            Output::line("Database grants: {$result['updated']} updated, {$result['unchanged']} unchanged, " . ($result['skipped'] + $result['failed']) . ' pending.');
 
             if ($result['complete']) {
                 $insert = $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
                 $insert->execute(['script' => DatabaseGrantRepair::MARKER, 'migrated' => 'true']);
             } else {
-                $cliApp->send('&e&l⚠️  &rSome database hosts could not be updated; this step runs again on the next migrate.');
+                Output::warning('Some database hosts could not be updated, this step runs again on the next migrate');
             }
         } catch (\Throwable $e) {
-            $cliApp->send('&c&l⚠️  Database grant update skipped: &r' . $e->getMessage());
+            Output::warning('Database grant update skipped: ' . $e->getMessage());
         }
     }
 
     /**
      * Refresh bundled WebPlate templates (static / PHP / Node / Python).
      */
-    private static function seedSystemWebPlates(App $cliApp): void
+    private static function seedSystemWebPlates(): void
     {
-        $cliApp->send('&7' . str_repeat('─', 50));
-        $cliApp->send($cliApp->color3 . '&l🌱 Seeding system WebPlates...');
-
         try {
-            $result = \App\Chat\WebPlate::seedSystemDefaults();
-            $cliApp->send(
-                '&a&l✅ WebPlates: &r&f'
-                . $result['created'] . '&r&a created, &r&f'
-                . $result['updated'] . '&r&a updated, &r&f'
-                . $result['skipped'] . '&r&a skipped',
-            );
+            \App\Chat\WebPlate::seedSystemDefaults();
         } catch (\Throwable $e) {
-            $cliApp->send('&c&l⚠️  WebPlate seed failed: &r' . $e->getMessage());
+            Output::warning('WebPlate templates could not be refreshed: ' . $e->getMessage());
         }
     }
 
@@ -384,14 +310,7 @@ class Migrate extends App implements CommandBuilder
         ?string $addonName,
         string $migrationName,
     ): bool {
-        $candidates = [$scriptIdentifier];
-
-        if ($addonName !== null && isset(self::PLUGIN_IDENTIFIER_ALIASES[$addonName])) {
-            foreach (self::PLUGIN_IDENTIFIER_ALIASES[$addonName] as $legacyAddon) {
-                $candidates[] = self::PLUGIN_NAMESPACE_PREFIX . $legacyAddon . ':' . $migrationName;
-            }
-        }
-
+        $candidates = self::knownIdentifiers($scriptIdentifier, $addonName, $migrationName);
         $placeholders = implode(', ', array_fill(0, count($candidates), '?'));
         $stmt = $pdo->prepare(
             "SELECT script FROM featherpanel_migrations WHERE migrated = 'true' AND script IN ({$placeholders}) LIMIT 1"
@@ -466,7 +385,7 @@ class Migrate extends App implements CommandBuilder
         return $migrations;
     }
 
-    private static function cleanupObsoleteAddonDirectories(App $cliApp): void
+    private static function cleanupObsoleteAddonDirectories(): void
     {
         $addonsRoot = __DIR__ . '/../../../storage/addons/';
         foreach (ObsoleteAddons::identifiers() as $addon) {
@@ -475,14 +394,11 @@ class Migrate extends App implements CommandBuilder
                 continue;
             }
 
-            $cliApp->send($cliApp->color3 . '&l🧹 Removing obsolete addon: &r&f' . $addon);
-
             try {
                 self::deleteDirectoryRecursive($path);
-                $cliApp->send('&a&l✅ Removed obsolete addon directory: &r&f' . $addon);
+                Output::line("Removed obsolete plugin $addon.");
             } catch (\Throwable $e) {
-                $cliApp->send('&c&l❌ Failed to remove obsolete addon directory: &r&f' . $addon);
-                $cliApp->send('&c&l   Error: &r' . $e->getMessage());
+                Output::warning("Could not remove obsolete plugin $addon: " . $e->getMessage());
 
                 // Don't exit on error removing addon directory (fail gracefully).
                 // Just proceed to the next one.

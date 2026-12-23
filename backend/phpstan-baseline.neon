@@ -409,48 +409,6 @@ parameters:
 			path: app/Cli/Commands/Migrate.php
 
 		-
-			message: '#^Call to function method_exists\(\) with ''App\\\\Cli\\\\Commands\\\\Module'' and ''installPhpMyAdmin'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Cli/Commands/Module.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Cli/Commands/Module.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''pma'' and ''pma'' will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 2
-			path: app/Cli/Commands/Module.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Cli/Commands/Module.php
-
-		-
-			message: '#^Variable \$availableModules in empty\(\) always exists and is not falsy\.$#'
-			identifier: empty.variable
-			count: 1
-			path: app/Cli/Commands/Module.php
-
-		-
-			message: '#^Static property App\\Cli\\Commands\\Settings\:\:\$currentIndex is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: app/Cli/Commands/Settings.php
-
-		-
-			message: '#^Static method App\\Cli\\Commands\\Snapshots\:\:validateSqlContent\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: app/Cli/Commands/Snapshots.php
-
-		-
 			message: '#^PHPDoc tag @return with type string is incompatible with native type void\.$#'
 			identifier: return.phpDocType
 			count: 2

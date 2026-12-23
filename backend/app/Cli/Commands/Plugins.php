@@ -19,38 +19,35 @@ namespace App\Cli\Commands;
 
 use App\Cli\App;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Plugins\PluginHealth;
+use App\Plugins\PluginHelper;
+use App\Cli\Support\Arguments;
+use App\Cli\Support\Subcommands;
 use App\Plugins\PluginIsolation;
+use App\Cli\Support\CliException;
 
 class Plugins extends App implements CommandBuilder
 {
     public static function execute(array $args): void
     {
-        $cli = App::getInstance();
-        $tokens = self::tokens($args);
-        $sub = $tokens[0] ?? '';
-
-        if ($sub === 'safe-mode' || $sub === 'safemode') {
-            self::safeMode($cli, $tokens[1] ?? '');
-
-            return;
-        }
-
-        $cli->send('&7Usage:');
-        $cli->send('&b  php cli plugins:safe-mode on');
-        $cli->send('&b  php cli plugins:safe-mode off');
-        $cli->send('&b  php cli plugins:safe-mode');
-        $cli->send('&7Safe mode starts the panel with all plugins skipped so you can recover from a broken addon.');
+        Subcommands::run(null, ['plugins', ...self::tokens($args), ...self::options($args)], self::getSubCommands(), [
+            'list' => self::list(...),
+            'safe-mode' => self::safeMode(...),
+            'safemode' => self::safeMode(...),
+        ], [], ['json'], needsPanel: false);
     }
 
     public static function getDescription(): string
     {
-        return 'Plugin tools, including safe mode to start the panel with plugins skipped';
+        return 'List plugins, or start the panel without them when one is broken';
     }
 
     public static function getSubCommands(): array
     {
         return [
-            'safe-mode' => 'Turn plugin safe mode on or off, or show its status',
+            'list' => 'List installed plugins and their last problem [--json]',
+            'safe-mode' => 'Skip all plugins so a broken one can be fixed: plugins safe-mode [on|off], without a value it shows the state',
         ];
     }
 
@@ -78,36 +75,61 @@ class Plugins extends App implements CommandBuilder
         return array_values($out);
     }
 
-    private static function safeMode(App $cli, string $mode): void
+    /**
+     * @param array<int, mixed> $args
+     *
+     * @return list<string>
+     */
+    private static function options(array $args): array
     {
-        $mode = strtolower(trim($mode));
-        if ($mode === 'on' || $mode === '1' || $mode === 'true' || $mode === 'enable') {
-            if (!PluginIsolation::setSafeMode(true)) {
-                $cli->send('&cCould not enable plugin safe mode.');
+        return array_values(array_filter($args, static fn (mixed $arg): bool => is_string($arg) && str_starts_with($arg, '--')));
+    }
 
-                return;
-            }
-            $cli->send('&aPlugin safe mode is on. The panel will start with all plugins skipped.');
+    private static function list(Arguments $args): void
+    {
+        $rows = [];
+        foreach (glob(APP_ADDONS_DIR . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $id = basename($dir);
+            $config = PluginHelper::getPluginConfig($id);
+            $state = PluginHealth::readState($id);
+            $rows[] = [
+                'id' => $id,
+                'name' => $config['plugin']['name'] ?? null,
+                'version' => $config['plugin']['version'] ?? null,
+                'state' => $state['autoDisabled'] ? 'disabled after errors' : 'enabled',
+                'last_error' => is_array($state['lastError']) ? ($state['lastError']['message'] ?? null) : $state['lastError'],
+            ];
+        }
+        if ($args->has('json')) {
+            Output::json($rows);
+        } elseif ($rows === []) {
+            Output::line('No plugins installed.');
+        } else {
+            Output::table(array_keys($rows[0]), array_map(array_values(...), $rows));
+        }
+        if (PluginIsolation::isSafeMode()) {
+            Output::warning('Safe mode is on: no plugin is loaded');
+        }
+    }
+
+    private static function safeMode(Arguments $args): void
+    {
+        $mode = strtolower(trim($args->positional(0) ?? 'status'));
+        if ($mode === 'status') {
+            Output::line('Plugin safe mode is ' . (PluginIsolation::isSafeMode() ? 'on' : 'off') . '.');
 
             return;
         }
-        if ($mode === 'off' || $mode === '0' || $mode === 'false' || $mode === 'disable') {
-            if (!PluginIsolation::setSafeMode(false)) {
-                $cli->send('&cCould not disable plugin safe mode.');
-
-                return;
-            }
-            $cli->send('&aPlugin safe mode is off. Installed plugins will load again.');
-
-            return;
+        $on = match ($mode) {
+            'on', '1', 'true', 'enable' => true,
+            'off', '0', 'false', 'disable' => false,
+            default => throw new CliException('Use "on" or "off", or nothing to see the current state'),
+        };
+        if (!PluginIsolation::setSafeMode($on)) {
+            throw new CliException('Could not change plugin safe mode');
         }
-        if ($mode !== '' && $mode !== 'status') {
-            $cli->send('&cUnknown safe-mode argument. Use on, off, or omit it to see the current status.');
-
-            return;
-        }
-
-        $state = PluginIsolation::isSafeMode() ? 'on' : 'off';
-        $cli->send('&7Plugin safe mode is &b' . $state . '&7.');
+        Output::success($on
+            ? 'Plugin safe mode is on: the panel starts without plugins'
+            : 'Plugin safe mode is off: plugins load again');
     }
 }

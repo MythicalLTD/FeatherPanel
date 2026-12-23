@@ -2,6 +2,22 @@
 
 ## v1.6.1 STABLE
 
+### Added
+- **Terminal UI:** `php cli tui` opens a full-screen UI (built with php-tui) for users, servers, VDS, webspaces, nodes, roles and settings, with panel health on the first tab.
+- **More CLI commands:** `users`, `servers`, `vds`, `webspaces`, `nodes`, `roles`, `locations`, `apikeys`, `activity`, `settings`, `cache` and `info` have scriptable subcommands, most lists with `--json`, and exit with code 1 on failure.
+- **Health checks from the CLI:** `php cli health` tests the panel, the async runner and every node. `nodes health` and `nodes logs` work for game (Wings), VDS (Proxmox) and web hosting (FeatherQuilld) nodes.
+- `logs show` prints the panel logs without uploading them, `migrate status` lists pending migrations and `plugins list` shows the last problem of each plugin.
+
+### Improved
+- User changes made with the `users` command follow the same rules as the admin area: a ban needs a reason, the last full administrator cannot be locked out, and webhooks, e-mails and session sign-out are applied.
+- The older commands (`cron`, `logs`, `migrate`, `module`, `plugins`, `rebuild`, `setup`, `snapshots`, `developer`, `seedWebPlates`, `help`) share the new output and exit with code 1 on failure. The `saas` commands are unchanged.
+- `setup` no longer overwrites an existing `.env` (and its encryption key) unless `--force` is given, and then keeps a backup of it.
+- `snapshots restore` checks that the snapshot is complete before dropping any table.
+- `rebuild` asks for the database name instead of `yes`.
+
+### Removed
+- `testAsyncRunner`, replaced by `php cli runner`.
+
 ### Fixed
 - **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
 - **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.

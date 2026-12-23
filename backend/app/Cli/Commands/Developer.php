@@ -19,6 +19,10 @@ namespace App\Cli\Commands;
 
 use App\Cli\App;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Arguments;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Developer extends App implements CommandBuilder
 {
@@ -29,110 +33,47 @@ class Developer extends App implements CommandBuilder
 
     public static function execute(array $args): void
     {
-        $app = App::getInstance();
-
-        // Check if we're in a Docker container (production install)
-        // Only allow start/stop/status/logs if we're in the container
-        if (isset($args[1])) {
-            $subCommand = strtolower($args[1]);
-            if (in_array($subCommand, ['start', 'stop', 'status', 'logs'], true)) {
-                if (!self::isInDockerContainer()) {
-                    $app->send('');
-                    $app->send('&c&l╔════════════════════════════════════════════════════════════╗');
-                    $app->send('&c&l║                   ⚠️   WOAH!   ⚠️                    ║');
-                    $app->send('&c&l╚════════════════════════════════════════════════════════════╝');
-                    $app->send('');
-                    $app->send('&c&lThis command only works for production installs of FeatherPanel!');
-                    $app->send('');
-                    $app->send('&7This developer server feature is designed to run inside the');
-                    $app->send('&7Docker container environment (/var/www/html).');
-                    $app->send('');
-                    $app->send('&7Current directory: &f' . getcwd());
-                    $app->send('');
-                    $app->send('&7To use this feature, run the command from inside the');
-                    $app->send('&7FeatherPanel backend container.');
-                    $app->send('');
-                    exit;
-                }
+        $inContainer = static fn (\Closure $run): \Closure => static function (Arguments $args) use ($run): void {
+            if (!self::isInDockerContainer()) {
+                throw new CliException('This only works inside the FeatherPanel backend container (/var/www/html)');
             }
-        }
-
-        // Route to sub-commands
-        if (isset($args[1])) {
-            $subCommand = strtolower($args[1]);
-            switch ($subCommand) {
-                case 'start':
-                    self::startServer($app);
-                    break;
-                case 'stop':
-                    self::stopServer($app);
-                    break;
-                case 'status':
-                    self::checkStatus($app);
-                    break;
-                case 'logs':
-                    self::showLogs($app, $args[2] ?? 50);
-                    break;
-                default:
-                    $app->send('&cInvalid subcommand: ' . $subCommand);
-                    $app->send('&7Available subcommands: start, stop, status, logs');
-                    $app->send('&7Usage: featherpanel developer <subcommand>');
-                    break;
-            }
-        } else {
-            self::showHelp($app);
-        }
-
-        exit;
+            $run($args);
+        };
+        Subcommands::run(null, $args, self::getSubCommands(), [
+            'start' => $inContainer(self::startServer(...)),
+            'stop' => $inContainer(self::stopServer(...)),
+            'status' => $inContainer(self::checkStatus(...)),
+            'logs' => $inContainer(self::showLogs(...)),
+        ], ['lines'], [], needsPanel: false);
     }
 
     public static function getDescription(): string
     {
-        return 'Manage developer server and VS Code Tunnel (start, stop, status, logs)';
+        return 'Edit the panel from your browser through a VS Code Tunnel (Docker installs)';
     }
 
     public static function getSubCommands(): array
     {
         return [
-            'start' => 'Start the developer server and VS Code Tunnel',
-            'stop' => 'Stop the developer server and VS Code Tunnel',
-            'status' => 'Check if the developer server is running',
-            'logs' => 'Show VS Code Tunnel logs (usage: developer logs [lines])',
+            'start' => 'Install VS Code if needed and start the tunnel',
+            'stop' => 'Stop the tunnel',
+            'status' => 'Show whether the tunnel runs, and its address',
+            'logs' => 'Show the tunnel log: developer logs [lines]',
         ];
     }
 
-    private static function showHelp(App $app): void
-    {
-        $app->send($app->color1 . '&l=== FeatherPanel Developer Server ===');
-        $app->send('');
-        $app->send($app->color3 . 'Available Commands:');
-        $app->send('');
-
-        foreach (self::getSubCommands() as $command => $description) {
-            $app->send('&a' . $command . '&7: &f' . $description);
-        }
-
-        $app->send('');
-        $app->send($app->color3 . 'Examples:');
-        $app->send('&7  featherpanel developer start');
-        $app->send('&7  featherpanel developer stop');
-        $app->send('&7  featherpanel developer status');
-        $app->send('&7  featherpanel developer logs 100');
-    }
-
-    private static function startServer(App $app): void
+    private static function startServer(): void
     {
         // Check if already running
         if (self::isRunning()) {
             $pid = self::getPid();
-            $app->send('&eDeveloper server is already running (PID: ' . $pid . ')');
-            $app->send('&7Use &ffeatherpanel developer stop &7to stop it first');
+            Output::line('Developer server is already running (PID: ' . $pid . ')');
+            Output::line('Use featherpanel developer stop to stop it first');
 
             return;
         }
 
-        $app->send($app->color1 . '&lStarting Developer Server...');
-        $app->send('&7' . str_repeat('─', 50));
+        Output::line('Starting Developer Server...');
 
         // Find the setup script
         $backendDir = dirname(__DIR__, 3);
@@ -148,13 +89,7 @@ class Developer extends App implements CommandBuilder
 
         // Check if script exists
         if (!file_exists($scriptPath)) {
-            $app->send('&cError: Setup script not found');
-            $app->send('&7Expected locations:');
-            $app->send('&7  - ' . $backendDir . '/setup-code-prod.sh');
-            $app->send('&7  - /var/www/html/setup-code-prod.sh');
-            $app->send('&7  - /var/www/featherpanel/backend/setup-code-prod.sh');
-
-            return;
+            throw new CliException('The setup script setup-code-prod.sh was not found in ' . $backendDir);
         }
 
         // Make sure script is executable
@@ -167,16 +102,15 @@ class Developer extends App implements CommandBuilder
             mkdir(self::PID_DIR, 0755, true);
         }
 
-        $app->send('&7Running setup script...');
-        $app->send('&7This will install VS Code and start the tunnel.');
-        $app->send('&7You will see the authentication output below.');
-        $app->send('');
+        Output::line('Running setup script...');
+        Output::line('This will install VS Code and start the tunnel.');
+        Output::line('You will see the authentication output below.');
+        Output::line();
 
         // Run the setup script and show output in real-time
         // Use passthru to show output directly to the user
-        $app->send($app->color3 . 'Starting setup (this may take a few minutes)...');
-        $app->send('&7' . str_repeat('─', 50));
-        $app->send('');
+        Output::line('Starting setup (this may take a few minutes)...');
+        Output::line();
 
         // Flush output buffer to show messages immediately
         if (function_exists('ob_flush')) {
@@ -238,10 +172,10 @@ class Developer extends App implements CommandBuilder
                 if (file_exists($pidFile)) {
                     // Keep reading output for a bit more to show auth URL
                     // Code tunnel will output the auth URL shortly after starting
-                    $app->send('');
-                    $app->send($app->color3 . 'Tunnel process started. Waiting for authentication URL...');
-                    $app->send($app->color3 . 'Keep watching the output above for the GitHub/Microsoft auth URL!');
-                    $app->send('');
+                    Output::line();
+                    Output::line('Tunnel process started. Waiting for authentication URL...');
+                    Output::line('Keep watching the output above for the GitHub/Microsoft auth URL!');
+                    Output::line();
 
                     // Continue reading for up to 30 more seconds to catch auth URL
                     $authWaitStart = time();
@@ -273,8 +207,8 @@ class Developer extends App implements CommandBuilder
 
                 // Timeout check
                 if ((time() - $startTime) > $timeout) {
-                    $app->send('');
-                    $app->send('&cTimeout waiting for tunnel to start');
+                    Output::line();
+                    Output::line('Timeout waiting for tunnel to start');
                     proc_terminate($process);
                     break;
                 }
@@ -286,23 +220,23 @@ class Developer extends App implements CommandBuilder
             proc_close($process);
 
             // Show final status
-            $app->send('');
+            Output::line();
             if (self::isRunning()) {
                 $pid = self::getPid();
-                $app->send('&a&l✅ Developer server is running!');
-                $app->send('&7PID: &f' . $pid);
-                $app->send('&7Logs: &f' . self::LOG_FILE);
-                $app->send('');
-                $app->send($app->color3 . 'The tunnel is running in the background.');
-                $app->send($app->color3 . 'If you didn\'t see the auth URL above, check the logs:');
-                $app->send('&7  tail -f ' . self::LOG_FILE);
+                Output::line('Developer server is running!');
+                Output::line('PID: ' . $pid);
+                Output::line('Logs: ' . self::LOG_FILE);
+                Output::line();
+                Output::line('The tunnel is running in the background.');
+                Output::line('If you didn\'t see the auth URL above, check the logs:');
+                Output::line('  tail -f ' . self::LOG_FILE);
             } else {
-                $app->send('&eTunnel may still be starting. Check logs:');
-                $app->send('&7  tail -f ' . self::LOG_FILE);
+                Output::line('Tunnel may still be starting. Check logs:');
+                Output::line('  tail -f ' . self::LOG_FILE);
             }
         } else {
             // Fallback: run in background if proc_open fails
-            $app->send('&7Running in background mode...');
+            Output::line('Running in background mode...');
             exec('bash ' . escapeshellarg($scriptPath) . ' > /dev/null 2>&1 &', $output, $returnVar);
             sleep(3);
         }
@@ -312,31 +246,29 @@ class Developer extends App implements CommandBuilder
 
         if (self::isRunning()) {
             $pid = self::getPid();
-            $app->send('');
-            $app->send('&a&l✅ Developer server started successfully!');
-            $app->send('&7PID: &f' . $pid);
-            $app->send('&7Logs: &f' . self::LOG_FILE);
-            $app->send('');
-            $app->send($app->color3 . 'VS Code Tunnel is running in the background.');
-            $app->send($app->color3 . 'Check the logs for authentication URL.');
+            Output::line();
+            Output::line('Developer server started successfully!');
+            Output::line('PID: ' . $pid);
+            Output::line('Logs: ' . self::LOG_FILE);
+            Output::line();
+            Output::line('VS Code Tunnel is running in the background.');
+            Output::line('Check the logs for authentication URL.');
         } else {
-            $app->send('');
-            $app->send('&c&l❌ Failed to start developer server');
-            $app->send('&7Check the logs for more information: ' . self::LOG_FILE);
+            Output::line();
+            throw new CliException('Failed to start developer server, see ' . self::LOG_FILE);
         }
     }
 
-    private static function stopServer(App $app): void
+    private static function stopServer(): void
     {
         if (!self::isRunning()) {
-            $app->send('&eDeveloper server is not running');
+            Output::line('Developer server is not running');
 
             return;
         }
 
         $pid = self::getPid();
-        $app->send($app->color1 . '&lStopping Developer Server...');
-        $app->send('&7' . str_repeat('─', 50));
+        Output::line('Stopping Developer Server...');
 
         // Kill the process
         $killed = false;
@@ -383,22 +315,20 @@ class Developer extends App implements CommandBuilder
                 exec('cd ' . escapeshellarg($backendDir) . ' && php cli saas setsetting app_developer_mode false > /dev/null 2>&1');
             }
 
-            $app->send('&a&l✅ Developer server stopped successfully');
+            Output::line('Developer server stopped successfully');
         } else {
-            $app->send('&c&l❌ Failed to stop developer server');
-            $app->send('&7You may need to manually kill the process: kill ' . $pid);
+            throw new CliException('Failed to stop developer server, you may need to end process ' . $pid . ' yourself');
         }
     }
 
-    private static function checkStatus(App $app): void
+    private static function checkStatus(): void
     {
-        $app->send($app->color1 . '&lDeveloper Server Status');
-        $app->send('&7' . str_repeat('─', 50));
+        Output::line('Developer Server Status');
 
         if (self::isRunning()) {
             $pid = self::getPid();
-            $app->send('&a&lStatus: &fRunning');
-            $app->send('&7PID: &f' . $pid);
+            Output::line('Status: Running');
+            Output::line('PID: ' . $pid);
 
             // Check if process is actually running
             $isActive = false;
@@ -413,28 +343,28 @@ class Developer extends App implements CommandBuilder
             }
 
             if ($isActive) {
-                $app->send('&7Process: &aActive');
+                Output::line('Process: Active');
             } else {
-                $app->send('&7Process: &cNot found (stale PID file)');
+                Output::line('Process: Not found (stale PID file)');
             }
 
             if (file_exists(self::LOG_FILE)) {
                 $logSize = filesize(self::LOG_FILE);
-                $app->send('&7Log file: &f' . self::LOG_FILE . ' &7(' . self::formatBytes($logSize) . ')');
+                Output::line('Log file: ' . self::LOG_FILE . ' (' . self::formatBytes($logSize) . ')');
             }
 
             // Extract and display tunnel information
-            self::displayTunnelInfo($app);
+            self::displayTunnelInfo();
         } else {
-            $app->send('&c&lStatus: &fStopped');
+            Output::line('Status: Stopped');
         }
 
-        $app->send('');
-        $app->send('&7Use &ffeatherpanel developer start &7to start the server');
-        $app->send('&7Use &ffeatherpanel developer logs &7to view logs');
+        Output::line();
+        Output::line('Use featherpanel developer start to start the server');
+        Output::line('Use featherpanel developer logs to view logs');
     }
 
-    private static function displayTunnelInfo(App $app): void
+    private static function displayTunnelInfo(): void
     {
         $tunnelName = null;
         $tunnelUrl = null;
@@ -486,17 +416,17 @@ class Developer extends App implements CommandBuilder
 
         // Display tunnel information
         if ($tunnelName || $tunnelUrl) {
-            $app->send('');
-            $app->send($app->color2 . '&lTunnel Information:');
+            Output::line();
+            Output::line('Tunnel Information:');
 
             if ($tunnelUrl) {
-                $app->send('&7Tunnel URL: &a&l' . $tunnelUrl);
-                $app->send('&7Open this link in your browser to access VS Code remotely!');
+                Output::line('Tunnel URL: ' . $tunnelUrl);
+                Output::line('Open this link in your browser to access VS Code remotely!');
             } elseif ($tunnelName) {
                 $tunnelUrl = 'https://vscode.dev/tunnel/' . $tunnelName . '/var/www/html';
-                $app->send('&7Tunnel Name: &f' . $tunnelName);
-                $app->send('&7Tunnel URL: &a&l' . $tunnelUrl);
-                $app->send('&7Open this link in your browser to access VS Code remotely!');
+                Output::line('Tunnel Name: ' . $tunnelName);
+                Output::line('Tunnel URL: ' . $tunnelUrl);
+                Output::line('Open this link in your browser to access VS Code remotely!');
             }
 
             // Save for future reference
@@ -508,44 +438,41 @@ class Developer extends App implements CommandBuilder
                 file_put_contents(self::TUNNEL_INFO_FILE, $info);
             }
         } elseif ($authCode || $authUrl) {
-            $app->send('');
-            $app->send($app->color3 . '&lAuthentication Required:');
+            Output::line();
+            Output::line('Authentication Required:');
             if ($authUrl) {
-                $app->send('&7Visit: &a' . $authUrl);
+                Output::line('Visit: ' . $authUrl);
             }
             if ($authCode) {
-                $app->send('&7Enter code: &e&l' . $authCode);
+                Output::line('Enter code: ' . $authCode);
             }
-            $app->send('&7After authentication, the tunnel URL will appear here.');
+            Output::line('After authentication, the tunnel URL will appear here.');
         } else {
-            $app->send('');
-            $app->send($app->color3 . '&7Tunnel is starting... Check logs for authentication URL.');
-            $app->send('&7Run: &ftail -f ' . self::LOG_FILE);
+            Output::line();
+            Output::line('Tunnel is starting... Check logs for authentication URL.');
+            Output::line('Run: tail -f ' . self::LOG_FILE);
         }
     }
 
-    private static function showLogs(App $app, int $lines = 50): void
+    private static function showLogs(Arguments $args): void
     {
+        $lines = ctype_digit($args->positional(0) ?? '') ? max(1, (int) $args->positional(0)) : 50;
         if (!file_exists(self::LOG_FILE)) {
-            $app->send('&cLog file not found: ' . self::LOG_FILE);
-            $app->send('&7The developer server may not have been started yet');
-
-            return;
+            throw new CliException('There is no log yet, the tunnel has not been started');
         }
 
-        $app->send($app->color1 . '&lVS Code Tunnel Logs (last ' . $lines . ' lines)');
-        $app->send('&7' . str_repeat('─', 50));
-        $app->send('');
+        Output::line('VS Code Tunnel Logs (last ' . $lines . ' lines)');
+        Output::line();
 
         $logContent = shell_exec('tail -n ' . escapeshellarg($lines) . ' ' . escapeshellarg(self::LOG_FILE));
         if ($logContent) {
-            $app->send('&7' . $logContent);
+            Output::log(explode("\n", rtrim($logContent)));
         } else {
-            $app->send('&7Log file is empty');
+            Output::line('Log file is empty');
         }
 
-        $app->send('');
-        $app->send('&7Full log file: &f' . self::LOG_FILE);
+        Output::line();
+        Output::line('Full log file: ' . self::LOG_FILE);
     }
 
     private static function isRunning(): bool
