@@ -17,7 +17,6 @@
 
 namespace App\Controllers\Admin;
 
-use App\App;
 use App\Chat\User;
 use App\Chat\Server;
 use App\Chat\Ticket;
@@ -30,7 +29,6 @@ use App\Chat\TicketPriority;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Chat\TicketAttachment;
-use App\Config\ConfigInterface;
 use App\CloudFlare\CloudFlareRealIP;
 use App\Plugins\Events\Events\TicketEvent;
 use Symfony\Component\HttpFoundation\Request;

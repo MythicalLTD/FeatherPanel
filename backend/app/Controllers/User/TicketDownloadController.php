@@ -1,17 +1,32 @@
 <?php
 
+/*
+ * This file is part of FeatherPanel.
+ *
+ * Copyright (C) 2025 MythicalSystems Studios
+ * Copyright (C) 2025 FeatherPanel Contributors
+ * Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * See the LICENSE file or <https://www.gnu.org/licenses/>.
+ */
+
 namespace App\Controllers\User;
 
 use App\Chat\Ticket;
-use App\Chat\TicketAttachment;
 use App\Chat\TicketMessage;
 use App\Helpers\ApiResponse;
-use App\Helpers\TicketAttachmentAccess;
+use App\Chat\TicketAttachment;
 use App\Helpers\UploadedFileType;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\Helpers\TicketAttachmentAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class TicketDownloadController
 {

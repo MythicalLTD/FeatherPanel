@@ -1,13 +1,28 @@
 <?php
 
+/*
+ * This file is part of FeatherPanel.
+ *
+ * Copyright (C) 2025 MythicalSystems Studios
+ * Copyright (C) 2025 FeatherPanel Contributors
+ * Copyright (C) 2025 Cassian Gherman (aka NaysKutzu)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * See the LICENSE file or <https://www.gnu.org/licenses/>.
+ */
+
 namespace App\Tests\Services\Tickets;
 
-use App\Chat\TicketAttachment;
 use App\Chat\Database;
-use App\Controllers\User\TicketDownloadController;
-use App\Helpers\TicketAttachmentAccess;
+use App\Chat\TicketAttachment;
 use PHPUnit\Framework\TestCase;
+use App\Helpers\TicketAttachmentAccess;
 use Symfony\Component\HttpFoundation\Request;
+use App\Controllers\User\TicketDownloadController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class TicketAttachmentSecurityTest extends TestCase
@@ -83,7 +98,7 @@ final class TicketAttachmentSecurityTest extends TestCase
         $name = 'security-test-' . bin2hex(random_bytes(8)) . '.txt';
         file_put_contents($directory . $name, 'fixture');
         $pdo->prepare('INSERT INTO featherpanel_ticket_attachments VALUES (1, 10, 20, 1, ?, ?, ?)')
-            ->execute(['ticket-attachments/' . $name, "report.txt", 'text/plain']);
+            ->execute(['ticket-attachments/' . $name, 'report.txt', 'text/plain']);
         $property = new \ReflectionProperty(Database::class, 'sharedPdo');
         $previous = $property->getValue();
         $property->setValue(null, $pdo);
