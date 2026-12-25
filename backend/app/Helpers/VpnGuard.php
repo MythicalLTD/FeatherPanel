@@ -26,6 +26,7 @@ use App\Plugins\Events\Events\AuthEvent;
 use App\Services\AbuseIPDB\AbuseIPDBService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\VpnDetection\ProxyCheckService;
+use App\Services\VpnDetection\VpnDetectionIoService;
 
 /**
  * Blocks registration and sign-in from VPN, proxy and Tor addresses.
@@ -33,6 +34,9 @@ use App\Services\VpnDetection\ProxyCheckService;
 class VpnGuard
 {
     public const ERROR_CODE = 'VPN_NOT_ALLOWED';
+
+    public const PROVIDER_PROXYCHECK = 'proxycheck';
+    public const PROVIDER_VPNDETECTION = 'vpndetection';
 
     public const SCOPE_REGISTER = 'register';
     public const SCOPE_REGISTER_AND_LOGIN = 'register_and_login';
@@ -123,7 +127,8 @@ class VpnGuard
      */
     private static function lookup(string $ip): string
     {
-        $cacheKey = 'vpn_check_' . $ip;
+        $provider = self::setting(ConfigInterface::VPN_DETECTION_PROVIDER, self::PROVIDER_PROXYCHECK);
+        $cacheKey = 'vpn_check_' . $provider . '_' . $ip;
         $cached = Cache::get($cacheKey);
         if (is_string($cached)) {
             return $cached;
@@ -132,7 +137,8 @@ class VpnGuard
             return '';
         }
 
-        $result = (new ProxyCheckService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, '')));
+        $service = $provider === self::PROVIDER_VPNDETECTION ? new VpnDetectionIoService() : new ProxyCheckService();
+        $result = $service->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, '')));
         if (!$result['success']) {
             App::getInstance(true)->getLogger()->warning('VPN detection skipped, lookup failed: ' . $result['error']);
             Cache::put(self::OUTAGE_CACHE_KEY, true, self::OUTAGE_CACHE_MINUTES);
