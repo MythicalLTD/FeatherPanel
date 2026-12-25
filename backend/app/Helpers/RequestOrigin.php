@@ -133,7 +133,7 @@ final class RequestOrigin
         if (!in_array(strtoupper($request->getMethod()), self::UNSAFE_METHODS, true)) {
             return false;
         }
-        if (!str_starts_with($request->getPathInfo(), '/api/')) {
+        if (!str_starts_with(rawurldecode($request->getPathInfo()), '/api/')) {
             return false;
         }
         if (!$request->cookies->has(self::SESSION_COOKIE)) {

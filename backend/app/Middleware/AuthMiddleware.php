@@ -71,7 +71,8 @@ class AuthMiddleware implements MiddlewareInterface
             // Impersonation: swap in the target for this request, keep the admin for audit.
             if (isset($_COOKIE[\App\Helpers\Impersonation::COOKIE])) {
                 $impersonation = \App\Helpers\Impersonation::resolve($userInfo);
-                $path = $request->getPathInfo();
+                // The router matches the decoded path, so compare the same form.
+                $path = rawurldecode($request->getPathInfo());
                 if ($path === '/api/user/auth/logout') {
                     // Ending the session also ends impersonation; log with the target when known.
                     \App\Helpers\Impersonation::stop($userInfo, is_array($impersonation) ? $impersonation['target'] : null);
@@ -365,7 +366,8 @@ class AuthMiddleware implements MiddlewareInterface
         if ($scopes === null || $scopes === []) {
             return null;
         }
-        $path = $request->getPathInfo();
+        // The router matches the decoded path, so compare the same form.
+        $path = rawurldecode($request->getPathInfo());
         if (str_starts_with($path, '/api/client')) {
             // Calagopus compat API: scopes are enforced per endpoint inside the controller.
             return null;

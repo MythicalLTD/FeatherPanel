@@ -1399,7 +1399,7 @@ class App
             }
 
             // Disabled panel modules refuse their API before any controller runs.
-            $moduleRefusal = ModuleGate::check($request->getPathInfo());
+            $moduleRefusal = ModuleGate::check(rawurldecode($request->getPathInfo()));
             if ($moduleRefusal !== null) {
                 $moduleRefusal->headers->set('X-Request-ID', RequestContext::id());
                 SentryTelemetry::finishRequest($moduleRefusal->getStatusCode());

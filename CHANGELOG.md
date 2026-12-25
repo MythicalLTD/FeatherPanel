@@ -29,6 +29,7 @@
 - Impersonating a user no longer marks the staff member as a possible alt account of that user, including for past impersonations. The IP address is still logged.
 - The admin WebSpace edit page only offered static WebPlates, and saving it changed an empty document root to `public`.
 - Switching a WebSpace to another WebPlate now also applies the document root of the new WebPlate, and switches the web node would refuse are rejected before anything is saved.
+- API key permissions and other path-based checks now also apply when the request path contains percent-encoded characters.
 - **Security:** password, passkey and e-mail code sign-in no longer reveal that an account is banned before the sign-in is verified.
 - **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
 - **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.

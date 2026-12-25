@@ -305,7 +305,7 @@ class KnowledgebaseController
 
     private function isPublicKnowledgebaseRequest(Request $request): bool
     {
-        return str_starts_with($request->getPathInfo(), '/api/knowledgebase');
+        return str_starts_with(rawurldecode($request->getPathInfo()), '/api/knowledgebase');
     }
 
     private function canAccessKnowledgebase(Request $request, ?string $feature = null): bool

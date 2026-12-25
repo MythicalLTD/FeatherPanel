@@ -295,7 +295,8 @@ class ApiKeyPermissions
      */
     public static function areaDenied(Request $request, array $keyPermissions): ?Response
     {
-        $path = $request->getPathInfo();
+        // The router matches the decoded path, so compare the same form.
+        $path = rawurldecode($request->getPathInfo());
         if (str_starts_with($path, '/api/admin')) {
             return null;
         }
