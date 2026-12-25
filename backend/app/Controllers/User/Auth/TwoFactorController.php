@@ -20,6 +20,7 @@ namespace App\Controllers\User\Auth;
 use App\App;
 use App\Chat\User;
 use App\Chat\Activity;
+use App\Helpers\VpnGuard;
 use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -356,6 +357,11 @@ class TwoFactorController
 
         AccountLockoutHelper::clear($lockoutId);
         TwoFactorChallengeHelper::clear($challenge);
+
+        $vpnResponse = VpnGuard::denyLogin($userInfo);
+        if ($vpnResponse !== null) {
+            return $vpnResponse;
+        }
 
         // Logging in cancels a pending self-service account deletion request
         if (\App\Services\User\UserDeletionService::hasPendingDeletion($userInfo)) {

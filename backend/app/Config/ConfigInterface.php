@@ -169,6 +169,16 @@ interface ConfigInterface
     public const ABUSEIPDB_REGISTER_ACTION = 'abuseipdb_register_action';
 
     /**
+     * VPN and proxy detection (https://proxycheck.io/api/).
+     */
+    public const VPN_DETECTION_ENABLED = 'vpn_detection_enabled';
+    public const VPN_DETECTION_API_KEY = 'vpn_detection_api_key';
+    /** What is blocked: register_and_login | register */
+    public const VPN_DETECTION_SCOPE = 'vpn_detection_scope';
+    /** IPs and CIDR ranges that are never blocked. */
+    public const VPN_DETECTION_ALLOWED_IPS = 'vpn_detection_allowed_ips';
+
+    /**
      * Email Login (Passwordless authentication with 6-digit OTP).
      */
     public const EMAIL_LOGIN_ENABLED = 'email_login_enabled';

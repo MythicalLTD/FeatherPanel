@@ -22,6 +22,7 @@ use App\Chat\User;
 use App\Cache\Cache;
 use App\Chat\Activity;
 use App\Chat\SsoIdentity;
+use App\Helpers\VpnGuard;
 use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
@@ -384,6 +385,9 @@ class SsoController
             }
             if (User::getUserByEmail($verifiedEmail) !== null) {
                 return self::errorRedirect('sso_email_in_use', false);
+            }
+            if (VpnGuard::blocksRegistration()) {
+                return self::errorRedirect('vpn_not_allowed', false);
             }
             $user = self::provisionUser($profile, self::label($provider));
             if ($user === null) {

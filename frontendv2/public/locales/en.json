@@ -1619,6 +1619,7 @@
             "VM_NODE_IP_UPDATE_FAILED": "Couldn't update VM node IP",
             "VM_NODE_NOT_FOUND": "VM node not found",
             "VM_NODE_UPDATE_FAILED": "Couldn't update VM node",
+            "VPN_NOT_ALLOWED": "VPN and proxy connections aren't allowed. Turn yours off and try again.",
             "WARN_FAILED": "Couldn't send warning",
             "WEBAUTHN_INVALID": "Invalid credential type",
             "WEBAUTHN_VERIFICATION_FAILED": "Passkey verification failed.",
@@ -14525,6 +14526,26 @@
                         "auto_ban": "Create account and auto-ban"
                     }
                 },
+                "vpn_detection_enabled": {
+                    "label": "Block VPNs and proxies",
+                    "description": "Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to proxycheck.io. Full administrators can always sign in."
+                },
+                "vpn_detection_api_key": {
+                    "label": "proxycheck.io API key",
+                    "description": "Optional. Free accounts at https://proxycheck.io can check 1,000 addresses per day, without a key it is 100. When the limit is reached, users are let through."
+                },
+                "vpn_detection_scope": {
+                    "label": "What to block",
+                    "description": "Block VPN and proxy users from registering only, or from signing in too.",
+                    "options": {
+                        "register_and_login": "Registration and sign-in",
+                        "register": "Registration only"
+                    }
+                },
+                "vpn_detection_allowed_ips": {
+                    "label": "Allowed IP addresses",
+                    "description": "IP addresses and CIDR ranges that are never blocked, one per line. Use this for company VPNs."
+                },
                 "telemetry": {
                     "label": "Send telemetry",
                     "description": "Send daily aggregate counts to Umami: resource totals, backup outcomes, scheduling, databases, shared access, API keys, SSH keys, mounts, tickets, mailboxes, and feature usage over the last 30 days. No installation identifiers or individual activity records are sent. The collector receives the server connection IP. Also controls the optional browser usage statistics: when on, the cookie banner also asks for usage stats and nothing is sent from the browser unless the user accepts. Session recordings and external error reporting remain disabled. Disable to stop reports and hide the banner."
@@ -15298,6 +15319,10 @@
                     "abuseipdb": {
                         "title": "AbuseIPDB",
                         "description": "Block registrations from abusive IPs."
+                    },
+                    "vpn_detection": {
+                        "title": "VPN & proxy detection",
+                        "description": "Block registration and sign-in from VPNs and proxies."
                     },
                     "avatars": {
                         "title": "Avatars",

@@ -20,6 +20,7 @@ namespace App\Controllers\User\Auth;
 use App\App;
 use App\Chat\User;
 use App\Chat\Activity;
+use App\Helpers\VpnGuard;
 use App\Helpers\UUIDUtils;
 use App\Chat\UserPreference;
 use App\Helpers\ApiResponse;
@@ -246,6 +247,23 @@ class RegisterController
             }
 
             return $ipBanResponse;
+        }
+
+        if (VpnGuard::blocksRegistration($clientIp)) {
+            global $eventManager;
+            if (isset($eventManager)) {
+                $eventManager->emit(
+                    AuthEvent::onAuthRegistrationFailed(),
+                    [
+                        'email' => $data['email'],
+                        'username' => $data['username'],
+                        'reason' => VpnGuard::ERROR_CODE,
+                        'ip_address' => $clientIp,
+                    ]
+                );
+            }
+
+            return VpnGuard::response();
         }
 
         $abuseDecision = AbuseIPDBRegistrationGuard::evaluate($clientIp);

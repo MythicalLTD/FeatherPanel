@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\User;
 use App\Cache\Cache;
 use App\Chat\SsoIdentity;
+use App\Helpers\VpnGuard;
 use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -376,6 +377,9 @@ class OidcController
         $isNewUser = false;
         if (!$user) {
             $isNewUser = true;
+            if (VpnGuard::blocksRegistration()) {
+                return new RedirectResponse('/auth/login?error=vpn_not_allowed');
+            }
             $user = $this->autoProvisionUser($claims, $email, $providerId, $subject);
             if (!$user) {
                 return new RedirectResponse('/auth/login?error=oidc_provision_failed');

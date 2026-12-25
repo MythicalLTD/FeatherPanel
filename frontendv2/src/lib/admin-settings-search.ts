@@ -89,6 +89,7 @@ const ADMIN_SETTING_WORD_CASE: Record<string, string> = {
     turnstile: 'Turnstile',
     recaptcha: 'reCAPTCHA',
     abuseipdb: 'AbuseIPDB',
+    vpn: 'VPN',
     featherpanel: 'FeatherPanel',
     featherwings: 'FeatherWings',
     featherquilld: 'FeatherQuilld',

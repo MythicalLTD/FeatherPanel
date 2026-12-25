@@ -22,6 +22,7 @@ use App\Chat\Role;
 use App\Chat\User;
 use App\Chat\Activity;
 use App\Chat\SsoToken;
+use App\Helpers\VpnGuard;
 use App\Helpers\AccountBan;
 use App\Chat\UserPreference;
 use App\Helpers\ApiResponse;
@@ -386,6 +387,11 @@ class LoginController
     public function completeLogin(array $userInfo, ?string $redirectTo = null): Response
     {
         $app = App::getInstance(true);
+
+        $vpnResponse = VpnGuard::denyLogin($userInfo);
+        if ($vpnResponse !== null) {
+            return $vpnResponse;
+        }
 
         // Logging in cancels a pending self-service account deletion request
         if (\App\Services\User\UserDeletionService::hasPendingDeletion($userInfo)) {

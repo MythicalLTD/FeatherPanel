@@ -74,6 +74,7 @@ const ssoLoginErrorKeys: Record<string, string> = {
     sso_registration_failed: 'auth.ssoErrors.registrationFailed',
     sso_account_unavailable: 'auth.ssoErrors.accountUnavailable',
     sso_user_banned: 'auth.ssoErrors.userBanned',
+    vpn_not_allowed: 'errors.codes.VPN_NOT_ALLOWED',
     oidc_user_not_found: 'auth.ssoErrors.accountNotLinked',
     oidc_provision_failed: 'auth.ssoErrors.registrationFailed',
     oidc_email_not_verified: 'auth.ssoErrors.emailNotVerified',
