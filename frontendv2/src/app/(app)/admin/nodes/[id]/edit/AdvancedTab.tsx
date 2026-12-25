@@ -23,6 +23,7 @@ import { supportsDaemonFeature, type DaemonCapabilitiesMap } from '@/lib/daemonC
 
 import { type NodeForm } from './page';
 import { AllocationFirewallCard } from './AllocationFirewallCard';
+import { NetworkManagerCard } from './NetworkManagerCard';
 
 interface AdvancedTabProps {
     nodeId: string;
@@ -38,6 +39,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
     const showInstallExitCode = supportsDaemonFeature(capabilities, 'install_exit_code', form.daemon_type);
     const showCpuShares = supportsDaemonFeature(capabilities, 'cpu_shares', form.daemon_type);
     const showAllocationFirewall = supportsDaemonFeature(capabilities, 'allocation_firewall', form.daemon_type);
+    const showNetworkManager = supportsDaemonFeature(capabilities, 'network_manager', form.daemon_type);
 
     return (
         <div className='space-y-6'>
@@ -176,6 +178,7 @@ export function AdvancedTab({ nodeId, form, setForm, errors, capabilities }: Adv
                 </div>
             </PageCard>
             {showAllocationFirewall ? <AllocationFirewallCard nodeId={nodeId} form={form} setForm={setForm} /> : null}
+            {showNetworkManager ? <NetworkManagerCard nodeId={nodeId} /> : null}
         </div>
     );
 }
