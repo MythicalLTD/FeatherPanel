@@ -39,6 +39,7 @@ final class WebhookPayloads
             'status' => self::str($server['status'] ?? null),
             'suspended' => self::bool($server['suspended'] ?? null),
             'suspension_reason' => self::str($server['suspension_reason'] ?? null),
+            'suspension_expires_at' => self::str($server['suspension_expires_at'] ?? null),
             'owner_id' => self::int($server['owner_id'] ?? null),
             'is_system' => self::bool($server['is_system'] ?? null),
             'node_id' => self::int($server['node_id'] ?? null),
@@ -85,6 +86,7 @@ final class WebhookPayloads
             'last_name' => self::str($user['last_name'] ?? null),
             'role_id' => self::int($user['role_id'] ?? null),
             'banned' => self::bool($user['banned'] ?? null),
+            'ban_expires_at' => self::str($user['ban_expires_at'] ?? null),
             'two_fa_enabled' => self::bool($user['two_fa_enabled'] ?? null),
             'first_seen' => self::str($user['first_seen'] ?? null),
         ], $extra);
@@ -126,6 +128,7 @@ final class WebhookPayloads
             'hostname' => self::str($vds['hostname'] ?? null),
             'status' => self::str($vds['status'] ?? null),
             'suspended' => self::bool($vds['suspended'] ?? null),
+            'suspension_expires_at' => self::str($vds['suspension_expires_at'] ?? null),
             'ip_address' => self::str($vds['ip_address'] ?? null),
             'plan_id' => self::int($vds['plan_id'] ?? null),
             'template_id' => self::int($vds['template_id'] ?? null),

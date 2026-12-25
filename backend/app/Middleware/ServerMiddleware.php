@@ -19,6 +19,7 @@ namespace App\Middleware;
 
 use App\App;
 use App\Chat\Server;
+use App\Helpers\TimeHelper;
 use App\Helpers\ApiResponse;
 use App\Helpers\ServerGateway;
 use App\Helpers\SubuserPermissionChecker;
@@ -72,7 +73,12 @@ class ServerMiddleware implements MiddlewareInterface
         }
 
         if (isset($server['suspended']) && $server['suspended'] == 1) {
-            return ApiResponse::error('Sorry, but you can\'t access servers while they are suspended.', 'SERVER_SUSPENDED', 403, []);
+            return ApiResponse::error('Sorry, but you can\'t access servers while they are suspended.', 'SERVER_SUSPENDED', 403, [
+                'name' => $server['name'] ?? null,
+                'reason' => $server['suspension_reason'] ?? null,
+                'suspended_at' => TimeHelper::toIso8601($server['suspended_at'] ?? null),
+                'expires_at' => TimeHelper::toIso8601($server['suspension_expires_at'] ?? null),
+            ]);
         }
 
         $requiredPermission = $request->attributes->get('subuser_permission');

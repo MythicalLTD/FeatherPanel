@@ -18,6 +18,7 @@
 namespace App\Services\Storage\Providers;
 
 use GuzzleHttp\Client;
+use App\Helpers\PinnedStream;
 use GuzzleHttp\Psr7\Response;
 use App\Chat\UserStorageDestination;
 use App\Services\Storage\EndpointGuard;
@@ -246,9 +247,12 @@ class WebDavProvider extends RelayProvider
     {
         $config = UserStorageDestination::config($dest);
         // Same address checks as S3 endpoints, pinned for this request (no redirects).
-        $client = new Client(['http_errors' => false, 'allow_redirects' => false, 'connect_timeout' => 10, 'timeout' => 120] + EndpointGuard::pin([(string) $config['url']]));
+        $options += ['auth' => [(string) $config['username'], (string) $config['password']], 'http_errors' => false, 'allow_redirects' => false, 'connect_timeout' => 10, 'timeout' => 120]
+            + EndpointGuard::pin([(string) $config['url']]);
         try {
-            return $client->request($method, $url, $options + ['auth' => [(string) $config['username'], (string) $config['password']]]);
+            return !empty($options['stream'])
+                ? PinnedStream::request($method, $url, $options)
+                : (new Client())->request($method, $url, $options);
         } catch (\Throwable $e) {
             throw new StorageException('Could not reach the WebDAV server: ' . $e->getMessage(), 'PROVIDER_UNREACHABLE', 502);
         }

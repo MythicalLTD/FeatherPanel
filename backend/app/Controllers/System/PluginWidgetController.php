@@ -355,7 +355,7 @@ class PluginWidgetController
         if (strpos($component, 'userUuid=') === false) {
             if (isset($_COOKIE['remember_token'])) {
                 $userInfo = User::getUserByRememberToken($_COOKIE['remember_token']);
-                if ($userInfo != null && $userInfo['banned'] != 'true') {
+                if ($userInfo != null && !\App\Helpers\AccountBan::isActive($userInfo)) {
                     $queryParams['userUuid'] = $userInfo['uuid'];
                 } else {
                     $queryParams['userUuid'] = 'notAuthenticated';

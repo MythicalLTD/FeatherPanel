@@ -19,79 +19,74 @@ namespace App\Cli\Commands;
 
 use App\Cli\App;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Subcommands;
 use App\Cli\Utils\PluginCommandLocator;
 
 class Help extends App implements CommandBuilder
 {
     public static function execute(array $args): void
     {
-        $cmd = self::getInstance();
-
-        // Use simple ASCII bars and basic MC color codes (ampersand codes, as above)
-        $cmd->send('&8' . str_repeat('-', 60));
-        $cmd->send($cmd->color1 . '&lFeatherPanel &7Help Menu');
-        $cmd->send('');
-
-        $commands = scandir(__DIR__);
-
-        foreach ($commands as $command) {
-            if ($command === '.' || $command === '..' || $command === 'Command.php') {
-                continue;
+        $commands = [];
+        foreach (glob(__DIR__ . '/*.php') ?: [] as $file) {
+            $name = basename($file, '.php');
+            $class = "App\\Cli\\Commands\\$name";
+            if (is_subclass_of($class, CommandBuilder::class)) {
+                $commands[lcfirst($name)] = $class;
             }
-
-            $commandName = str_replace('.php', '', $command);
-            $commandClass = "App\\Cli\\Commands\\$commandName";
-            $commandFile = __DIR__ . "/$commandName.php";
-
-            require_once $commandFile;
-
-            if (!class_exists($commandClass)) {
-                continue;
-            }
-
-            $desc = $commandClass::getDescription();
-            $cmdKey = lcfirst($commandName);
-            $subCommands = $commandClass::getSubCommands();
-
-            // FeatherPanel style: primary = aqua (&b), accent = gold (&6), secondary = gray (&7), desc = white (&f)
-            $cmd->send($cmd->color1 . '/' . $cmd->color2 . $cmdKey . $cmd->color3 . ': &f' . $desc);
-
-            if (!empty($subCommands)) {
-                foreach ($subCommands as $subCommand => $subDesc) {
-                    $cmd->send('     ' . $cmd->color2 . '-' . $cmd->color3 . " &a{$cmdKey} &e{$subCommand}&7: &f{$subDesc}");
-                }
+        }
+        $plugins = [];
+        foreach (PluginCommandLocator::listCommandFiles() as $file) {
+            $class = PluginCommandLocator::loadCommand($file);
+            if ($class !== null) {
+                $plugins[lcfirst($file['name'])] = $class;
             }
         }
 
-        $cmd->send('');
-        $cmd->send($cmd->color1 . 'Plugins:');
-        foreach (PluginCommandLocator::listCommandFiles() as $command) {
-            $commandClass = PluginCommandLocator::loadCommand($command);
-            if ($commandClass === null) {
-                continue;
+        $topic = lcfirst((string) ($args[1] ?? ''));
+        $class = $plugins[$topic] ?? $commands[$topic] ?? null;
+        if ($class !== null) {
+            Output::line($class::getDescription());
+            if ($class::getSubCommands() !== []) {
+                Output::line();
+                Subcommands::help($topic, $class::getSubCommands());
             }
-            $plugin = $command['plugin'];
-            $desc = $commandClass::getDescription();
-            $cmdKey = lcfirst($command['name']);
-            $subCommands = $commandClass::getSubCommands();
-            $cmd->send($cmd->color3 . '[' . $plugin . '] ' . $cmd->color1 . '/' . $cmd->color2 . $cmdKey . $cmd->color3 . ': &f' . $desc);
-            if (!empty($subCommands)) {
-                foreach ($subCommands as $subCommand => $subDesc) {
-                    $cmd->send('     ' . $cmd->color2 . '-' . $cmd->color3 . " {$cmdKey} {$subCommand}&7: &f{$subDesc}");
-                }
-            }
+
+            return;
         }
-        $cmd->send('');
-        $cmd->send($cmd->color2 . str_repeat('-', 60));
+        if ($topic !== '') {
+            Output::error("Unknown command \"$topic\"");
+            exit(1);
+        }
+
+        Output::line('Usage: php cli <command> [subcommand] [options]');
+        Output::line();
+        self::section('Commands', $commands);
+        self::section('Plugin commands', $plugins);
+        Output::line('Run "php cli help <command>" to see what a command can do, or "php cli tui" for the full-screen UI.');
     }
 
     public static function getDescription(): string
     {
-        return 'Get help for all commands';
+        return 'List all commands, or explain one: help [command]';
     }
 
     public static function getSubCommands(): array
     {
         return [];
+    }
+
+    /** @param array<string, class-string> $commands */
+    private static function section(string $title, array $commands): void
+    {
+        if ($commands === []) {
+            return;
+        }
+        $width = max(array_map(mb_strwidth(...), array_keys($commands)));
+        Output::line(Output::style($title, '1'));
+        foreach ($commands as $name => $class) {
+            Output::line('  ' . Output::style(str_pad($name, $width), '36') . '  ' . Output::clean(preg_replace('/&[0-9a-fk-or]/i', '', $class::getDescription())));
+        }
+        Output::line();
     }
 }

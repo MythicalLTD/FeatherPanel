@@ -85,7 +85,7 @@ export function AuthAlert({
                 className,
             )}
         >
-            <div>{children}</div>
+            <div className='break-words whitespace-pre-line'>{children}</div>
             {action ? <div className='mt-3'>{action}</div> : null}
         </div>
     );

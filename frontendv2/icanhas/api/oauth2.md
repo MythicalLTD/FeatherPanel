@@ -62,7 +62,7 @@ Deny: `POST …/authorize/deny` with the same body.
 callbackurl#public_key=fp_…&private_key=fp_…&token_type=featherpanel_api_key&issued_at=…&authorization_code=fpoauthcode_…
 ```
 
-**`mode=server`** - panel POSTs JSON to `callbackurl`; user stays on the panel success page.
+**`mode=server`** - panel POSTs JSON to `callbackurl`; user stays on the panel success page. The URL must be `https://` on a public address (no custom schemes). Answer with a 2xx status directly: redirects are not followed and your response body is ignored.
 
 Optional one-time exchange (public):
 

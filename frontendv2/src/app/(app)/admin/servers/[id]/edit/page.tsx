@@ -164,6 +164,7 @@ export default function EditServerPage() {
     const [isSuspended, setIsSuspended] = useState(false);
     const [suspensionReason, setSuspensionReason] = useState<string | null>(null);
     const [suspendedAt, setSuspendedAt] = useState<string | null>(null);
+    const [suspensionExpiresAt, setSuspensionExpiresAt] = useState<string | null>(null);
     const [suspendedBy, setSuspendedBy] = useState<{ uuid?: string | null; username?: string | null } | null>(null);
     const [serverStatus, setServerStatus] = useState<string | null>(null);
 
@@ -485,6 +486,7 @@ export default function EditServerPage() {
                 setIsSuspended(Boolean(server.suspended));
                 setSuspensionReason(server.suspension_reason ?? null);
                 setSuspendedAt(server.suspended_at ?? null);
+                setSuspensionExpiresAt(server.suspension_expires_at ?? null);
                 setSuspendedBy(server.suspended_by ?? null);
                 setServerStatus(server.status ?? null);
                 setNode(serverNode || null);
@@ -1246,6 +1248,7 @@ export default function EditServerPage() {
                             isSuspended={isSuspended}
                             suspensionReason={suspensionReason}
                             suspendedAt={suspendedAt}
+                            suspensionExpiresAt={suspensionExpiresAt}
                             suspendedBy={suspendedBy}
                             currentNodeId={node?.id}
                             daemonType={node?.daemon_type}

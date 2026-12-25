@@ -18,6 +18,7 @@
 namespace App\Cli;
 
 use App\Cli\Commands\Help;
+use App\Cli\Support\Output;
 use App\Cli\Utils\PluginCommandLocator;
 
 class App extends Utils\MinecraftColorCodeSupport
@@ -108,6 +109,10 @@ class App extends Utils\MinecraftColorCodeSupport
         $commandFile = __DIR__ . "/Commands/$commandName.php";
 
         if (!file_exists($commandFile)) {
+            if (!in_array($commandName, ['', '--help', '-h'], true)) {
+                Output::error('Unknown command "' . lcfirst($commandName) . '". Run "php cli help" to list them');
+                exit(1);
+            }
             Help::execute([]);
 
             return;

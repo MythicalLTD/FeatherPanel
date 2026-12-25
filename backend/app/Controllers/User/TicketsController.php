@@ -652,38 +652,6 @@ class TicketsController
             );
         }
 
-        // Create attachments directory if it doesn't exist
-
-        $attachmentsDir = APP_PUBLIC . '/attachments/';
-        if (!is_dir($attachmentsDir)) {
-            mkdir($attachmentsDir, 0755, true);
-        }
-
-        // Generate unique filename with sanitized extension
-        $sanitizedBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', pathinfo($originalName, PATHINFO_FILENAME));
-        // Attachments are served from public/: the name must not be guessable
-        // (uniqid() is just the upload time in microseconds).
-        $filename = bin2hex(random_bytes(16)) . '_ticket_' . $sanitizedBase . '.' . $originalExtension;
-        $filePath = $attachmentsDir . $filename;
-
-        // Move uploaded file
-        try {
-            $file->move($attachmentsDir, $filename);
-
-            // Set safe file permissions (read-only for owner and group, no execute)
-            // This prevents accidental execution even if PHP execution is somehow enabled
-            @chmod($filePath, 0644);
-        } catch (\Exception $e) {
-            return ApiResponse::error('Failed to save file: ' . $e->getMessage(), 'SAVE_FAILED', 500);
-        }
-
-        // Use detected MIME type for storage
-        $mimeType = $detectedMimeType;
-
-        // Generate URL
-        $baseUrl = $config->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
-        $url = $baseUrl . '/attachments/' . $filename;
-
         // Get message ID if provided (from FormData)
         $messageId = null;
         if ($request->request->has('message_id')) {
@@ -704,18 +672,49 @@ class TicketsController
             }
         }
 
+        // Create attachments directory if it doesn't exist
+
+        $attachmentsDir = TicketAttachment::storageDirectory();
+        if (!is_dir($attachmentsDir)) {
+            mkdir($attachmentsDir, 0750, true);
+        }
+
+        // Generate unique filename with sanitized extension
+        $sanitizedBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', pathinfo($originalName, PATHINFO_FILENAME));
+        $filename = bin2hex(random_bytes(16)) . '_ticket_' . $sanitizedBase . '.' . $originalExtension;
+        $filePath = $attachmentsDir . $filename;
+
+        // Move uploaded file
+        try {
+            $file->move($attachmentsDir, $filename);
+
+            @chmod($filePath, 0640);
+        } catch (\Exception $e) {
+            return ApiResponse::error('Failed to save file: ' . $e->getMessage(), 'SAVE_FAILED', 500);
+        }
+
+        // Use detected MIME type for storage
+        $mimeType = $detectedMimeType;
+
         // Create attachment record
         $attachmentData = [
             'ticket_id' => (int) $ticket['id'],
             'message_id' => $messageId,
             'file_name' => $originalName,
-            'file_path' => 'attachments/' . $filename,
+            'file_path' => 'ticket-attachments/' . $filename,
             'file_size' => $fileSize,
             'file_type' => $mimeType,
             'user_downloadable' => true,
         ];
 
-        $attachmentId = TicketAttachment::create($attachmentData);
+        try {
+            $attachmentId = TicketAttachment::create($attachmentData);
+        } catch (\Throwable $e) {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+            throw $e;
+        }
         if (!$attachmentId) {
             // Clean up uploaded file if database insert fails
             if (file_exists($filePath)) {
@@ -726,7 +725,7 @@ class TicketsController
         }
 
         $attachment = TicketAttachment::getById($attachmentId);
-        $attachment['url'] = $url;
+        $attachment['url'] = TicketAttachment::downloadUrl((int) $attachmentId);
 
         return ApiResponse::success(['attachment' => $attachment], 'Attachment uploaded successfully', 201);
     }
@@ -1178,15 +1177,8 @@ class TicketsController
         // Get attachments for this message
         if (isset($message['id'])) {
             $attachments = TicketAttachment::getAll(null, (int) $message['id'], 100, 0);
-            $baseUrl = App::getInstance(true)->getConfig()->getSetting(ConfigInterface::APP_URL, 'https://featherpanel.mythical.systems');
             foreach ($attachments as &$attachment) {
-                // Ensure file_path is just the filename (not a full path)
-                $filePath = $attachment['file_path'];
-                // Remove leading slash if present
-                $filePath = ltrim($filePath, '/');
-                // Remove 'attachments/' prefix if present
-                $filePath = preg_replace('#^attachments/#', '', $filePath);
-                $attachment['url'] = rtrim($baseUrl, '/') . '/attachments/' . $filePath;
+                $attachment['url'] = TicketAttachment::downloadUrl((int) $attachment['id']);
             }
             $message['attachments'] = $attachments;
         } else {

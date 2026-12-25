@@ -676,6 +676,10 @@ class Server
             }
             $columns = self::getColumns();
             $columns = array_map(fn ($c) => $c['Field'], $columns);
+            // Plugins may unsuspend by flipping the flag only: the end date must not apply to a later suspension.
+            if (isset($data['suspended']) && (int) $data['suspended'] === 0 && in_array('suspension_expires_at', $columns, true)) {
+                $data['suspension_expires_at'] = null;
+            }
             $missing = array_diff(array_keys($data), $columns);
             if (!empty($missing)) {
                 App::getInstance(true)->getLogger()->error('Missing fields: ' . implode(', ', $missing));

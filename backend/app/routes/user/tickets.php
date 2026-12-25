@@ -23,6 +23,21 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouteCollection;
 
 return function (RouteCollection $routes): void {
+    App::getInstance(true)->registerAuthRoute(
+        $routes,
+        'user-ticket-attachment-download',
+        '/api/user/ticket-attachments/{attachmentId}/download',
+        function (Request $request, array $args) {
+            $id = (string) ($args['attachmentId'] ?? '');
+            if (!ctype_digit($id) || (int) $id < 1) {
+                return ApiResponse::error('Attachment not found', 'NOT_FOUND', 404);
+            }
+
+            return (new \App\Controllers\User\TicketDownloadController())->download($request, (int) $id);
+        },
+        ['GET']
+    );
+
     // GET - GET /api/user/tickets
     App::getInstance(true)->registerAuthRoute(
         $routes,

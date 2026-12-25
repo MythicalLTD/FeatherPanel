@@ -20,6 +20,8 @@ namespace App\Controllers\User\Auth;
 use App\App;
 use App\Chat\User;
 use App\Chat\Activity;
+use App\Helpers\VpnGuard;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -170,11 +172,16 @@ class TwoFactorController
         if (!$google2fa->verifyKey($data['secret'], $data['code'])) {
             return ApiResponse::error('Invalid code', 'INVALID_CODE');
         }
-        if ($userInfo['banned'] == 'true') {
-            return ApiResponse::error('User is banned', 'USER_BANNED');
+        if (AccountBan::isActive($userInfo)) {
+            return AccountBan::response($userInfo);
         }
 
-        User::updateUser($userInfo['uuid'], ['last_ip' => CloudFlareRealIP::getRealIP(), 'two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']]);
+        $update = ['two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']];
+        // While impersonating, the request IP belongs to the staff member.
+        if (!$request->attributes->has('impersonator')) {
+            $update['last_ip'] = CloudFlareRealIP::getRealIP();
+        }
+        User::updateUser($userInfo['uuid'], $update);
 
         // Enabling 2FA has to end the sessions that were opened without it, otherwise a
         // session stolen before the switch keeps working and can even mint new ones.
@@ -350,6 +357,11 @@ class TwoFactorController
 
         AccountLockoutHelper::clear($lockoutId);
         TwoFactorChallengeHelper::clear($challenge);
+
+        $vpnResponse = VpnGuard::denyLogin($userInfo);
+        if ($vpnResponse !== null) {
+            return $vpnResponse;
+        }
 
         // Logging in cancels a pending self-service account deletion request
         if (\App\Services\User\UserDeletionService::hasPendingDeletion($userInfo)) {

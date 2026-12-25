@@ -58,6 +58,7 @@ class WebSpace
         'backend_host',
         'document_root',
         'image',
+        'startup',
         'ssl_mode',
         'status',
         'state',
@@ -526,7 +527,7 @@ class WebSpace
             return false;
         }
 
-        $allowed = ['name', 'description', 'domains', 'domain_routes', 'ssl', 'ssl_mode', 'disk', 'document_root', 'webplate_id', 'image', 'waf_enabled', 'waf_deny_ips', 'waf_deny_paths', 'waf_settings', 'performance_settings', 'cpu_limit', 'memory_limit', 'bandwidth_limit_gb', 'backend_host'];
+        $allowed = ['name', 'description', 'domains', 'domain_routes', 'ssl', 'ssl_mode', 'disk', 'document_root', 'webplate_id', 'image', 'startup', 'waf_enabled', 'waf_deny_ips', 'waf_deny_paths', 'waf_settings', 'performance_settings', 'cpu_limit', 'memory_limit', 'bandwidth_limit_gb', 'backend_host'];
         $updates = [];
         $params = ['uuid' => $uuid];
 
@@ -614,6 +615,12 @@ class WebSpace
         if (array_key_exists('image', $fields)) {
             $updates[] = 'image = :image';
             $params['image'] = trim((string) ($fields['image'] ?? '')) ?: null;
+        }
+
+        if (array_key_exists('startup', $fields)) {
+            // NULL = use the startup command of the WebPlate.
+            $updates[] = '`startup` = :startup';
+            $params['startup'] = trim((string) ($fields['startup'] ?? '')) ?: null;
         }
 
         if (isset($fields['disk']) && is_numeric($fields['disk'])) {
@@ -802,6 +809,10 @@ class WebSpace
             'name' => null,
             'runtime' => 'static',
         ];
+        $startup = trim((string) ($row['startup'] ?? ''));
+        if ($plate && $startup !== '') {
+            $plateRef['startup'] = $startup;
+        }
 
         $documentRoot = WebPlate::normalizeDocumentRoot($row['document_root'] ?? '');
         if ($documentRoot === '' && $plate) {
@@ -877,8 +888,10 @@ class WebSpace
     private static function fetchOne(string $where, array $params): ?array
     {
         $pdo = Database::getPdoConnection();
-        $sql = 'SELECT w.*, u.username AS owner_username, u.uuid AS owner_uuid, u.email AS owner_email
+        $sql = 'SELECT w.*, p.name AS webplate_name, p.runtime AS webplate_runtime, p.startup AS webplate_startup,
+                u.username AS owner_username, u.uuid AS owner_uuid, u.email AS owner_email
             FROM ' . self::$table . ' w
+            LEFT JOIN featherpanel_webplates p ON p.id = w.webplate_id
             LEFT JOIN featherpanel_users u ON u.id = w.owner_id
             WHERE ' . $where . ' LIMIT 1';
         $stmt = $pdo->prepare($sql);

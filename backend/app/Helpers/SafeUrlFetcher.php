@@ -31,6 +31,9 @@ class SafeUrlFetcher
     public const DEFAULT_TIMEOUT = 30;
     public const MAX_REDIRECTS = 3;
 
+    /** @var (callable(string): list<string>)|null test seam for DNS */
+    public static $resolver;
+
     /**
      * Download a URL body, or return false when the URL is not allowed / the request fails.
      */
@@ -131,6 +134,10 @@ class SafeUrlFetcher
 
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             return [$host];
+        }
+
+        if (self::$resolver !== null) {
+            return (self::$resolver)($host);
         }
 
         $ips = [];

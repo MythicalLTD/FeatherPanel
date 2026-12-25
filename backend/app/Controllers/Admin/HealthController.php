@@ -40,14 +40,10 @@ class HealthController
 
     public function index(Request $request): Response
     {
-        $checks = [
-            'database' => $this->check(fn () => $this->database()),
-            'redis' => $this->check(fn () => $this->redis()),
-            'nodes' => $this->check(fn () => $this->nodes($request)),
-            'crons' => $this->check(fn () => $this->crons()),
-            'queue' => $this->check(fn () => $this->queue()),
-            'disk' => $this->check(fn () => $this->disk()),
-        ];
+        $panel = $this->panelChecks();
+        $checks = array_slice($panel, 0, 2)
+            + ['nodes' => $this->check(fn () => $this->nodes($request))]
+            + $panel;
         $overall = 'ok';
         foreach ($checks as $check) {
             if ($check['status'] === 'down') {
@@ -65,6 +61,22 @@ class HealthController
             'checks' => $checks,
             'versions' => $this->versions(),
         ], 'Health checked');
+    }
+
+    /**
+     * Checks of the panel itself, without its nodes. Also used by `php cli health`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function panelChecks(): array
+    {
+        return [
+            'database' => $this->check(fn () => $this->database()),
+            'redis' => $this->check(fn () => $this->redis()),
+            'crons' => $this->check(fn () => $this->crons()),
+            'queue' => $this->check(fn () => $this->queue()),
+            'disk' => $this->check(fn () => $this->disk()),
+        ];
     }
 
     /** @param callable(): array $fn */

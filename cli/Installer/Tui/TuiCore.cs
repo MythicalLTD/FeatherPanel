@@ -176,16 +176,22 @@ public static class Draw
     public static string[] Chart(IReadOnlyList<double> values, int width, int rows, double max, double phase = 0)
     {
         width = Math.Max(1, width);
+        rows = Math.Max(1, rows);
         max = max <= 0 ? 1 : max;
-        var take = values.Skip(Math.Max(0, values.Count - width)).ToList();
-        var pad = width - take.Count;
+        // Live-Listen werden vom Hintergrund-Thread weitergeschrieben. Zaehlte man Count und
+        // enumerierte danach, konnte values.Skip(...) mehr Elemente liefern als width erlaubt -
+        // pad wurde negativ und new string('▁', pad) warf ArgumentOutOfRangeException(count=-1).
+        // Deshalb erst einen Schnappschuss ziehen und von dem rechnen.
+        var snapshot = values as double[] ?? values.ToArray();
+        var take = snapshot.Length <= width ? snapshot : snapshot[(snapshot.Length - width)..];
+        var pad = Math.Max(0, width - take.Length);
         var result = new string[rows];
         for (var r = 0; r < rows; r++)
         {
             var level = rows - 1 - r;
             var sb = new System.Text.StringBuilder();
             sb.Append("[grey19]").Append(new string('▁', pad)).Append("[/]");
-            for (var i = 0; i < take.Count; i++)
+            for (var i = 0; i < take.Length; i++)
             {
                 var eighths = (int)Math.Round(Math.Clamp(take[i] / max, 0, 1) * rows * 8);
                 var fill = Math.Clamp(eighths - level * 8, 0, 8);

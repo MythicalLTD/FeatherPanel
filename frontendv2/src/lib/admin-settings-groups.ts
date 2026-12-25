@@ -15,6 +15,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 
 import {
     Activity,
+    AppWindow,
     Boxes,
     Brush,
     Code2,
@@ -43,6 +44,7 @@ import {
     Share2,
     Shield,
     ShieldAlert,
+    ShieldBan,
     ShieldCheck,
     Shuffle,
     SlidersHorizontal,
@@ -152,6 +154,7 @@ export const CATEGORY_GROUPS: Record<string, SettingsGroupDef[]> = {
         { id: 'temp_files', icon: UploadCloud, master: 'temp_files_enabled', match: starts('temp_files_') },
     ],
     modules: [{ id: 'modules', icon: Boxes, alwaysOpen: true, match: () => true }],
+    web: [{ id: 'webspaces', icon: AppWindow, alwaysOpen: true, match: () => true }],
     vds: VDS_DISPLAY,
     links: [
         {
@@ -224,6 +227,7 @@ export const CATEGORY_GROUPS: Record<string, SettingsGroupDef[]> = {
             match: starts('captcha_', 'turnstile_', 'hcaptcha_', 'recaptcha_', 'friendly_captcha_'),
         },
         { id: 'abuseipdb', icon: Shield, master: 'abuseipdb_enabled', match: starts('abuseipdb_') },
+        { id: 'vpn_detection', icon: ShieldBan, master: 'vpn_detection_enabled', match: starts('vpn_detection_') },
         {
             id: 'avatars',
             icon: UserCircle,

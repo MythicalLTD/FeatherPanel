@@ -128,7 +128,7 @@ class WebSpaceDaemonSync
         $newImage = trim((string) ($space['image'] ?? ''));
         $runtime = self::resolveRuntime($space);
         $previousPlateRef = $previousPlateOverride !== null
-            ? self::plateRefFromRow($previousPlateOverride)
+            ? self::withOwnStartup(self::plateRefFromRow($previousPlateOverride), $previousSpace)
             : self::plateRefForSpace($previousSpace);
         $currentPlateRef = self::plateRefForSpace($space);
 
@@ -207,7 +207,25 @@ class WebSpaceDaemonSync
             return ['startup' => '', 'container_port' => 0, 'docker_image' => ''];
         }
 
-        return self::plateRefFromRow($plate);
+        return self::withOwnStartup(self::plateRefFromRow($plate), $space);
+    }
+
+    /**
+     * A custom startup command of the WebSpace replaces the one of its WebPlate.
+     *
+     * @param array{startup: string, container_port: int, docker_image: string} $ref
+     * @param array<string, mixed> $space
+     *
+     * @return array{startup: string, container_port: int, docker_image: string}
+     */
+    private static function withOwnStartup(array $ref, array $space): array
+    {
+        $startup = trim((string) ($space['startup'] ?? ''));
+        if ($startup !== '') {
+            $ref['startup'] = $startup;
+        }
+
+        return $ref;
     }
 
     /**

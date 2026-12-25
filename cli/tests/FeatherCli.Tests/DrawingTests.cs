@@ -32,6 +32,34 @@ public class DrawingTests
         Assert.Equal("██", rows[1]);
     }
 
+
+    private sealed class GrowingList : IReadOnlyList<double>
+    {
+        private int _reportedCount;
+        public GrowingList(int firstReportedCount) => _reportedCount = firstReportedCount;
+        public double this[int index] => 50;
+        public int Count
+        {
+            get { var c = _reportedCount; _reportedCount = 40; return c; }
+        }
+        public IEnumerator<double> GetEnumerator()
+        {
+            for (var i = 0; i < 40; i++) yield return 50;
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [Fact]
+    public void Chart_survives_a_history_that_grows_while_drawing()
+    {
+        // Regression: Count meldete 2, die Enumerierung lieferte 40 Werte - pad wurde -3 und
+        // new string('▁', pad) warf ArgumentOutOfRangeException (count '-1').
+        var rows = Draw.Chart(new GrowingList(2), 5, 3, 100);
+        Assert.Equal(3, rows.Length);
+        foreach (var row in rows)
+            Assert.Equal(5, Markup.Remove(row).Length);
+    }
+
     [Fact]
     public void Gauge_and_markup_helpers_produce_valid_markup()
     {

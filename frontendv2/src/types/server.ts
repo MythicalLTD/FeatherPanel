@@ -156,6 +156,8 @@ export interface Server {
         | 'error';
     suspended: number; // 0 = not suspended, 1 = suspended
     suspension_reason?: string | null;
+    /** Sent instead of the server itself while it is suspended. */
+    suspension?: { reason: string | null; suspended_at: string | null; expires_at: string | null } | null;
     /** When set, the server is removed or suspended after this date. */
     expires_at?: string | null;
     user_id: number;

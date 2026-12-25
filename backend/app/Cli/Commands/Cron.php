@@ -19,65 +19,55 @@ namespace App\Cli\Commands;
 
 use App\Cli\App;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Cron extends App implements CommandBuilder
 {
     public static function execute(array $args): void
     {
-        // Initialize the main app singleton to ensure DB and other services are available for cron tasks
-        new \App\App(false, true);
-
-        $app = App::getInstance();
-        $app->send($app->color1 . '&l[FeatherPanel] &r' . $app->color3 . 'Cron Job Runner');
-        $app->send('&7' . str_repeat('─', 50));
-
-        $cronDir = APP_CRON_DIR . 'php/';
-        if (!is_dir($cronDir)) {
-            $app->send('&cError: Cron directory not found: ' . $cronDir);
-
-            return;
-        }
-
-        $files = scandir($cronDir);
-        $tasksProcessed = 0;
-
-        foreach ($files as $file) {
-            if ($file === '.' || $file === '..' || !str_ends_with($file, '.php')) {
-                continue;
-            }
-
-            $className = str_replace('.php', '', $file);
-            $fullClass = "\\App\\Cron\\$className";
-
-            if (class_exists($fullClass)) {
-                $app->send($app->color3 . "Running task: &f$className");
-                try {
-                    $task = new $fullClass();
-                    if (method_exists($task, 'run')) {
-                        $task->run();
-                        ++$tasksProcessed;
-                    } else {
-                        $app->send("&eWarning: Method 'run' not found in $className");
-                    }
-                } catch (\Throwable $e) {
-                    $app->send("&cError running $className: " . $e->getMessage());
-                }
-            } else {
-                $app->send("&eWarning: Class $fullClass not found in $file");
-            }
-        }
-
-        $app->send('&7' . str_repeat('─', 50));
-        $app->send("&a&l✅ Finished! &r&7Processed $tasksProcessed tasks.");
+        Subcommands::run(null, ['cron', 'run', ...array_slice($args, 1)], ['run' => self::getDescription()], ['run' => self::runJobs(...)]);
     }
 
     public static function getDescription(): string
     {
-        return 'Run all scheduled cron jobs';
+        return 'Run all scheduled cron jobs now, or only the ones you name: cron [job...]';
     }
 
     public static function getSubCommands(): array
     {
         return [];
+    }
+
+    private static function runJobs(\App\Cli\Support\Arguments $args): void
+    {
+        $jobs = array_map(static fn (string $file): string => basename($file, '.php'), glob(APP_CRON_DIR . 'php/*.php') ?: []);
+        $only = array_filter(explode(' ', $args->rest(0)));
+        $unknown = array_diff($only, $jobs);
+        if ($unknown !== []) {
+            throw new CliException('Unknown cron job ' . implode(', ', $unknown) . '. Available: ' . implode(', ', $jobs));
+        }
+
+        // Same as the cron runner: jobs store UTC times.
+        date_default_timezone_set('UTC');
+        $failed = 0;
+        foreach ($only === [] ? $jobs : $only as $job) {
+            $class = "App\\Cron\\$job";
+            $startedAt = microtime(true);
+            try {
+                if (!method_exists($class, 'run')) {
+                    throw new CliException('The file does not contain a cron job');
+                }
+                (new $class())->run();
+                Output::success(sprintf('%s (%d ms)', $job, 1000 * (microtime(true) - $startedAt)));
+            } catch (\Throwable $e) {
+                ++$failed;
+                Output::error("$job: " . $e->getMessage());
+            }
+        }
+        if ($failed > 0) {
+            throw new CliException("$failed cron job(s) failed");
+        }
     }
 }

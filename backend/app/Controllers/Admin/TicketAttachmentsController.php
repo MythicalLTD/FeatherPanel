@@ -51,7 +51,7 @@ class TicketAttachmentsController
     #[OA\Post(
         path: '/api/admin/tickets/{uuid}/attachments',
         summary: 'Upload attachment for ticket',
-        description: 'Upload an attachment file for a ticket. Supports various file types with a maximum size of 50MB. Files are stored under /attachments using the pattern <ticketUuid>_tk_<name>.<extension>.',
+        description: 'Upload an attachment file for a ticket. Supports various file types with a maximum size of 50MB. Files are stored privately and downloaded through an authorized API endpoint.',
         tags: ['Admin - Ticket Attachments'],
         parameters: [
             new OA\Parameter(
@@ -82,7 +82,7 @@ class TicketAttachmentsController
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: 'attachment_id', type: 'integer', description: 'Attachment ID'),
-                        new OA\Property(property: 'url', type: 'string', description: 'Public URL of the attachment'),
+                        new OA\Property(property: 'url', type: 'string', description: 'Authenticated download URL of the attachment'),
                         new OA\Property(property: 'filename', type: 'string', description: 'Stored filename'),
                     ]
                 )
@@ -174,9 +174,9 @@ class TicketAttachmentsController
         }
 
         // Directory
-        $attachmentsDir = APP_PUBLIC . '/attachments/';
+        $attachmentsDir = TicketAttachment::storageDirectory();
         if (!is_dir($attachmentsDir)) {
-            mkdir($attachmentsDir, 0755, true);
+            mkdir($attachmentsDir, 0750, true);
         }
 
         // Build filename: <ticketUuid>_tk_<name>.<extension>
@@ -204,14 +204,12 @@ class TicketAttachmentsController
         try {
             $file->move($attachmentsDir, $filename);
 
-            // Set safe file permissions (read-only for owner and group, no execute)
-            // This prevents accidental execution even if PHP execution is somehow enabled
-            @chmod($filePath, 0644);
+            @chmod($filePath, 0640);
         } catch (\Exception $e) {
             return ApiResponse::error('Failed to save file: ' . $e->getMessage(), 'SAVE_FAILED', 500);
         }
 
-        $relativePath = '/attachments/' . $filename;
+        $relativePath = 'ticket-attachments/' . $filename;
 
         $data = [
             'ticket_id' => $ticket['id'],
@@ -223,7 +221,14 @@ class TicketAttachmentsController
             'user_downloadable' => 1,
         ];
 
-        $attachmentId = TicketAttachment::create($data);
+        try {
+            $attachmentId = TicketAttachment::create($data);
+        } catch (\Throwable $e) {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+            throw $e;
+        }
         if (!$attachmentId) {
             if (file_exists($filePath)) {
                 unlink($filePath);
@@ -232,11 +237,7 @@ class TicketAttachmentsController
             return ApiResponse::error('Failed to create attachment record', 'CREATE_FAILED', 500);
         }
 
-        $baseUrl = App::getInstance(true)->getConfig()->getSetting(
-            ConfigInterface::APP_URL,
-            'https://featherpanel.mythical.systems'
-        );
-        $url = rtrim($baseUrl, '/') . $relativePath;
+        $url = TicketAttachment::downloadUrl((int) $attachmentId, true);
 
         $currentUser = $request->attributes->get('user');
         Activity::createActivity([
@@ -316,6 +317,10 @@ class TicketAttachmentsController
         }
 
         $attachments = TicketAttachment::getAll((int) $ticket['id'], null);
+        foreach ($attachments as &$attachment) {
+            $attachment['url'] = TicketAttachment::downloadUrl((int) $attachment['id'], true);
+        }
+        unset($attachment);
 
         return ApiResponse::success([
             'attachments' => $attachments,

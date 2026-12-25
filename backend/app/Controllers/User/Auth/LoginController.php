@@ -22,6 +22,8 @@ use App\Chat\Role;
 use App\Chat\User;
 use App\Chat\Activity;
 use App\Chat\SsoToken;
+use App\Helpers\VpnGuard;
+use App\Helpers\AccountBan;
 use App\Chat\UserPreference;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -240,23 +242,6 @@ class LoginController
 
             return ApiResponse::error('Invalid username, email address, or password', 'INVALID_CREDENTIALS');
         }
-        if ($userInfo['banned'] == 'true') {
-            // Emit login failed event
-            global $eventManager;
-            if (isset($eventManager) && $eventManager !== null) {
-                $eventManager->emit(
-                    AuthEvent::onAuthLoginFailed(),
-                    [
-                        'user' => $userInfo,
-                        'reason' => 'USER_BANNED',
-                        'ip_address' => CloudFlareRealIP::getRealIP(),
-                    ]
-                );
-            }
-
-            return ApiResponse::error('User is banned', 'USER_BANNED');
-        }
-
         if (($userInfo['deleted'] ?? 'false') === 'true') {
             return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403);
         }
@@ -299,6 +284,24 @@ class LoginController
 
         // Successful password check: clear any prior failure count for this account.
         AccountLockoutHelper::clear($lockoutId);
+
+        // After the password check: only the account owner may learn about the ban.
+        if (AccountBan::isActive($userInfo)) {
+            // Emit login failed event
+            global $eventManager;
+            if (isset($eventManager) && $eventManager !== null) {
+                $eventManager->emit(
+                    AuthEvent::onAuthLoginFailed(),
+                    [
+                        'user' => $userInfo,
+                        'reason' => 'USER_BANNED',
+                        'ip_address' => CloudFlareRealIP::getRealIP(),
+                    ]
+                );
+            }
+
+            return AccountBan::response($userInfo);
+        }
 
         // Older hashes (for example bcrypt) are upgraded to the current algorithm in place.
         if (\App\Helpers\PasswordHasher::upgradeAfterLogin($userInfo, (string) $data['password'])) {
@@ -354,8 +357,8 @@ class LoginController
      */
     public function externalLoginGate(array $userInfo): ?Response
     {
-        if (($userInfo['banned'] ?? 'false') === 'true') {
-            return ApiResponse::error('User is banned', 'USER_BANNED');
+        if (AccountBan::isActive($userInfo)) {
+            return AccountBan::response($userInfo);
         }
         if (($userInfo['deleted'] ?? 'false') === 'true') {
             return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403);
@@ -384,6 +387,11 @@ class LoginController
     public function completeLogin(array $userInfo, ?string $redirectTo = null): Response
     {
         $app = App::getInstance(true);
+
+        $vpnResponse = VpnGuard::denyLogin($userInfo);
+        if ($vpnResponse !== null) {
+            return $vpnResponse;
+        }
 
         // Logging in cancels a pending self-service account deletion request
         if (\App\Services\User\UserDeletionService::hasPendingDeletion($userInfo)) {

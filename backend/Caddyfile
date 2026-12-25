@@ -55,6 +55,14 @@
 		max_size 250MB
 	}
 
+	@ticket_files {
+		path_regexp (?i)^/attachments/.*(_ticket_|_tk_)
+		not path_regexp (?i)^/attachments/[^/]+_ticket_cat_icon\.[a-z0-9]+$
+	}
+	handle @ticket_files {
+		respond 404
+	}
+
 	# Block executing PHP in user-writable paths (security)
 	@block_php path_regexp ^/(attachments|uploads|storage)/.*\.php$
 	handle @block_php {

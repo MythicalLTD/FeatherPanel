@@ -12,6 +12,7 @@ homepage: https://github.com/mythicalltd/featherpanel
 license: MIT
 depends:
   - ca-certificates
+  - libicu78 | libicu77 | libicu76 | libicu75 | libicu74 | libicu73 | libicu72 | libicu71 | libicu70 | libicu69 | libicu68 | libicu67 | libicu66
 recommends:
   - curl
 provides:

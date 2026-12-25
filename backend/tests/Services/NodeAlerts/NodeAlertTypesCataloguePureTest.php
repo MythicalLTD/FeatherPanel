@@ -41,7 +41,7 @@ class NodeAlertTypesCataloguePureTest extends TestCase
             $this->assertContains($type, NodeAlertService::TYPES);
         }
 
-        $this->assertCount(4, NodeAlertService::TYPES);
+        $this->assertCount(6, NodeAlertService::TYPES);
         $this->assertSame(NodeAlertService::TYPES, array_values(array_unique(NodeAlertService::TYPES)));
     }
 }

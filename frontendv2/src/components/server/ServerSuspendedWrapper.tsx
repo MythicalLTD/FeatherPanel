@@ -19,6 +19,8 @@ import { ReactNode } from 'react';
 import { useServer } from '@/contexts/ServerContext';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useDateFormatOptions } from '@/contexts/PreferencesContext';
+import { formatDateTimeInTz } from '@/lib/dateUtils';
 import { SuspendedState } from '@/components/featherui/SuspendedState';
 
 interface ServerSuspendedWrapperProps {
@@ -29,6 +31,7 @@ export function ServerSuspendedWrapper({ children }: ServerSuspendedWrapperProps
     const { server } = useServer();
     const { t } = useTranslation();
     const { settings } = useSettings();
+    const dateOpts = useDateFormatOptions();
 
     if (server?.suspended === 1) {
         return (
@@ -37,6 +40,21 @@ export function ServerSuspendedWrapper({ children }: ServerSuspendedWrapperProps
                 title={t('servers.suspended_banner.title')}
                 description={t('servers.suspended_banner.message')}
                 resourceName={server.name}
+                details={[
+                    { label: t('servers.suspended_banner.reason'), value: server.suspension?.reason ?? null },
+                    {
+                        label: t('servers.suspended_banner.since'),
+                        value: server.suspension?.suspended_at
+                            ? formatDateTimeInTz(server.suspension.suspended_at, dateOpts)
+                            : null,
+                    },
+                    {
+                        label: t('servers.suspended_banner.ends'),
+                        value: server.suspension?.expires_at
+                            ? formatDateTimeInTz(server.suspension.expires_at, dateOpts)
+                            : null,
+                    },
+                ]}
                 backHref='/dashboard'
                 backLabel={t('servers.suspended_banner.back_to_dashboard')}
                 supportUrl={settings?.app_support_url}

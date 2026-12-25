@@ -212,6 +212,9 @@ final class MailTemplateSupport
         if (($data['enabled'] ?? null) === 'false') {
             return;
         }
+        if (!MailDelivery::isEnabled($name)) {
+            return;
+        }
 
         $uuid = (string) ($data['uuid'] ?? '');
         $email = (string) ($data['email'] ?? '');

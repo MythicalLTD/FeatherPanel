@@ -195,9 +195,13 @@ ${commands
 | --- | --- |
 | List all commands | \`featherpanel help\` |
 | Apply DB migrations | \`featherpanel migrate\` |
-| Interactive settings | \`featherpanel settings\` |
-| Interactive users | \`featherpanel users\` |
-| Scripted user create | \`featherpanel saas createuser …\` |
+| Full-screen UI | \`featherpanel tui\` (or \`users\`, \`servers\`, \`vds\`, \`webspaces\`, \`nodes\`, \`roles\`, \`settings\`) |
+| Create a user | \`featherpanel users create\` (asks for what you leave out) |
+| Scripted user create | \`featherpanel users create --username=… --email=… --first-name=… --last-name=… --random-password --json\` |
+| Suspend a server | \`featherpanel servers suspend <server> --reason=…\` |
+| Check the panel and every node | \`featherpanel health\` |
+| Test one node | \`featherpanel nodes health game:1\` |
+| Read a node log | \`featherpanel nodes logs game:1\` |
 | Get/set a setting key | \`featherpanel saas getsetting <key>\` / \`setsetting <key> <value>\` |
 | Upload logs for support | \`featherpanel logs\` |
 | DB snapshots | \`featherpanel snapshots list\` |

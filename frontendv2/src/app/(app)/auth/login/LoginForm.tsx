@@ -36,7 +36,8 @@ import { AuthLegalNotice } from '@/components/auth/AuthLegalNotice';
 import LoginQrPanel from '@/components/auth/LoginQrPanel';
 import { AuthAlert, AuthFooterPrompt, AuthHeroCard, AuthLoadingState, AuthPageHeader } from '@/components/auth/AuthUi';
 import { authFormGapClass, authPageGapClass, parseAuthFormDensity } from '@/lib/authPageConfig';
-import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { getApiErrorMessage, getApiErrorMessageFromPayload, USER_BANNED_CODE } from '@/lib/api-errors';
+import { BAN_NOTICE_KEY } from '@/lib/api';
 import {
     buildLoginMethodAvailability,
     buildLoginPageLayout,
@@ -73,6 +74,7 @@ const ssoLoginErrorKeys: Record<string, string> = {
     sso_registration_failed: 'auth.ssoErrors.registrationFailed',
     sso_account_unavailable: 'auth.ssoErrors.accountUnavailable',
     sso_user_banned: 'auth.ssoErrors.userBanned',
+    vpn_not_allowed: 'errors.codes.VPN_NOT_ALLOWED',
     oidc_user_not_found: 'auth.ssoErrors.accountNotLinked',
     oidc_provision_failed: 'auth.ssoErrors.registrationFailed',
     oidc_email_not_verified: 'auth.ssoErrors.emailNotVerified',
@@ -405,6 +407,22 @@ export default function LoginForm() {
         const ssoErrorParam = searchParams.get('error');
         if (ssoErrorParam && /^(sso|oidc)_[a-z_]+$/.test(ssoErrorParam)) {
             setError(t(ssoLoginErrorKeys[ssoErrorParam] ?? 'auth.ssoErrors.generic'));
+        }
+
+        const banNotice = sessionStorage.getItem(BAN_NOTICE_KEY);
+        if (banNotice) {
+            sessionStorage.removeItem(BAN_NOTICE_KEY);
+            try {
+                setError(
+                    getApiErrorMessageFromPayload(
+                        { error_code: USER_BANNED_CODE, data: JSON.parse(banNotice) },
+                        t,
+                        'common.error',
+                    ),
+                );
+            } catch {
+                /* ignore a damaged notice */
+            }
         }
 
         const discordToken = searchParams.get('discord_token');

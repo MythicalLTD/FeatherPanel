@@ -31,15 +31,16 @@ import { Input } from '@/components/featherui/Input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Select } from '@/components/ui/select-native';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { WebSpacePerformanceCard } from '@/components/webspace/WebSpacePerformanceCard';
+import { WebSpaceRuntimeCard } from '@/components/webspace/WebSpaceRuntimeCard';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { WebSpaceAccessLinks } from '@/components/webspace/WebSpaceAccessLinks';
 import { WebSpaceUsageBar } from '@/components/webspace/WebSpaceUsageBar';
 import type { WebSpaceAccessUrls } from '@/lib/webspace-urls';
 import { getApiErrorMessage } from '@/lib/api-errors';
 import { UnsavedChangesBar } from '@/components/featherui/UnsavedChangesBar';
+import type { WebPlateOption } from '@/lib/webplate-switch';
 import { useFormBaseline } from '@/hooks/useFormBaseline';
 
 interface WebSpace {
@@ -53,6 +54,7 @@ interface WebSpace {
     owner_id?: number;
     webplate_id?: number;
     webplate_runtime?: string;
+    startup?: string | null;
     web_node_fqdn?: string | null;
     backend_port?: number;
     cpu_limit?: number;
@@ -82,9 +84,8 @@ export default function WebSpaceSettingsPage() {
     const [form, setForm] = useState({
         name: '',
         description: '',
-        webplateId: '',
     });
-    const [phpPlates, setPhpPlates] = useState<{ id: number; name: string; docker_image?: string }[]>([]);
+    const [plates, setPlates] = useState<WebPlateOption[]>([]);
     const [currentRuntime, setCurrentRuntime] = useState('');
     const [phpIni, setPhpIni] = useState('');
     // Track which optional parts loaded, so a failed request never shows empty values that could be saved over real ones.
@@ -119,18 +120,11 @@ export default function WebSpaceSettingsPage() {
             setForm({
                 name: ws.name || '',
                 description: ws.description || '',
-                webplateId: ws.webplate_id ? String(ws.webplate_id) : '',
             });
-            const plates =
-                (catalogRes?.data?.data?.webplates as {
-                    id: number;
-                    name: string;
-                    runtime?: string;
-                    docker_image?: string;
-                }[]) || [];
-            const current = plates.find((p) => p.id === ws.webplate_id);
+            const catalog = (catalogRes?.data?.data?.webplates as WebPlateOption[]) || [];
+            const current = catalog.find((p) => p.id === ws.webplate_id);
             setCurrentRuntime((current?.runtime || ws.webplate_runtime || '').toLowerCase());
-            setPhpPlates(plates.filter((p) => (p.runtime || '').toLowerCase() === 'php'));
+            setPlates(catalog);
             setLoadError(null);
             setPhpIniLoaded(Boolean(phpIniRes?.data?.success));
             setPhpExtLoaded(Boolean(phpExtRes?.data?.success));
@@ -170,14 +164,10 @@ export default function WebSpaceSettingsPage() {
 
         setSaving(true);
         try {
-            const payload: Record<string, unknown> = {
+            const { data } = await axios.patch(`/api/user/webspaces/${uuidShort}`, {
                 name: form.name.trim(),
                 description: form.description,
-            };
-            if (form.webplateId) {
-                payload.webplate_id = Number(form.webplateId);
-            }
-            const { data } = await axios.patch(`/api/user/webspaces/${uuidShort}`, payload);
+            });
             if (data.data?.webspace) {
                 setSpace(data.data.webspace);
             }
@@ -370,25 +360,18 @@ export default function WebSpaceSettingsPage() {
                             </div>
                         </PageCard>
 
-                        {currentRuntime === 'php' && phpPlates.length > 0 && (
+                        <WebSpaceRuntimeCard
+                            uuidShort={uuidShort}
+                            plates={plates}
+                            webplateId={space.webplate_id}
+                            startup={space.startup}
+                            onSaved={() => void load()}
+                        />
+
+                        {currentRuntime === 'php' && (
                             <PageCard title={t('webSpaces.settings.phpTitle')} icon={Code}>
                                 <div className='space-y-4'>
                                     <p className='text-muted-foreground text-sm'>{t('webSpaces.settings.phpHelp')}</p>
-                                    <div className='space-y-2'>
-                                        <Label className='text-sm font-medium'>
-                                            {t('webSpaces.settings.phpVersion')}
-                                        </Label>
-                                        <Select
-                                            value={form.webplateId}
-                                            onChange={(e) => setForm({ ...form, webplateId: e.target.value })}
-                                        >
-                                            {phpPlates.map((plate) => (
-                                                <option key={plate.id} value={String(plate.id)}>
-                                                    {plate.name}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    </div>
                                     <div className='space-y-2'>
                                         <Label className='text-sm font-medium'>php.ini</Label>
                                         {!phpIniLoaded && (
@@ -434,15 +417,6 @@ export default function WebSpaceSettingsPage() {
                                         </div>
                                     )}
                                     <div className='flex flex-wrap gap-2'>
-                                        <Button
-                                            loading={saving}
-                                            onClick={() => void saveSettings()}
-                                            size='sm'
-                                            data-fp-save-shortcut
-                                        >
-                                            <Save className='mr-2 h-4 w-4' />
-                                            {t('webSpaces.settings.saveSettings')}
-                                        </Button>
                                         <Button
                                             loading={savingPhpIni}
                                             variant='outline'

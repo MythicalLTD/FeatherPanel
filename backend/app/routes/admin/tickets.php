@@ -28,6 +28,22 @@ use App\Controllers\Admin\TicketPrioritiesController;
 use App\Controllers\Admin\TicketAttachmentsController;
 
 return function (RouteCollection $routes): void {
+    App::getInstance(true)->registerAdminRoute(
+        $routes,
+        'admin-ticket-attachment-download',
+        '/api/admin/ticket-attachments/{attachmentId}/download',
+        function (Request $request, array $args) {
+            $id = (string) ($args['attachmentId'] ?? '');
+            if (!ctype_digit($id) || (int) $id < 1) {
+                return ApiResponse::error('Attachment not found', 'NOT_FOUND', 404);
+            }
+
+            return (new \App\Controllers\User\TicketDownloadController())->download($request, (int) $id, true);
+        },
+        Permissions::ADMIN_TICKET_ATTACHMENTS_VIEW,
+        ['GET']
+    );
+
     // Tickets (base routes)
 
     App::getInstance(true)->registerAdminRoute(

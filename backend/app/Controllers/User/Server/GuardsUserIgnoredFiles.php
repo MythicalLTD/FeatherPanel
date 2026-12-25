@@ -84,7 +84,7 @@ trait GuardsUserIgnoredFiles
         if ($ignore->isEmpty()) {
             return null;
         }
-        $route = strtolower($request->getPathInfo());
+        $route = strtolower(rawurldecode($request->getPathInfo()));
         if (str_contains($route, '/wipe')) {
             return $this->ignoredFilesDenied();
         }

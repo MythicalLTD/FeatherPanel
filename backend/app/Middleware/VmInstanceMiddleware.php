@@ -131,6 +131,7 @@ class VmInstanceMiddleware implements MiddlewareInterface
             'hostname' => $vmInstance['hostname'] ?? null,
             'reason' => $showReason ? ($vmInstance['suspension_reason'] ?? null) : null,
             'suspended_at' => $showReason ? ($vmInstance['suspended_at'] ?? null) : null,
+            'expires_at' => $vmInstance['suspension_expires_at'] ?? null,
             'message' => $message !== '' ? mb_substr($message, 0, 500) : null,
         ];
     }

@@ -20,6 +20,7 @@ namespace App\Controllers\System;
 use App\App;
 use App\Chat\User;
 use App\Chat\Server;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Plugins\PluginHelper;
 use OpenApi\Attributes as OA;
@@ -317,8 +318,8 @@ class PluginSidebarController
                 if ($userInfo == null) {
                     return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
                 }
-                if ($userInfo['banned'] == 'true') {
-                    return ApiResponse::error('User is banned', 'USER_BANNED');
+                if (AccountBan::isActive($userInfo)) {
+                    return AccountBan::response($userInfo);
                 }
                 $queryParams['userUuid'] = 'userUuid=' . $userInfo['uuid'];
             } else {

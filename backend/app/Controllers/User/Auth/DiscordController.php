@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\User;
 use App\Cache\Cache;
 use App\Chat\Activity;
+use App\Helpers\VpnGuard;
 use App\Helpers\UUIDUtils;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
@@ -418,6 +419,10 @@ class DiscordController
 
                 return (new LoginController())->completeExternalLogin($linkedUser ?? $emailUser);
             }
+        }
+
+        if (VpnGuard::blocksRegistration()) {
+            return VpnGuard::response();
         }
 
         $newUser = $this->autoProvisionUser(

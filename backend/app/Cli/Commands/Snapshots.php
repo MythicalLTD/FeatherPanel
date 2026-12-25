@@ -19,13 +19,18 @@ namespace App\Cli\Commands;
 
 use App\Cli\App;
 use App\Chat\Database;
-use App\Helpers\XChaCha20;
+use App\App as MainApp;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Prompt;
+use App\Cli\Support\Arguments;
 use Ifsnop\Mysqldump\Mysqldump;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Snapshots extends App implements CommandBuilder
 {
-    private const BACKUPS_DIR = __DIR__ . '/../../../storage/backups';
+    private const BACKUPS_DIR = APP_STORAGE_DIR . 'backups';
 
     /**
      * Tables to exclude from backups and restore operations.
@@ -41,692 +46,204 @@ class Snapshots extends App implements CommandBuilder
 
     public static function execute(array $args): void
     {
-        $app = App::getInstance();
-
-        if (!file_exists(__DIR__ . '/../../../storage/config/.env')) {
-            $app->send('&cThe .env file does not exist. Please create one before running this command');
-            exit;
-        }
-
-        \App\App::getInstance(true)->loadEnv();
-
-        // Ensure backups directory exists
-        if (!is_dir(self::BACKUPS_DIR)) {
-            mkdir(self::BACKUPS_DIR, 0755, true);
-        }
-
-        // Route to sub-commands
-        // Note: $args[0] contains the command name itself, $args[1] is the first subcommand
-        if (isset($args[1])) {
-            $subCommand = strtolower($args[1]);
-            switch ($subCommand) {
-                case 'list':
-                    self::listSnapshots($app);
-                    break;
-                case 'create':
-                    self::createSnapshot($app);
-                    break;
-                case 'download':
-                    self::downloadSnapshot($app, $args[2] ?? null);
-                    break;
-                case 'restore':
-                    self::restoreSnapshot($app, $args[2] ?? null, $args);
-                    break;
-                case 'delete':
-                    self::deleteSnapshot($app, $args[2] ?? null);
-                    break;
-                default:
-                    $app->send('&cInvalid subcommand: ' . $subCommand);
-                    $app->send('&7Available subcommands: list, create, download, restore, delete');
-                    $app->send('&7Usage: php fuse snapshots <subcommand> [filename]');
-                    break;
-            }
-        } else {
-            $app->send('&cPlease specify a subcommand: list, create, download, restore, delete');
-            $app->send('&7Usage: php fuse snapshots <subcommand> [filename]');
-        }
-
-        exit;
+        // "-y" is the older spelling of --yes.
+        $args = array_map(static fn (string $arg): string => $arg === '-y' ? '--yes' : $arg, $args);
+        Subcommands::run(null, $args, self::getSubCommands(), [
+            'list' => self::list(...),
+            'create' => self::create(...),
+            'download' => self::download(...),
+            'restore' => self::restore(...),
+            'delete' => self::delete(...),
+        ], [], ['json', 'yes']);
     }
 
     public static function getDescription(): string
     {
-        return 'Manage database snapshots (create, list, download, restore, delete)';
+        return 'Back up and restore the panel database';
     }
 
     public static function getSubCommands(): array
     {
         return [
-            'list' => 'List all available database snapshots',
-            'create' => 'Create a new database snapshot',
-            'download' => 'Download a snapshot file (usage: snapshots download <filename>)',
-            'restore' => 'Restore database from a snapshot (usage: snapshots restore <filename> [-y])',
-            'delete' => 'Delete a snapshot file (usage: snapshots delete <filename>)',
+            'list' => 'List snapshots, newest first [--json]',
+            'create' => 'Create a snapshot. Activity, chat and scan logs are left out',
+            'download' => 'Copy a snapshot somewhere else: snapshots download <file> [folder or file]',
+            'restore' => 'Replace the database with a snapshot: snapshots restore <file> [--yes]',
+            'delete' => 'Delete a snapshot: snapshots delete <file> [--yes]',
         ];
     }
 
-    /**
-     * List all available snapshots.
-     */
-    private static function listSnapshots(App $app): void
+    private static function list(Arguments $args): void
     {
-        try {
-            $files = glob(self::BACKUPS_DIR . '/*.fpb');
-            $snapshots = [];
+        $rows = array_map(static fn (string $file): array => [
+            'file' => basename($file),
+            'size' => self::formatBytes((int) filesize($file)),
+            'created_at' => date('Y-m-d H:i:s', (int) filemtime($file)),
+        ], glob(self::BACKUPS_DIR . '/*.fpb') ?: []);
+        usort($rows, static fn (array $a, array $b): int => $b['created_at'] <=> $a['created_at']);
 
-            foreach ($files as $file) {
-                $filename = basename($file);
-                $size = filesize($file);
-                $createdAt = filemtime($file);
-
-                $snapshots[] = [
-                    'filename' => $filename,
-                    'size' => $size,
-                    'created_at' => $createdAt,
-                ];
-            }
-
-            // Sort by creation date (newest first)
-            usort($snapshots, function ($a, $b) {
-                return $b['created_at'] <=> $a['created_at'];
-            });
-
-            if (empty($snapshots)) {
-                $app->send('&7No snapshots found.');
-
-                return;
-            }
-
-            $app->send($app->color1 . 'Available Database Snapshots:');
-            $app->send('');
-
-            foreach ($snapshots as $index => $snapshot) {
-                $number = $index + 1;
-                $sizeFormatted = self::formatBytes($snapshot['size']);
-                $date = date('Y-m-d H:i:s', $snapshot['created_at']);
-                $app->send("&7{$number}. &f{$snapshot['filename']} &7({$sizeFormatted}) - {$date}");
-            }
-
-            $app->send('');
-            $app->send('&7Total: ' . count($snapshots) . ' snapshot(s)');
-        } catch (\Exception $e) {
-            $app->send('&cFailed to list snapshots: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Snapshots list error: ' . $e->getMessage());
+        if ($args->has('json')) {
+            Output::json($rows);
+        } elseif ($rows === []) {
+            Output::line('No snapshots found.');
+        } else {
+            Output::table(['file', 'size', 'created'], array_map(array_values(...), $rows));
         }
     }
 
-    /**
-     * Create a new database snapshot.
-     */
-    private static function createSnapshot(App $app): void
+    private static function create(): void
     {
-        try {
-            $app->send($app->color1 . 'Creating database snapshot...');
-
-            $timestamp = date('Y-m-d_H-i-s');
-            $filename = "snapshot_{$timestamp}.fpb";
-            $filepath = self::BACKUPS_DIR . '/' . $filename;
-
-            // Get database configuration
-            $host = \App\App::env('DATABASE_HOST', '127.0.0.1');
-            $database = \App\App::env('DATABASE_DATABASE', '');
-            $username = \App\App::env('DATABASE_USER', '');
-            $password = \App\App::env('DATABASE_PASSWORD', '');
-            $port = (int) \App\App::env('DATABASE_PORT', '3306');
-
-            if (empty($database) || empty($username)) {
-                $app->send('&cDatabase configuration is incomplete');
-
-                return;
-            }
-
-            // Create MySQL dump
-            $dumpSettings = [
-                'add-drop-table' => true,
-                'single-transaction' => true,
-                'lock-tables' => false,
-                'add-locks' => true,
-                'extended-insert' => true,
-                'disable-keys' => true,
-                'skip-triggers' => false,
-                'add-drop-trigger' => true,
-                'routines' => true,
-                'hex-blob' => true,
-                'databases' => true,
-                'add-drop-database' => false,
-                'skip-tz-utc' => false,
-                'no-autocommit' => true,
-                'skip-comments' => false,
-                'skip-dump-date' => false,
-                'exclude-tables' => self::EXCLUDED_TABLES,
-            ];
-
-            $dump = new Mysqldump(
-                "mysql:host={$host};port={$port};dbname={$database}",
-                $username,
-                $password,
-                $dumpSettings
-            );
-
-            $dump->start($filepath);
-
-            $size = filesize($filepath);
-            $sizeFormatted = self::formatBytes($size);
-
-            $app->send('&aSnapshot created successfully!');
-            $app->send("&7Filename: &f{$filename}");
-            $app->send("&7Size: &f{$sizeFormatted}");
-        } catch (\Exception $e) {
-            $app->send('&cFailed to create snapshot: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Snapshot creation error: ' . $e->getMessage());
+        if (!is_dir(self::BACKUPS_DIR) && !mkdir(self::BACKUPS_DIR, 0755, true)) {
+            throw new CliException('Cannot create the folder ' . self::BACKUPS_DIR);
         }
-    }
-
-    /**
-     * Download a snapshot file.
-     */
-    private static function downloadSnapshot(App $app, ?string $filename): void
-    {
-        try {
-            if (empty($filename)) {
-                $app->send('&cPlease specify a filename');
-                $app->send('&7Usage: php fuse snapshots download <filename>');
-
-                return;
-            }
-
-            // Sanitize filename
-            $filename = basename($filename);
-            $filepath = self::BACKUPS_DIR . '/' . $filename;
-
-            if (!file_exists($filepath)) {
-                $app->send('&cSnapshot not found: ' . $filename);
-
-                return;
-            }
-
-            if (!is_file($filepath)) {
-                $app->send('&cInvalid snapshot file: ' . $filename);
-
-                return;
-            }
-
-            // Ask for destination path
-            $app->send($app->color3 . 'Enter destination path (or press Enter for current directory):');
-            $destination = trim(readline('> '));
-            if (empty($destination)) {
-                $destination = getcwd() . '/' . $filename;
-            } else {
-                // If it's a directory, append filename
-                if (is_dir($destination)) {
-                    $destination = rtrim($destination, '/') . '/' . $filename;
-                }
-            }
-
-            // Copy file
-            if (copy($filepath, $destination)) {
-                $size = filesize($destination);
-                $sizeFormatted = self::formatBytes($size);
-                $app->send('&aSnapshot downloaded successfully!');
-                $app->send("&7Destination: &f{$destination}");
-                $app->send("&7Size: &f{$sizeFormatted}");
-            } else {
-                $app->send('&cFailed to copy snapshot file');
-            }
-        } catch (\Exception $e) {
-            $app->send('&cFailed to download snapshot: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Snapshot download error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Restore database from a snapshot.
-     */
-    private static function restoreSnapshot(App $app, ?string $filename, array $args = []): void
-    {
-        try {
-            // Check for -y or --yes flag in arguments (auto-confirm)
-            $autoConfirm = in_array('-y', $args, true) || in_array('--yes', $args, true);
-
-            if (empty($filename)) {
-                $app->send('&cPlease specify a filename');
-                $app->send('&7Usage: php fuse snapshots restore <filename> [-y]');
-                $app->send('&7  -y, --yes  Auto-confirm without prompting');
-
-                return;
-            }
-
-            // Sanitize filename
-            $filename = basename($filename);
-            $filepath = self::BACKUPS_DIR . '/' . $filename;
-
-            if (!file_exists($filepath)) {
-                $app->send('&cSnapshot not found: ' . $filename);
-
-                return;
-            }
-
-            if (!is_file($filepath)) {
-                $app->send('&cInvalid snapshot file: ' . $filename);
-
-                return;
-            }
-
-            // Warning and confirmation
-            $app->send('&cWARNING: This will DELETE ALL current database data and restore from the snapshot!');
-            $app->send('&cThis action CANNOT be undone!');
-
-            if (!$autoConfirm) {
-                $app->send('');
-                $app->send($app->color3 . 'Are you sure you want to continue? (yes/no):');
-                $confirm = strtolower(trim(readline('> ')));
-
-                if ($confirm !== 'yes' && $confirm !== 'y') {
-                    $app->send('&7Restore cancelled.');
-
-                    return;
-                }
-            } else {
-                $app->send('');
-                $app->send('&eAuto-confirmed (--yes flag used)');
-            }
-
-            $app->send('');
-            $app->send($app->color1 . 'Restoring database...');
-
-            // Get database configuration
-            $host = \App\App::env('DATABASE_HOST', '127.0.0.1');
-            $database = \App\App::env('DATABASE_DATABASE', '');
-            $username = \App\App::env('DATABASE_USER', '');
-            $password = \App\App::env('DATABASE_PASSWORD', '');
-            $port = (int) \App\App::env('DATABASE_PORT', '3306');
-
-            if (empty($database) || empty($username)) {
-                $app->send('&cDatabase configuration is incomplete');
-
-                return;
-            }
-
-            // Connect to database
-            $db = new Database($host, $database, $username, $password, $port);
-            $pdo = $db->getPdo();
-
-            // Disable foreign key checks temporarily
-            $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-
-            try {
-                // Get all existing table names
-                $stmt = $pdo->query('SHOW TABLES');
-                $tables = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-
-                // Drop all existing tables one by one (excluding log/activity tables)
-                if (!empty($tables)) {
-                    $app->send($app->color3 . 'Dropping existing tables...');
-                    foreach ($tables as $table) {
-                        // Skip excluded tables during drop
-                        if (in_array($table, self::EXCLUDED_TABLES, true)) {
-                            continue;
-                        }
-                        // Escape table name properly
-                        $tableName = str_replace('`', '``', $table);
-                        $pdo->exec("DROP TABLE IF EXISTS `{$tableName}`");
-                    }
-                }
-
-                // Use mysql command line tool to import the SQL file properly
-                // This handles multi-line statements, comments, and all SQL properly (like MythicalDash)
-                $app->send($app->color3 . 'Importing SQL dump...');
-
-                // Escape shell arguments
-                $escapedHost = escapeshellarg($host);
-                $escapedPort = escapeshellarg($port);
-                $escapedDatabase = escapeshellarg($database);
-                $escapedUsername = escapeshellarg($username);
-                $escapedPassword = escapeshellarg($password);
-                $escapedFile = escapeshellarg($filepath);
-
-                // Build mysql command (using -p with password directly, no space after -p)
-                $mysqlCmd = sprintf(
-                    'mysql -h %s -P %s -u %s -p%s %s < %s 2>&1',
-                    $escapedHost,
-                    $escapedPort,
-                    $escapedUsername,
-                    $escapedPassword,
-                    $escapedDatabase,
-                    $escapedFile
-                );
-
-                // Execute mysql import
-                $output = [];
-                $returnVar = 0;
-                exec($mysqlCmd, $output, $returnVar);
-
-                if ($returnVar !== 0) {
-                    $errorMsg = implode("\n", array_slice($output, 0, 10)); // Limit error output
-                    throw new \Exception('MySQL import failed: ' . $errorMsg);
-                }
-
-                $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-
-                $app->send('');
-                $app->send('&aDatabase restored successfully!');
-                $app->send('');
-
-                // Run migrations after restore to ensure database is up to date
-                $app->send($app->color3 . 'Running migrations to ensure database is up to date...');
-                self::runMigrations($app, $pdo);
-
-                $app->send('');
-                $app->send('&eNote: This only protects database integrity and does not protect from deleted servers or other actions performed under Wings.');
-            } catch (\Exception $e) {
-                $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-                throw $e;
-            }
-        } catch (\Exception $e) {
-            $app->send('&cFailed to restore database: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Snapshot restore error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Delete a snapshot file.
-     */
-    private static function deleteSnapshot(App $app, ?string $filename): void
-    {
-        try {
-            if (empty($filename)) {
-                $app->send('&cPlease specify a filename');
-                $app->send('&7Usage: php fuse snapshots delete <filename>');
-
-                return;
-            }
-
-            // Sanitize filename
-            $filename = basename($filename);
-            $filepath = self::BACKUPS_DIR . '/' . $filename;
-
-            if (!file_exists($filepath)) {
-                $app->send('&cSnapshot not found: ' . $filename);
-
-                return;
-            }
-
-            if (!is_file($filepath)) {
-                $app->send('&cInvalid snapshot file: ' . $filename);
-
-                return;
-            }
-
-            // Confirmation
-            $app->send($app->color3 . 'Are you sure you want to delete this snapshot? (yes/no):');
-            $confirm = strtolower(trim(readline('> ')));
-
-            if ($confirm !== 'yes' && $confirm !== 'y') {
-                $app->send('&7Deletion cancelled.');
-
-                return;
-            }
-
-            if (unlink($filepath)) {
-                $app->send('&aSnapshot deleted successfully: ' . $filename);
-            } else {
-                $app->send('&cFailed to delete snapshot file');
-            }
-        } catch (\Exception $e) {
-            $app->send('&cFailed to delete snapshot: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Snapshot deletion error: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Validate that the content is actually SQL and not HTML/error pages.
-     */
-    private static function validateSqlContent(string $content): ?string
-    {
-        // Check if content is empty
-        if (empty(trim($content))) {
-            return 'Backup file is empty or invalid. The file does not contain any SQL data.';
-        }
-
-        // Normalize content for checking
-        $contentNormalized = strtolower(trim($content));
-        $contentStart = substr($contentNormalized, 0, 1000);
-
-        // Check for HTML content
-        $htmlIndicators = [
-            '<!doctype',
-            '<html',
-            '<head',
-            '<body',
-            '<script',
-            '<meta',
-            '<title',
-            'content-type: text/html',
-            'http/1.1',
-            'http/1.0',
-            '</html>',
-            '<div',
-            '<span',
-            '<p>',
-            'error occurred',
-            'not found',
-            '404',
-            '500',
-            'internal server error',
+        $name = 'snapshot_' . date('Y-m-d_H-i-s') . '.fpb';
+        $file = self::BACKUPS_DIR . '/' . $name;
+        $db = self::database();
+        $dumpSettings = [
+            'add-drop-table' => true,
+            'single-transaction' => true,
+            'lock-tables' => false,
+            'add-locks' => true,
+            'extended-insert' => true,
+            'disable-keys' => true,
+            'skip-triggers' => false,
+            'add-drop-trigger' => true,
+            'routines' => true,
+            'hex-blob' => true,
+            'databases' => true,
+            'add-drop-database' => false,
+            'skip-tz-utc' => false,
+            'no-autocommit' => true,
+            'skip-comments' => false,
+            'skip-dump-date' => false,
+            'exclude-tables' => self::EXCLUDED_TABLES,
         ];
-
-        foreach ($htmlIndicators as $indicator) {
-            if (stripos($contentStart, $indicator) !== false) {
-                return 'Invalid backup file: The file appears to contain HTML content instead of SQL. This usually means the file is corrupted, was downloaded incorrectly, or is not a valid FeatherPanel Backup (.fpb) file.';
-            }
-        }
-
-        // Check for JSON error responses
-        if (
-            preg_match('/^\s*\{.*"error".*"message"/is', $content)
-            || preg_match('/^\s*\{.*"success".*false/is', $content)
-            || preg_match('/^\s*\{.*"status".*\d{3}/is', $content)
-        ) {
-            return 'Invalid backup file: The file appears to contain an error response instead of SQL data. This usually means the download failed or the file is corrupted.';
-        }
-
-        // Check for HTTP response headers
-        if (preg_match('/^(HTTP\/\d\.\d|Content-Type:|Content-Length:|Location:)/i', $content)) {
-            return 'Invalid backup file: The file appears to contain HTTP response headers instead of SQL data. This usually means the file was downloaded incorrectly.';
-        }
-
-        // Check for CSS content
-        $cssPatterns = ['color:', 'background:', 'font-', 'margin:', 'padding:', 'border:', 'text-', 'display:', 'position:', 'width:', 'height:'];
-        foreach ($cssPatterns as $pattern) {
-            if (preg_match('/\b' . preg_quote($pattern, '/') . '/i', $contentStart)) {
-                return 'Invalid backup file: The file appears to contain CSS content instead of SQL. This usually means the file is corrupted or was downloaded incorrectly.';
-            }
-        }
-
-        // Check for CSS hex colors
-        if (preg_match('/#[0-9a-f]{3,6}/i', $contentStart)) {
-            return 'Invalid backup file: The file appears to contain CSS color codes instead of SQL. This usually means the file is corrupted or was downloaded incorrectly.';
-        }
-
-        // Check for basic SQL indicators
-        $sqlKeywords = ['CREATE', 'INSERT', 'DROP', 'ALTER', 'UPDATE', 'DELETE', 'SELECT', 'TABLE', 'DATABASE', 'USE ', 'SET ', 'LOCK', 'UNLOCK'];
-        $hasSqlKeyword = false;
-        $contentUpper = strtoupper($content);
-        foreach ($sqlKeywords as $keyword) {
-            if (stripos($contentUpper, $keyword) !== false) {
-                $keywordPos = stripos($contentUpper, $keyword);
-                $context = substr($contentUpper, max(0, $keywordPos - 50), 100);
-                if (stripos($context, '<') === false && stripos($context, 'HTTP') === false) {
-                    $hasSqlKeyword = true;
-                    break;
-                }
-            }
-        }
-
-        if (!$hasSqlKeyword) {
-            return 'Invalid backup file: The file does not appear to contain valid SQL statements. This usually means the file is corrupted or is not a valid FeatherPanel Backup (.fpb) file.';
-        }
-
-        return null;
-    }
-
-    /**
-     * Run database migrations after restore.
-     */
-    private static function runMigrations(App $app, \PDO $pdo): void
-    {
         try {
-            // Create migrations table if it doesn't exist
-            $migrationSQL = "CREATE TABLE IF NOT EXISTS `featherpanel_migrations` (
-				`id` INT NOT NULL AUTO_INCREMENT COMMENT 'The id of the migration!',
-				`script` TEXT NOT NULL COMMENT 'The script to be migrated!',
-				`migrated` ENUM('true','false') NOT NULL DEFAULT 'true' COMMENT 'Did we migrate this already?',
-				`date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'The date from when this was executed!',
-				PRIMARY KEY (`id`)
-			) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT = 'The migrations table is table where save the sql migrations!';";
-            $pdo->exec($migrationSQL);
-
-            // Get migration directories (core and plugins)
-            $directories = self::getMigrationDirectories();
-            $migrations = self::collectMigrationFiles($directories);
-
-            $executedCount = 0;
-            $skippedCount = 0;
-
-            foreach ($migrations as $migration) {
-                $migrationPath = $migration['path'];
-                $migrationName = $migration['name'];
-                $isCoreMigration = $migration['namespace'] === 'core';
-                $addonName = $isCoreMigration ? null : substr($migration['namespace'], strlen('addon:'));
-                $scriptIdentifier = $isCoreMigration
-                    ? $migrationName
-                    : 'addon:' . $addonName . ':' . $migrationName;
-
-                // Check if migration already executed
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM featherpanel_migrations WHERE script = :script AND migrated = 'true'");
-                $stmt->execute(['script' => $scriptIdentifier]);
-                $migrationExists = $stmt->fetchColumn();
-
-                if ($migrationExists > 0) {
-                    ++$skippedCount;
-                    continue; // Skip if already executed
-                }
-
-                $migrationContent = file_get_contents($migrationPath);
-                if ($migrationContent === false) {
-                    $app->send('&cFailed to read migration file: ' . $migrationName);
-                    continue;
-                }
-
-                // Special handling for settings migration (generate encryption key)
-                if ($isCoreMigration && $migrationName == '2024-11-15-22.17-create-settings.sql') {
-                    $encryptionKey = XChaCha20::generateStrongKey(true);
-                    \App\App::getInstance(true)->updateEnvValue('DATABASE_ENCRYPTION', 'xchacha20', false);
-                    \App\App::getInstance(true)->updateEnvValue('DATABASE_ENCRYPTION_KEY', $encryptionKey, true);
-                }
-
-                // Execute migration
-                $pdo->exec($migrationContent);
-
-                // Save migration record
-                $stmt = $pdo->prepare('INSERT INTO featherpanel_migrations (script, migrated) VALUES (:script, :migrated)');
-                $stmt->execute([
-                    'script' => $scriptIdentifier,
-                    'migrated' => 'true',
-                ]);
-
-                ++$executedCount;
-            }
-
-            if ($executedCount > 0) {
-                $app->send("&aExecuted {$executedCount} migration(s)");
-            }
-            if ($skippedCount > 0) {
-                $app->send("&7Skipped {$skippedCount} migration(s) (already executed)");
-            }
-            if ($executedCount === 0 && $skippedCount === 0) {
-                $app->send('&7No migrations to run');
-            }
+            (new Mysqldump("mysql:host={$db['host']};port={$db['port']};dbname={$db['name']}", $db['user'], $db['password'], $dumpSettings))->start($file);
         } catch (\Exception $e) {
-            $app->send('&cWarning: Failed to run migrations: ' . $e->getMessage());
-            \App\App::getInstance(true)->getLogger()->error('Migration error after restore: ' . $e->getMessage());
+            // Half a snapshot must not look like a usable one.
+            if (is_file($file)) {
+                unlink($file);
+            }
+            throw new CliException('Failed to create the snapshot: ' . $e->getMessage(), 0, $e);
         }
+        Output::success("Created $name (" . self::formatBytes((int) filesize($file)) . ')');
     }
 
-    /**
-     * Get all migration directories, including core and plugin migrations.
-     *
-     * @return array<string, string>
-     */
-    private static function getMigrationDirectories(): array
+    private static function download(Arguments $args): void
     {
-        $directories = [
-            'core' => __DIR__ . '/../../../storage/migrations/',
+        $file = self::find($args);
+        $target = $args->positional(1) ?? Prompt::ask('Copy to', 'the destination after the file name', (string) getcwd());
+        if (is_dir($target)) {
+            $target = rtrim($target, '/') . '/' . basename($file);
+        }
+        if (file_exists($target)) {
+            throw new CliException("$target already exists");
+        }
+        if (!copy($file, $target)) {
+            throw new CliException("Could not write $target");
+        }
+        // It holds password hashes and encrypted secrets.
+        chmod($target, 0600);
+        Output::success("Copied to $target");
+    }
+
+    private static function restore(Arguments $args): void
+    {
+        $file = self::find($args);
+        // Checked before anything is dropped.
+        self::assertUsable($file);
+        $db = self::database();
+        Prompt::confirm("Replace all data in the database \"{$db['name']}\" with " . basename($file) . '? This cannot be undone.', $args->has('yes'));
+
+        $pdo = Database::getPdoConnection();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            foreach ($pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN) as $table) {
+                if (!in_array($table, self::EXCLUDED_TABLES, true)) {
+                    $pdo->exec('DROP TABLE IF EXISTS `' . str_replace('`', '``', (string) $table) . '`');
+                }
+            }
+            self::import($file, $db);
+        } finally {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        }
+        Output::success('Database restored from ' . basename($file));
+
+        // The snapshot may be older than the panel.
+        $result = Migrate::runPending($pdo);
+        \App\Cache\Cache::clear();
+        Output::line("{$result['executed']} newer migrations run.");
+        Output::line('Only the panel database was restored: servers and files on the nodes are unchanged.');
+    }
+
+    private static function delete(Arguments $args): void
+    {
+        $file = self::find($args);
+        Prompt::confirm('Delete ' . basename($file) . '?', $args->has('yes'));
+        if (!unlink($file)) {
+            throw new CliException('Could not delete the snapshot');
+        }
+        Output::success('Deleted ' . basename($file));
+    }
+
+    private static function find(Arguments $args): string
+    {
+        $file = self::BACKUPS_DIR . '/' . basename($args->requirePositional(0, 'file'));
+
+        return is_file($file) ? $file : throw new CliException('No snapshot named ' . basename($file) . '. Run "snapshots list" to see them');
+    }
+
+    /** @return array{host: string, port: int, name: string, user: string, password: string} */
+    private static function database(): array
+    {
+        return [
+            'host' => (string) MainApp::env('DATABASE_HOST', '127.0.0.1'),
+            'port' => (int) MainApp::env('DATABASE_PORT', '3306'),
+            'name' => (string) MainApp::env('DATABASE_DATABASE', ''),
+            'user' => (string) MainApp::env('DATABASE_USER', ''),
+            'password' => (string) MainApp::env('DATABASE_PASSWORD', ''),
         ];
-
-        $addonsRoot = __DIR__ . '/../../../storage/addons/';
-        if (is_dir($addonsRoot)) {
-            $addons = array_filter(scandir($addonsRoot) ?: [], static function (string $entry) use ($addonsRoot): bool {
-                if ($entry === '.' || $entry === '..') {
-                    return false;
-                }
-
-                return is_dir($addonsRoot . $entry);
-            });
-
-            sort($addons);
-
-            foreach ($addons as $addon) {
-                $migrationDirectory = $addonsRoot . $addon . '/Migrations/';
-                if (is_dir($migrationDirectory)) {
-                    $directories['addon:' . $addon] = $migrationDirectory;
-                }
-            }
-        }
-
-        return $directories;
     }
 
-    /**
-     * Collects migration files from the provided directories.
-     *
-     * @param array<string, string> $directories
-     *
-     * @return array<int, array{namespace: string, path: string, name: string}>
-     */
-    private static function collectMigrationFiles(array $directories): array
+    /** A complete dump creates tables and ends with the "Dump completed" comment. */
+    private static function assertUsable(string $file): void
     {
-        $migrations = [];
-
-        foreach ($directories as $namespace => $directory) {
-            if (!is_dir($directory)) {
-                continue;
-            }
-
-            $files = array_filter(scandir($directory) ?: [], static function (string $file) use ($directory): bool {
-                if ($file === '.' || $file === '..') {
-                    return false;
-                }
-
-                if (pathinfo($file, PATHINFO_EXTENSION) !== 'sql') {
-                    return false;
-                }
-
-                return is_file($directory . $file);
-            });
-
-            sort($files);
-
-            foreach ($files as $file) {
-                $migrations[] = [
-                    'namespace' => $namespace,
-                    'path' => $directory . $file,
-                    'name' => $file,
-                ];
-            }
+        $handle = fopen($file, 'r');
+        if ($handle === false) {
+            throw new CliException('Cannot read ' . basename($file));
         }
+        $createsTables = false;
+        while (!$createsTables && ($line = fgets($handle)) !== false) {
+            $createsTables = str_starts_with($line, 'CREATE TABLE');
+        }
+        fseek($handle, -min(1024, (int) filesize($file)), SEEK_END);
+        $complete = str_contains((string) stream_get_contents($handle), 'Dump completed');
+        fclose($handle);
+        if (!$createsTables || !$complete) {
+            throw new CliException(basename($file) . ' is not a complete snapshot, nothing was changed');
+        }
+    }
 
-        return $migrations;
+    /** @param array{host: string, port: int, name: string, user: string, password: string} $db */
+    private static function import(string $file, array $db): void
+    {
+        // The password goes through the environment: arguments are visible to every user of the machine.
+        $process = proc_open(
+            ['mysql', '-h', $db['host'], '-P', (string) $db['port'], '-u', $db['user'], $db['name']],
+            [0 => ['file', $file, 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            null,
+            ['MYSQL_PWD' => $db['password']] + getenv()
+        );
+        if (!is_resource($process)) {
+            throw new CliException('Could not start the mysql client');
+        }
+        $errors = trim((string) stream_get_contents($pipes[2]));
+        fclose($pipes[2]);
+        if (proc_close($process) !== 0) {
+            throw new CliException('The import failed, the database is incomplete. Fix the problem and restore again: ' . $errors);
+        }
     }
 
     /**

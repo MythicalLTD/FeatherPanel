@@ -58,6 +58,7 @@ export interface ApiUser {
     banned?: string;
     ban_reason?: string | null;
     banned_at?: string | null;
+    ban_expires_at?: string | null;
     banned_by?: { uuid?: string | null; username?: string | null } | null;
     two_fa_enabled?: string;
     two_fa_blocked?: string;

@@ -20,6 +20,7 @@ namespace App\Middleware;
 use App\App;
 use App\Chat\User;
 use App\Chat\ApiClient;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Helpers\ApiKeyScopes;
 use App\Config\ConfigInterface;
@@ -48,8 +49,8 @@ class AuthMiddleware implements MiddlewareInterface
             if ($userInfo == null) {
                 return ApiResponse::error('You are not allowed to access this resource!', 'INVALID_ACCOUNT_TOKEN', 400, []);
             }
-            if ($userInfo['banned'] == 'true') {
-                return ApiResponse::error('User is banned', 'USER_BANNED');
+            if (AccountBan::isActive($userInfo)) {
+                return AccountBan::response($userInfo);
             }
             if (($userInfo['deleted'] ?? 'false') === 'true') {
                 return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403, []);
@@ -70,7 +71,8 @@ class AuthMiddleware implements MiddlewareInterface
             // Impersonation: swap in the target for this request, keep the admin for audit.
             if (isset($_COOKIE[\App\Helpers\Impersonation::COOKIE])) {
                 $impersonation = \App\Helpers\Impersonation::resolve($userInfo);
-                $path = $request->getPathInfo();
+                // The router matches the decoded path, so compare the same form.
+                $path = rawurldecode($request->getPathInfo());
                 if ($path === '/api/user/auth/logout') {
                     // Ending the session also ends impersonation; log with the target when known.
                     \App\Helpers\Impersonation::stop($userInfo, is_array($impersonation) ? $impersonation['target'] : null);
@@ -155,8 +157,8 @@ class AuthMiddleware implements MiddlewareInterface
                 if ($userInfo == null) {
                     return ApiResponse::error('API client user not found', 'USER_NOT_FOUND', 404, []);
                 }
-                if ($userInfo['banned'] == 'true') {
-                    return ApiResponse::error('User is banned', 'USER_BANNED');
+                if (AccountBan::isActive($userInfo)) {
+                    return AccountBan::response($userInfo);
                 }
                 if (($userInfo['deleted'] ?? 'false') === 'true') {
                     return ApiResponse::error('Account is deleted', 'ACCOUNT_DELETED', 403, []);
@@ -364,7 +366,8 @@ class AuthMiddleware implements MiddlewareInterface
         if ($scopes === null || $scopes === []) {
             return null;
         }
-        $path = $request->getPathInfo();
+        // The router matches the decoded path, so compare the same form.
+        $path = rawurldecode($request->getPathInfo());
         if (str_starts_with($path, '/api/client')) {
             // Calagopus compat API: scopes are enforced per endpoint inside the controller.
             return null;

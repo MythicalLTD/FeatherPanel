@@ -166,6 +166,10 @@ class PublicConfig extends ConfigFactory
             // When true, hide/disable the local username/password login form for non-admins.
             ConfigInterface::OIDC_DISABLE_LOCAL_LOGIN => 'false',
 
+            // Web hosting related settings
+            ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE => 'true',
+            ConfigInterface::WEB_ALLOW_STARTUP_CHANGE => 'false',
+
             // Servers related settings
             ConfigInterface::SERVER_ALLOW_EGG_CHANGE => 'false',
             ConfigInterface::SERVER_ALLOW_STARTUP_CHANGE => 'false',

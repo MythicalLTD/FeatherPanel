@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import {
     BellRing,
     CheckCircle2,
+    Globe,
     HardDrive,
     History,
     PlayCircle,
@@ -55,7 +56,7 @@ export interface NodeAlert {
     id: number;
     node_id: number | null;
     node_name?: string | null;
-    type: 'node_down' | 'disk_full' | 'backup_failed' | 'test';
+    type: 'node_down' | 'disk_full' | 'backup_failed' | 'web_node_down' | 'webspace_down' | 'test';
     severity: 'critical' | 'warning' | 'info';
     status: 'open' | 'resolved';
     message: string;
@@ -72,6 +73,8 @@ interface Settings {
     disk_enabled: boolean;
     disk_warning_percent: number;
     backup_failed_enabled: boolean;
+    webspace_down_enabled: boolean;
+    webspace_down_after_checks: number;
     cooldown_minutes: number;
     notify_resolved: boolean;
     channel_inbox: boolean;
@@ -85,6 +88,8 @@ const TYPE_ICONS = {
     node_down: ServerCrash,
     disk_full: HardDrive,
     backup_failed: Archive,
+    web_node_down: ServerCrash,
+    webspace_down: Globe,
     test: Send,
 } as const;
 
@@ -341,6 +346,24 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
                         onChange={(v) => update('backup_failed_enabled', v)}
                         disabled={off}
                     />
+                    <ToggleRow
+                        id='na-site'
+                        label={t('adminNodeAlerts.settings.webspaceDown')}
+                        hint={t('adminNodeAlerts.settings.webspaceDownHint')}
+                        checked={settings.webspace_down_enabled}
+                        onChange={(v) => update('webspace_down_enabled', v)}
+                        disabled={off}
+                    />
+                    <NumberRow
+                        id='na-site-checks'
+                        label={t('adminNodeAlerts.settings.nodeDownAfter')}
+                        suffix={t('adminNodeAlerts.settings.checks')}
+                        value={settings.webspace_down_after_checks}
+                        min={1}
+                        max={30}
+                        onChange={(v) => update('webspace_down_after_checks', v)}
+                        disabled={off || !settings.webspace_down_enabled}
+                    />
                     <NumberRow
                         id='na-cooldown'
                         label={t('adminNodeAlerts.settings.cooldown')}
@@ -518,7 +541,7 @@ function HistoryTab({ refreshKey }: { refreshKey: number }) {
                     aria-label={t('adminNodeAlerts.history.type')}
                 >
                     <option value=''>{t('adminNodeAlerts.history.allTypes')}</option>
-                    {(['node_down', 'disk_full', 'backup_failed', 'test'] as const).map((k) => (
+                    {(Object.keys(TYPE_ICONS) as NodeAlert['type'][]).map((k) => (
                         <option key={k} value={k}>
                             {t(`adminNodeAlerts.types.${k}`)}
                         </option>

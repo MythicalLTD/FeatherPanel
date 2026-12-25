@@ -9,9 +9,12 @@ public enum InstallMethod { Apt, Direct }
 public static class WingsService
 {
     private const string Binary = "/usr/local/bin/featherwings";
+    private const string LegacyBinary = "/usr/local/bin/wings";
     private const string Unit = "/etc/systemd/system/featherwings.service";
+    private const string LegacyUnit = "/etc/systemd/system/wings.service";
 
     public static bool IsInstalled => File.Exists(Binary) || Shell.CommandExists("featherwings");
+    public static bool CanMigrateToApt => Apt.Available && File.Exists(Binary) && File.Exists(WingsBackupService.ConfigFile);
 
     public static async Task<string?> AptPackageAsync()
     {
@@ -39,13 +42,114 @@ public static class WingsService
         // The package ships its own unit; a leftover hand-written one from a direct install would shadow it.
         await Shell.RunAsync("systemctl", new[] { "stop", "featherwings" });
         await Shell.RunAsync("systemctl", new[] { "stop", "wings" });
-        foreach (var unit in new[] { Unit, "/etc/systemd/system/wings.service" })
+        foreach (var unit in new[] { Unit, LegacyUnit })
             if (File.Exists(unit)) File.Delete(unit);
         await Shell.RunAsync("systemctl", new[] { "daemon-reload" });
 
         var r = await Shell.RunAsync("apt-get", new[] { "install", "-y", pkg }, log, Shell.AptEnv);
         if (!r.Ok) throw new InstallerException($"Could not install {pkg} from the MythicalSystems repository.");
         await Shell.RunAsync("systemctl", new[] { "enable", "featherwings" }, log);
+    }
+
+    public static async Task MigrateToAptAsync(bool nightly, Action<string> log)
+    {
+        if (!OperatingSystem.IsLinux() || !CanMigrateToApt)
+            throw new InstallerException("APT migration needs an existing FeatherWings binary and node config on an APT host.");
+
+        using var migrationLock = new FileStream("/run/lock/feathercli-wings-apt.lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        if (await AptPackageAsync() != null)
+            throw new InstallerException("FeatherWings is already managed by APT.");
+
+        var featherWingsActive = await Shell.ServiceActiveAsync("featherwings");
+        var legacyActive = await Shell.ServiceActiveAsync("wings");
+        if (!featherWingsActive && !legacyActive)
+            throw new InstallerException("Start the existing FeatherWings service before migrating to APT.");
+        if (legacyActive)
+        {
+            var command = await Shell.RunAsync("systemctl", new[] { "show", "wings", "--property=Id", "--property=ExecStart" });
+            var legacyFile = new FileInfo(LegacyBinary);
+            var legacyAlias = legacyFile.LinkTarget != null && legacyFile.ResolveLinkTarget(returnFinalTarget: true)?.FullName == Binary;
+            if (!command.Ok || !(command.Output.Contains($"path={Binary} ", StringComparison.Ordinal) ||
+                                 (legacyAlias && command.Output.Contains($"path={LegacyBinary} ", StringComparison.Ordinal))))
+                throw new InstallerException("The running wings.service does not use the installed FeatherWings binary. It was not changed.");
+            if (featherWingsActive && !command.Output.Split('\n').Contains("Id=featherwings.service"))
+                throw new InstallerException("Two separate Wings services are running. Stop one before migrating to APT.");
+        }
+        var oldService = featherWingsActive ? "featherwings" : "wings";
+        var wasEnabled = await Shell.SucceedsAsync("systemctl", "is-enabled", "--quiet", oldService);
+
+        var pkg = nightly ? "featherwings-dev" : "featherwings";
+        await Apt.EnsureMythicalRepoAsync(log);
+        var download = await Shell.RunAsync("apt-get", new[] { "install", "--download-only", "--no-remove", "-y", pkg }, log, Shell.AptEnv);
+        if (!download.Ok) throw new InstallerException($"Could not prepare {pkg}. The running service was not changed.");
+
+        var backup = Path.Combine(WingsBackupService.BackupDir, $"apt-migration-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(backup, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var paths = new[] { Binary, LegacyBinary, Unit, LegacyUnit };
+        var existing = paths.Where(path => File.Exists(path) || new FileInfo(path).LinkTarget != null).ToArray();
+        foreach (var path in existing)
+            await RunCheckedAsync("cp", new[] { "-a", "--parents", "--", path, backup }, log);
+        await RunCheckedAsync("cp", new[] { "-aL", "--parents", "--", WingsBackupService.ConfigFile, backup }, log);
+        var saved = $"Saved the existing Wings binary, service units and config in {backup}";
+        InstallLog.Info(saved);
+        log(saved);
+
+        var installing = false;
+        try
+        {
+            await RunCheckedAsync("systemctl", new[] { "stop", oldService }, log);
+            File.Delete(Unit);
+            File.Delete(LegacyUnit);
+            await RunCheckedAsync("systemctl", new[] { "daemon-reload" }, log);
+
+            installing = true;
+            await RunCheckedAsync("apt-get", new[] { "install", "--no-remove", "-y", pkg }, log, Shell.AptEnv);
+            if (!await Apt.IsInstalledAsync(pkg)) throw new InstallerException($"APT did not register {pkg} as installed.");
+            await RunCheckedAsync("systemctl", new[] { "enable", "--now", "featherwings" }, log);
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            if (!await Shell.ServiceActiveAsync("featherwings"))
+                throw new InstallerException("The APT-managed FeatherWings service did not stay running.");
+        }
+        catch (Exception failure)
+        {
+            log("Migration failed. Restoring the previous Wings installation.");
+            try
+            {
+                ShellResult? removal = null;
+                if (installing)
+                {
+                    await Shell.RunAsync("systemctl", new[] { "disable", "--now", "featherwings" }, log);
+                    removal = await Shell.RunAsync("dpkg", new[] { "--remove", pkg }, log, Shell.AptEnv);
+                }
+
+                foreach (var path in paths)
+                {
+                    File.Delete(path);
+                    if (existing.Contains(path))
+                        await RunCheckedAsync("cp", new[] { "-a", "--", Path.Combine(backup, path.TrimStart('/')), path }, log);
+                }
+                await RunCheckedAsync("systemctl", new[] { "daemon-reload" }, log);
+                if (wasEnabled) await RunCheckedAsync("systemctl", new[] { "enable", oldService }, log);
+                await RunCheckedAsync("systemctl", new[] { "start", oldService }, log);
+                if (!await Shell.ServiceActiveAsync(oldService))
+                    throw new InstallerException("The original service could not be restarted.");
+                if (removal is { Ok: false })
+                    throw new InstallerException($"The original service is running, but {pkg} could not be removed from dpkg.");
+            }
+            catch (Exception rollback)
+            {
+                throw new InstallerException($"Migration failed: {failure.Message} Rollback did not finish: {rollback.Message}",
+                    $"The original files are in {backup}.");
+            }
+            throw new InstallerException($"Migration failed: {failure.Message} The original Wings service was restored.");
+        }
+    }
+
+    private static async Task RunCheckedAsync(string command, string[] args, Action<string> log,
+        IReadOnlyDictionary<string, string>? env = null)
+    {
+        var result = await Shell.RunAsync(command, args, log, env);
+        if (!result.Ok) throw new InstallerException($"{command} {string.Join(' ', args)} failed (exit {result.ExitCode}).");
     }
 
     public static async Task InstallDirectAsync(SystemInfo sys, Action<string> log, Action<string> note)

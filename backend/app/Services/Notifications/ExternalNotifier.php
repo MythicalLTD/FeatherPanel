@@ -21,6 +21,7 @@ use App\App;
 use App\Chat\MailList;
 use GuzzleHttp\Client;
 use App\Chat\MailQueue;
+use App\Mail\MailDelivery;
 use App\Chat\UserPreference;
 use App\Chat\UserNotification;
 use App\Config\ConfigInterface;
@@ -149,7 +150,7 @@ class ExternalNotifier
             $title = self::TITLES[$kind] ?? 'Server event';
             $lines = self::describe($kind, $data);
 
-            if ($prefs['email_enabled'] && !empty($user['email'])) {
+            if ($prefs['email_enabled'] && !empty($user['email']) && MailDelivery::isEnabled($event)) {
                 self::email($uuid, $appName, $title, $lines, $url);
             }
             if ($prefs['discord_enabled'] && $prefs['discord_webhook_url'] !== '' && self::isValidWebhook($prefs['discord_webhook_url'])) {

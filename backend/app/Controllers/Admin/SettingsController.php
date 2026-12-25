@@ -25,6 +25,7 @@ use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
 use App\Helpers\ServerBandwidth;
+use App\Helpers\IpAddressMatcher;
 use App\Telemetry\UmamiTelemetry;
 use App\Mail\MailTemplateRenderer;
 use App\CloudFlare\CloudFlareRealIP;
@@ -159,10 +160,14 @@ class SettingsController
 
     /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
+        ConfigInterface::VPN_DETECTION_ENABLED,
+        ConfigInterface::VPN_DETECTION_SCOPE,
         ConfigInterface::MODULE_GAME_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_DEFAULT,
         ConfigInterface::MODULE_WEB_ENABLED,
+        ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+        ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
         ConfigInterface::MODULE_VDS_ENABLED,
         ConfigInterface::PTERODACTYL_IMPORTER_VISIBILITY,
         ConfigInterface::VNC_PROXY_VIA_PANEL,
@@ -220,6 +225,7 @@ class SettingsController
         ConfigInterface::RECAPTCHA_SECRET_KEY,
         ConfigInterface::FRIENDLY_CAPTCHA_SECRET_KEY,
         ConfigInterface::ABUSEIPDB_API_KEY,
+        ConfigInterface::VPN_DETECTION_API_KEY,
         ConfigInterface::TEMP_FILES_API_TOKEN,
         ConfigInterface::APP_PWA_VAPID_PRIVATE,
         // Add other sensitive settings here
@@ -276,6 +282,15 @@ class SettingsController
                 ConfigInterface::MODULE_WEB_ENABLED,
                 ConfigInterface::MODULE_VDS_ENABLED,
                 ConfigInterface::PTERODACTYL_IMPORTER_VISIBILITY,
+            ],
+        ],
+        'web' => [
+            'name' => 'Web hosting',
+            'description' => 'What users may change on their own WebSpaces',
+            'icon' => 'globe',
+            'settings' => [
+                ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
             ],
         ],
         'vds' => [
@@ -424,6 +439,10 @@ class SettingsController
                 ConfigInterface::ABUSEIPDB_MIN_CONFIDENCE_SCORE,
                 ConfigInterface::ABUSEIPDB_MAX_AGE_DAYS,
                 ConfigInterface::ABUSEIPDB_REGISTER_ACTION,
+                ConfigInterface::VPN_DETECTION_ENABLED,
+                ConfigInterface::VPN_DETECTION_API_KEY,
+                ConfigInterface::VPN_DETECTION_SCOPE,
+                ConfigInterface::VPN_DETECTION_ALLOWED_IPS,
                 ConfigInterface::REQUIRE_TWO_FA_ADMINS,
                 ConfigInterface::AVATAR_PROVIDER,
                 ConfigInterface::AVATAR_CUSTOM_URL,
@@ -2951,6 +2970,61 @@ class SettingsController
                 'options' => ['block', 'log', 'auto_ban'],
                 'category' => 'security',
             ],
+            ConfigInterface::VPN_DETECTION_ENABLED => [
+                'name' => ConfigInterface::VPN_DETECTION_ENABLED,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::VPN_DETECTION_ENABLED, 'false'),
+                'description' => 'Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to proxycheck.io. Full administrators can always sign in.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'security',
+            ],
+            ConfigInterface::VPN_DETECTION_API_KEY => [
+                'name' => ConfigInterface::VPN_DETECTION_API_KEY,
+                'value' => $this->maskSensitiveSetting(
+                    ConfigInterface::VPN_DETECTION_API_KEY,
+                    '',
+                ),
+                'description' => 'proxycheck.io API key (stored encrypted). Optional: without a key only 100 addresses can be checked per day.',
+                'type' => 'password',
+                'required' => false,
+                'placeholder' => 'Enter API key to change',
+                'validation' => 'string|max:255',
+                'options' => [],
+                'category' => 'security',
+                'sensitive' => true,
+            ],
+            ConfigInterface::VPN_DETECTION_SCOPE => [
+                'name' => ConfigInterface::VPN_DETECTION_SCOPE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::VPN_DETECTION_SCOPE, 'register_and_login'),
+                'description' => 'Whether VPN and proxy users are blocked from registering only, or from signing in too.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'register_and_login',
+                'validation' => 'required|string|max:32',
+                'options' => ['register_and_login', 'register'],
+                'category' => 'security',
+            ],
+            ConfigInterface::VPN_DETECTION_ALLOWED_IPS => [
+                'name' => ConfigInterface::VPN_DETECTION_ALLOWED_IPS,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::VPN_DETECTION_ALLOWED_IPS, ''),
+                'description' => 'IP addresses and CIDR ranges that are never blocked, one per line.',
+                'type' => 'textarea',
+                'required' => false,
+                'placeholder' => '203.0.113.0/24',
+                'validation' => 'nullable|string|max:8000',
+                'max_length' => IpAddressMatcher::MAX_ALLOWED_IPS_LENGTH,
+                'options' => [],
+                'category' => 'security',
+            ],
             ConfigInterface::APP_DEVELOPER_MODE => [
                 'name' => ConfigInterface::APP_DEVELOPER_MODE,
                 'value' => $this->app
@@ -3333,6 +3407,38 @@ class SettingsController
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
                 'category' => 'oauth',
+            ],
+            ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE => [
+                'name' => ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::WEB_ALLOW_WEBPLATE_CHANGE,
+                        'true',
+                    ),
+                'description' => 'Allow users to switch their WebSpace to another WebPlate with the same runtime, for example a newer PHP version',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'true',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'web',
+            ],
+            ConfigInterface::WEB_ALLOW_STARTUP_CHANGE => [
+                'name' => ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(
+                        ConfigInterface::WEB_ALLOW_STARTUP_CHANGE,
+                        'false',
+                    ),
+                'description' => 'Allow users to set their own startup command on WebSpaces whose WebPlate has one (Node.js, Python and similar)',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'false',
+                'validation' => 'required|string|max:255',
+                'options' => ['true', 'false'],
+                'category' => 'web',
             ],
             ConfigInterface::SERVER_ALLOW_EGG_CHANGE => [
                 'name' => ConfigInterface::SERVER_ALLOW_EGG_CHANGE,
@@ -5357,6 +5463,14 @@ class SettingsController
                 && !in_array($stringValue, $settingConfig['options'] ?? [], true)
             ) {
                 return ApiResponse::error("Invalid value for {$setting}", 'INVALID_SETTING_VALUE', 400);
+            }
+
+            if ($setting === ConfigInterface::VPN_DETECTION_ALLOWED_IPS) {
+                $allowedIpsError = IpAddressMatcher::validateAllowedIpsInput($stringValue);
+                if ($allowedIpsError !== null) {
+                    return ApiResponse::error($allowedIpsError, 'INVALID_SETTING_VALUE', 400);
+                }
+                $stringValue = IpAddressMatcher::normalizeAllowedIpsInput($stringValue);
             }
 
             // The reader clamps this to 30..3600, so a value outside that range would not be what is used.

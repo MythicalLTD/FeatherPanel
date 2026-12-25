@@ -290,6 +290,7 @@ final class MailTemplateCatalog
                 'placeholders' => [
                     $p('suspension_time', 'Suspension time', 'account', date('Y-m-d H:i'), 'When the account was suspended.'),
                     $p('suspension_reason', 'Reason', 'account', 'Terms of service', 'Why the account was suspended.'),
+                    $p('suspension_expires', 'End date', 'account', '2027-01-31 12:00:00 UTC', 'When the suspension ends by itself.'),
                 ],
                 'blocks' => [
                     ['type' => 'component', 'slug' => 'default_header'],
@@ -298,6 +299,7 @@ final class MailTemplateCatalog
                     ['type' => 'info', 'rows' => [
                         ['label' => 'When', 'value' => '{suspension_time}'],
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
+                        ['label' => 'Ends', 'value' => '{suspension_expires}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
                     ['type' => 'component', 'slug' => 'default_footer'],
@@ -440,6 +442,7 @@ final class MailTemplateCatalog
                 'placeholders' => [
                     $p('server_name', 'Server name', 'server', 'Survival', 'The server name.'),
                     $p('suspension_reason', 'Reason', 'server', 'Unpaid invoice', 'Why the server was suspended.'),
+                    $p('suspension_expires', 'End date', 'server', '2027-01-31 12:00:00 UTC', 'When the suspension ends by itself.'),
                     $p('server_url', 'Server URL', 'server', 'https://panel.example.com/dashboard', 'Link to the server in the panel.'),
                 ],
                 'blocks' => [
@@ -449,6 +452,7 @@ final class MailTemplateCatalog
                     ['type' => 'info', 'rows' => [
                         ['label' => 'Server', 'value' => '{server_name}'],
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
+                        ['label' => 'Ends', 'value' => '{suspension_expires}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
                     ['type' => 'component', 'slug' => 'default_footer'],
@@ -575,6 +579,7 @@ final class MailTemplateCatalog
                 'placeholders' => [
                     $p('vm_hostname', 'Hostname', 'vds', 'vds-ada', 'The VDS hostname.'),
                     $p('suspension_reason', 'Reason', 'vds', 'Unpaid invoice', 'Why the VDS was suspended.'),
+                    $p('suspension_expires', 'End date', 'vds', '2027-01-31 12:00:00 UTC', 'When the suspension ends by itself.'),
                 ],
                 'blocks' => [
                     ['type' => 'component', 'slug' => 'default_header'],
@@ -583,6 +588,7 @@ final class MailTemplateCatalog
                     ['type' => 'info', 'rows' => [
                         ['label' => 'Hostname', 'value' => '{vm_hostname}'],
                         ['label' => 'Reason', 'value' => '{suspension_reason}'],
+                        ['label' => 'Ends', 'value' => '{suspension_expires}'],
                     ]],
                     ['type' => 'button', 'text' => 'Contact support', 'url' => '{support_url}'],
                     ['type' => 'component', 'slug' => 'default_footer'],

@@ -22,6 +22,7 @@ use App\Chat\Activity;
 use App\Chat\MailList;
 use App\Chat\MailQueue;
 use App\Chat\MailTemplate;
+use App\Mail\MailDelivery;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Mail\MailTemplateHtml;
@@ -1038,6 +1039,97 @@ class MailTemplatesController
         return ApiResponse::success([
             'template' => MailTemplateCatalog::enrich($created ?? ['id' => $newId, 'name' => $candidate, 'subject' => $template['subject'], 'body' => $template['body']]),
         ], 'Mail template duplicated successfully', 201);
+    }
+
+    #[OA\Get(
+        path: '/api/admin/mail-templates/delivery',
+        summary: 'List the types of email the panel sends',
+        description: 'Every type of email with whether it is currently sent. Required types cannot be turned off.',
+        tags: ['Admin - Mail Templates'],
+        responses: [
+            new OA\Response(response: 200, description: 'Email types retrieved successfully'),
+            new OA\Response(response: 401, description: 'Unauthorized'),
+            new OA\Response(response: 403, description: 'Forbidden - Insufficient permissions'),
+        ]
+    )]
+    public function delivery(Request $request): Response
+    {
+        return ApiResponse::success(self::deliveryPayload(), 'Email types fetched successfully', 200);
+    }
+
+    #[OA\Patch(
+        path: '/api/admin/mail-templates/delivery',
+        summary: 'Turn types of email on or off',
+        description: 'Only the given types change. Emails of a type that is off are not queued; inbox, Discord and push notifications are not affected.',
+        tags: ['Admin - Mail Templates'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['types'],
+                properties: [
+                    new OA\Property(property: 'types', type: 'object', description: 'Email type => whether it is sent', additionalProperties: new OA\AdditionalProperties(type: 'boolean')),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Email types updated successfully'),
+            new OA\Response(response: 400, description: 'Bad request - Unknown or required email type'),
+            new OA\Response(response: 401, description: 'Unauthorized'),
+            new OA\Response(response: 403, description: 'Forbidden - Insufficient permissions'),
+            new OA\Response(response: 500, description: 'Internal server error - Failed to save'),
+        ]
+    )]
+    public function updateDelivery(Request $request): Response
+    {
+        $data = RequestValidator::json($request, [
+            'types' => 'required|array|max:200',
+            'types.*' => 'boolean',
+        ]);
+        if ($data instanceof Response) {
+            return $data;
+        }
+
+        $known = MailDelivery::types();
+        $changes = [];
+        foreach ($data['types'] as $type => $enabled) {
+            if (!isset($known[$type])) {
+                return ApiResponse::error('Unknown email type', 'UNKNOWN_MAIL_TYPE', 400);
+            }
+            $enabled = filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
+            if (!$enabled && $known[$type]['required']) {
+                return ApiResponse::error('This email is required and cannot be turned off', 'MAIL_TYPE_REQUIRED', 400);
+            }
+            $changes[$type] = $enabled;
+        }
+
+        if (!MailDelivery::update($changes)) {
+            return ApiResponse::error('Failed to save email settings', 'MAIL_DELIVERY_SAVE_FAILED', 500);
+        }
+
+        $describe = static fn (bool $on): string => implode(', ', array_keys(array_filter($changes, static fn (bool $v): bool => $v === $on))) ?: 'none';
+        Activity::createActivity([
+            'user_uuid' => $request->attributes->get('user')['uuid'] ?? null,
+            'name' => 'mail_templates:delivery',
+            'context' => 'Changed sent email types. On: ' . $describe(true) . '. Off: ' . $describe(false),
+            'ip_address' => CloudFlareRealIP::getRealIP(),
+        ]);
+
+        return ApiResponse::success(self::deliveryPayload(), 'Email types updated successfully', 200);
+    }
+
+    /**
+     * @return array{types: list<array<string, mixed>>, categories: list<array{id: string, label: string}>}
+     */
+    private static function deliveryPayload(): array
+    {
+        $types = MailDelivery::forDisplay();
+        $used = array_column($types, 'category');
+        $categories = [...self::categoryList(), ['id' => 'webspace', 'label' => 'Web hosting']];
+
+        return [
+            'types' => $types,
+            'categories' => array_values(array_filter($categories, static fn (array $c): bool => in_array($c['id'], $used, true))),
+        ];
     }
 
     /**

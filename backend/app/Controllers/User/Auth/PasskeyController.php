@@ -23,6 +23,7 @@ use App\Cache\Cache;
 use App\Permissions;
 use Cose\Algorithms;
 use App\Chat\UserPasskey;
+use App\Helpers\AccountBan;
 use App\Helpers\TimeHelper;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
@@ -247,6 +248,10 @@ class PasskeyController
             $updated->backupStatus,
             $updated->uvInitialized
         );
+
+        if (AccountBan::isActive($userInfo)) {
+            return AccountBan::response($userInfo);
+        }
 
         if (isset($userInfo['two_fa_enabled']) && $userInfo['two_fa_enabled'] === 'true') {
             $challenge = TwoFactorChallengeHelper::issue($userInfo['uuid']);
@@ -580,9 +585,6 @@ class PasskeyController
             if (!PermissionHelper::hasPermission($userInfo['uuid'], Permissions::ADMIN_ROOT)) {
                 return ApiResponse::error('Local login is disabled', 'LOCAL_LOGIN_DISABLED', 403);
             }
-        }
-        if (($userInfo['banned'] ?? '') === 'true') {
-            return ApiResponse::error('User is banned', 'USER_BANNED');
         }
         $requiresEmailVerification = $config->getSetting(ConfigInterface::REGISTRATION_REQUIRE_EMAIL_VERIFICATION, 'false') === 'true';
         $isEmailVerified = PasswordResetTokenHelper::isEmailVerified($userInfo['mail_verify'] ?? null);

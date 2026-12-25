@@ -20,85 +20,82 @@ namespace App\Cli\Commands;
 use App\Cli\App;
 use App\Helpers\XChaCha20;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Prompt;
+use App\Cli\Support\Arguments;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Setup extends App implements CommandBuilder
 {
+    private const OPTIONS = ['db-host', 'db-port', 'db-name', 'db-user', 'db-password', 'redis-host', 'redis-password'];
+
+    private static function setup(Arguments $args): void
+    {
+        $file = APP_STORAGE_DIR . 'config/.env';
+        if (file_exists($file) && !$args->has('force')) {
+            throw new CliException('The panel is already set up. Replacing it creates a new encryption key, so saved node tokens and passwords become unreadable. Add --force to do it anyway');
+        }
+
+        $host = $args->get('db-host') ?? Prompt::ask('Database host', '--db-host', '127.0.0.1');
+        $port = $args->has('db-port') ? (string) $args->int('db-port', 3306, 1, 65535) : Prompt::ask('Database port', '--db-port', '3306');
+        $name = $args->get('db-name') ?? Prompt::ask('Database name', '--db-name', 'featherpanel');
+        $user = $args->get('db-user') ?? Prompt::ask('Database user', '--db-user', 'featherpanel');
+        $password = $args->get('db-password') ?? Prompt::secret('Database password', '--db-password');
+        $redisHost = $args->get('redis-host') ?? Prompt::ask('Redis host', '--redis-host', '127.0.0.1');
+        $redisPassword = $args->get('redis-password') ?? Prompt::secret('Redis password (empty for none)', '--redis-password');
+
+        $env = [
+            'DATABASE_HOST' => $host,
+            'DATABASE_PORT' => $port,
+            'DATABASE_USER' => $user,
+            'DATABASE_PASSWORD' => $password,
+            'DATABASE_DATABASE' => $name,
+            'DATABASE_ENCRYPTION' => 'xchacha20',
+            'DATABASE_ENCRYPTION_KEY' => XChaCha20::generateStrongKey(true),
+            'REDIS_PASSWORD' => $redisPassword,
+            'REDIS_HOST' => $redisHost,
+        ];
+        foreach ($env as $key => $value) {
+            if (preg_match('/[\r\n]/', $value) === 1) {
+                throw new CliException("$key must be on one line");
+            }
+        }
+        try {
+            new \PDO("mysql:host=$host;port=$port;dbname=$name", $user, $password, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        } catch (\PDOException $e) {
+            throw new CliException('Cannot connect to the database, nothing was saved: ' . $e->getMessage(), 0, $e);
+        }
+
+        if (file_exists($file)) {
+            $backup = $file . '.' . date('YmdHis') . '.bak';
+            if (!copy($file, $backup)) {
+                throw new CliException('Could not back up the existing .env, nothing was changed');
+            }
+            chmod($backup, 0600);
+            Output::line("The previous setup was saved as $backup");
+        }
+        $content = implode("\n", array_map(static fn (string $key, string $value): string => "$key=$value", array_keys($env), $env)) . "\n";
+        if (file_put_contents($file, $content) === false) {
+            throw new CliException("Could not write $file");
+        }
+        Output::success('Connected and saved. Next: run "migrate", then "users create"');
+    }
+
     public static function execute(array $args): void
     {
-        $app = App::getInstance();
-
-        self::createDBConnection($app);
+        Subcommands::run(null, ['setup', 'run', ...array_slice($args, 1)], ['run' => self::getDescription()], [
+            'run' => self::setup(...),
+        ], self::OPTIONS, ['force'], needsPanel: false);
     }
 
     public static function getDescription(): string
     {
-        return 'Setup the database and the application!';
+        return 'Connect the panel to its database and write storage/config/.env. Asks for what you leave out: [--db-host] [--db-port] [--db-name] [--db-user] [--db-password] [--redis-host] [--redis-password] [--force to replace an existing setup]';
     }
 
     public static function getSubCommands(): array
     {
         return [];
-    }
-
-    public static function createDBConnection(App $cliApp): void
-    {
-        $defultEncryption = 'xchacha20';
-        $defultDBName = 'featherpanel';
-        $defultDBHost = '127.0.0.1';
-        $defultDBPort = '3306';
-        $defultDBUser = 'featherpanel';
-        $defultDBPassword = '';
-
-        $cliApp->send('&7Please enter the database encryption &8[' . $cliApp->color3 . $defultEncryption . '&8]&7');
-        $dbEncryption = readline('> ') ?: $defultEncryption;
-        $allowedEncryptions = ['xchacha20'];
-        if (!in_array($dbEncryption, $allowedEncryptions)) {
-            $cliApp->send('&cInvalid database encryption.');
-            exit;
-        }
-
-        $cliApp->send('&7Please enter the database name &8[' . $cliApp->color3 . $defultDBName . '&8]&7');
-        $defultDBName = readline('> ') ?: $defultDBName;
-
-        $cliApp->send('&7Please enter the database host &8[' . $cliApp->color3 . $defultDBHost . '&8]&7');
-        $defultDBHost = readline('> ') ?: $defultDBHost;
-
-        $cliApp->send('&7Please enter the database port &8[' . $cliApp->color3 . $defultDBPort . '&8]&7');
-        $defultDBPort = readline('> ') ?: $defultDBPort;
-
-        $cliApp->send('&7Please enter the database user &8[' . $cliApp->color3 . $defultDBUser . '&8]&7');
-        $defultDBUser = readline('> ') ?: $defultDBUser;
-
-        $cliApp->send('&7Please enter the database password &8[' . $cliApp->color3 . $defultDBPassword . '&8]&7');
-        $defultDBPassword = readline('> ') ?: $defultDBPassword;
-
-        try {
-            $dsn = "mysql:host=$defultDBHost;port=$defultDBPort;dbname=$defultDBName";
-            $pdo = new \PDO($dsn, $defultDBUser, $defultDBPassword);
-            $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-            $cliApp->send('&aSuccessfully connected to the MySQL database.');
-        } catch (\PDOException $e) {
-            $cliApp->send('&cFailed to connect to the MySQL database: ' . $e->getMessage());
-            exit;
-        }
-
-        $envTemplate = 'DATABASE_HOST=' . $defultDBHost . '
-DATABASE_PORT=' . $defultDBPort . '
-DATABASE_USER=' . $defultDBUser . '
-DATABASE_PASSWORD=' . $defultDBPassword . '
-DATABASE_DATABASE=' . $defultDBName . '
-DATABASE_ENCRYPTION=' . $dbEncryption . '
-DATABASE_ENCRYPTION_KEY=' . XChaCha20::generateStrongKey(true) . '
-REDIS_PASSWORD=eufefwefwefw
-REDIS_HOST=127.0.0.1';
-
-        $cliApp->send('&aEnvironment file created successfully.');
-        $cliApp->send('&aEncryption key generated successfully.');
-
-        $envFile = fopen(__DIR__ . '/../../../storage/config/.env', 'w');
-        fwrite($envFile, $envTemplate);
-        fclose($envFile);
-
-        $cliApp->send('&aEnvironment file created successfully.');
     }
 }

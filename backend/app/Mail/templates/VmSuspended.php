@@ -18,6 +18,7 @@
 namespace App\Mail\templates;
 
 use App\Mail\MailTemplateSupport;
+use App\Helpers\ModerationReasonHelper;
 
 class VmSuspended
 {
@@ -57,6 +58,7 @@ class VmSuspended
         return [
             'vm_hostname' => (string) ($data['vm_hostname'] ?? ''),
             'suspension_reason' => (string) ($data['suspension_reason'] ?? ''),
+            'suspension_expires' => (string) ($data['suspension_expires'] ?? ModerationReasonHelper::expiryLabel(null)),
         ];
     }
 }

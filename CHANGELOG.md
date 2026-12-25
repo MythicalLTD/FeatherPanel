@@ -1,5 +1,42 @@
 # Changelog
 
+## v1.6.1 STABLE
+
+### Added
+- **Terminal UI:** `php cli tui` opens a full-screen UI (built with php-tui) for users, servers, VDS, webspaces, nodes, roles and settings, with panel health on the first tab.
+- **More CLI commands:** `users`, `servers`, `vds`, `webspaces`, `nodes`, `roles`, `locations`, `apikeys`, `activity`, `settings`, `cache` and `info` have scriptable subcommands, most lists with `--json`, and exit with code 1 on failure.
+- **Health checks from the CLI:** `php cli health` tests the panel, the async runner and every node. `nodes health` and `nodes logs` work for game (Wings), VDS (Proxmox) and web hosting (FeatherQuilld) nodes.
+- `logs show` prints the panel logs without uploading them, `migrate status` lists pending migrations and `plugins list` shows the last problem of each plugin.
+- **Temporary bans and suspensions:** user bans and server or VDS suspensions can get an end date (1 hour to 30 days, or a custom date) and are lifted automatically when it is reached. A server whose own expiry date has passed stays suspended.
+- **Choose which emails are sent:** Admin → Mail templates → Sending turns single types of email off for the whole panel, such as server crash, backup or ticket emails. Panel, Discord and push notifications still arrive, and emails needed to sign in or confirm an action are always sent.
+- **WebSpace template and startup command:** the WebSpace settings page and the admin edit page can switch a site to another WebPlate with the same runtime and set its own startup command. Files are kept and the container is recreated.
+- **Web hosting settings:** Admin → Settings has a Web hosting section to choose whether users may switch templates (on by default) and change the startup command (off by default).
+- **Website uptime:** web nodes check their sites, and Admin → WebSpaces → Uptime lists the state and the uptime of the last 7 and 30 days. Admins are alerted after a set number of failed checks and again when the site recovers.
+- **VPN and proxy detection:** Admin → Settings → Security can block registration and sign-in from VPN, proxy and Tor addresses (off by default). Addresses are checked with proxycheck.io, an API key is optional, trusted addresses can be allowed and full administrators can always sign in.
+
+### Improved
+- Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
+- Suspension e-mails include the end date, and servers suspended because they expired now record that as the reason.
+- User changes made with the `users` command follow the same rules as the admin area: a ban needs a reason, the last full administrator cannot be locked out, and webhooks, e-mails and session sign-out are applied.
+- The older commands (`cron`, `logs`, `migrate`, `module`, `plugins`, `rebuild`, `setup`, `snapshots`, `developer`, `seedWebPlates`, `help`) share the new output and exit with code 1 on failure. The `saas` commands are unchanged.
+- `setup` no longer overwrites an existing `.env` (and its encryption key) unless `--force` is given, and then keeps a backup of it.
+- `snapshots restore` checks that the snapshot is complete before dropping any table.
+- `rebuild` asks for the database name instead of `yes`.
+
+### Removed
+- `testAsyncRunner`, replaced by `php cli runner`.
+
+### Fixed
+- Impersonating a user no longer marks the staff member as a possible alt account of that user, including for past impersonations. The IP address is still logged.
+- The admin WebSpace edit page only offered static WebPlates, and saving it changed an empty document root to `public`.
+- Switching a WebSpace to another WebPlate now also applies the document root of the new WebPlate, and switches the web node would refuse are rejected before anything is saved.
+- API key permissions and other path-based checks now also apply when the request path contains percent-encoded characters.
+- **Security:** password, passkey and e-mail code sign-in no longer reveal that an account is banned before the sign-in is verified.
+- **Security:** personal data exports only include servers, VDS and WebSpaces the requester owns. Subusers could previously receive the files, backup list and records of servers shared with them, whatever their permissions. Reported by Ugur Celik (ucsurf).
+- **Security:** OAuth2 server-mode callbacks can no longer be used to reach internal services. The callback must be a public `https://` address, it is checked again when the request is sent, redirects are not followed and the response body is no longer returned. Reported by taejun1.
+- **Security:** webhooks, schedule HTTP requests and WebDAV backup downloads now always connect to the address that passed the public address check, so a DNS answer that changes in between can no longer point them at an internal service.
+
+
 ## v1.6.0 STABLE
 
 ### Added

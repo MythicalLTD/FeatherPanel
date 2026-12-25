@@ -135,7 +135,7 @@ class ServerResourcesHelper
         $client = new Client([
             'timeout' => $timeout,
             'connect_timeout' => $timeout,
-            'verify' => false,
+            'verify' => true,
             'http_errors' => false,
         ]);
 

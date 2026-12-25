@@ -99,7 +99,7 @@ final class WorkerRestart
             return;
         }
 
-        $path = $request->getPathInfo();
+        $path = rawurldecode($request->getPathInfo());
         if (preg_match(self::ADMIN_PATH_PATTERN, $path) === 1) {
             self::request($request->getMethod() . ' ' . $path);
         }

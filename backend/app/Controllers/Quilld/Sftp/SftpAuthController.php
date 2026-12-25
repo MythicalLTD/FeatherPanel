@@ -137,38 +137,59 @@ class SftpAuthController
     private function resolvePermissions(array $user, array $space): ?array
     {
         $userUuid = (string) ($user['uuid'] ?? '');
-        if (
-            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW)
-            || PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)
-        ) {
-            return ['*'];
-        }
-
-        if (isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']) {
-            return ['*'];
+        $fullAccess = PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_EDIT)
+            || (isset($space['owner_id']) && (int) $space['owner_id'] === (int) $user['id']);
+        if ($fullAccess) {
+            return self::resolveFilePermissions(true, false, []);
         }
 
         $subuser = WebSpaceSubuser::getByUserAndWebSpace((int) $user['id'], (int) $space['id']);
-        $teamPerms = WebSpaceGateway::teamPermissions((int) $user['id'], (int) $space['id']);
-        if (!$subuser && $teamPerms === []) {
-            return null;
-        }
+        $granted = $subuser['permissions'] ?? [];
 
-        $perms = $subuser['permissions'] ?? [];
-        if (!is_array($perms)) {
-            return null;
-        }
-        $perms = array_values(array_unique(array_merge($perms, $teamPerms)));
+        return self::resolveFilePermissions(
+            false,
+            PermissionHelper::hasPermission($userUuid, Permissions::ADMIN_WEBSPACES_VIEW),
+            array_merge(
+                is_array($granted) ? $granted : [],
+                WebSpaceGateway::teamPermissions((int) $user['id'], (int) $space['id'])
+            )
+        );
+    }
 
-        if (in_array('*', $perms, true)) {
+    /**
+     * SFTP permissions by the same rules as WebSpaceGateway::hasPermission(): the owner and
+     * edit-capable staff get everything, staff holding only admin.webspaces.view may read,
+     * and a subuser (or team member) needs file.sftp and gets the file permissions granted.
+     *
+     * Only file.* names are returned: FeatherQuilld takes an empty list, "*" and
+     * websocket.connect as write access.
+     *
+     * @param array<mixed> $granted subuser and team permissions
+     *
+     * @return list<string>|null null when the user may not use SFTP
+     */
+    private static function resolveFilePermissions(bool $fullAccess, bool $viewOnlyStaff, array $granted): ?array
+    {
+        if ($fullAccess || in_array('*', $granted, true)) {
             return ['*'];
         }
 
-        if (!in_array(WebSpaceSubuserPermissions::FILE_SFTP, $perms, true)) {
-            return null;
+        $allowed = $viewOnlyStaff
+            ? [WebSpaceSubuserPermissions::FILE_READ, WebSpaceSubuserPermissions::FILE_READ_CONTENT]
+            : [];
+        if (in_array(WebSpaceSubuserPermissions::FILE_SFTP, $granted, true)) {
+            $allowed = array_merge($allowed, $granted);
         }
 
-        return array_values($perms);
+        $permissions = array_values(array_intersect([
+            WebSpaceSubuserPermissions::FILE_READ,
+            WebSpaceSubuserPermissions::FILE_READ_CONTENT,
+            WebSpaceSubuserPermissions::FILE_CREATE,
+            WebSpaceSubuserPermissions::FILE_UPDATE,
+            WebSpaceSubuserPermissions::FILE_DELETE,
+        ], $allowed));
+
+        return $permissions === [] ? null : $permissions;
     }
 
     /**
@@ -193,7 +214,7 @@ class SftpAuthController
     {
         $user = User::getUserByUsername($username);
         // Banned and deleted accounts cannot sign in
-        if (!$user || (($user['banned'] ?? 'false') === 'true') || (($user['deleted'] ?? 'false') === 'true')) {
+        if (!$user || \App\Helpers\AccountBan::isActive($user) || (($user['deleted'] ?? 'false') === 'true')) {
             return null;
         }
 

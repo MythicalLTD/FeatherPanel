@@ -252,21 +252,12 @@ class UserDataExportService
         ));
         $context['ticket_ids'] = $this->uniqueInts($context['ticket_ids']);
 
-        $ownedServerIds = $this->selectIds($pdo, 'featherpanel_servers', ['owner_id' => $context['user_id']]);
-        $subuserServerIds = $this->selectIds($pdo, 'featherpanel_server_subusers', ['user_id' => $context['user_id']], 'server_id');
-        $context['server_ids'] = $this->uniqueInts(array_merge($ownedServerIds, $subuserServerIds));
-        $context['database_dump_server_ids'] = $this->uniqueInts(array_merge(
-            $ownedServerIds,
-            $this->selectSubuserServerIdsWithPermission($pdo, $context['user_id'], 'database.view_password')
-        ));
-
-        $ownedVmInstanceIds = $this->selectIds($pdo, 'featherpanel_vm_instances', ['user_uuid' => $context['user_uuid']]);
-        $subuserVmInstanceIds = $this->selectIds($pdo, 'featherpanel_vm_subusers', ['user_id' => $context['user_id']], 'vm_instance_id');
-        $context['vm_instance_ids'] = $this->uniqueInts(array_merge($ownedVmInstanceIds, $subuserVmInstanceIds));
-
-        $ownedWebSpaceIds = $this->selectIds($pdo, 'featherpanel_webspaces', ['owner_id' => $context['user_id']]);
-        $subuserWebSpaceIds = $this->selectIds($pdo, 'featherpanel_webspace_subusers', ['user_id' => $context['user_id']], 'webspace_id');
-        $context['webspace_ids'] = $this->uniqueInts(array_merge($ownedWebSpaceIds, $subuserWebSpaceIds));
+        // Owned resources only: everything derived from these IDs (files, backups, dumps, table rows)
+        // belongs to the owner. A subuser's own membership rows are still exported through `user_id`.
+        $context['server_ids'] = $this->selectIds($pdo, 'featherpanel_servers', ['owner_id' => $context['user_id']]);
+        $context['database_dump_server_ids'] = $context['server_ids'];
+        $context['vm_instance_ids'] = $this->selectIds($pdo, 'featherpanel_vm_instances', ['user_uuid' => $context['user_uuid']]);
+        $context['webspace_ids'] = $this->selectIds($pdo, 'featherpanel_webspaces', ['owner_id' => $context['user_id']]);
 
         $context['conversation_ids'] = $this->selectIds($pdo, 'featherpanel_chatbot_conversations', ['user_uuid' => $context['user_uuid']]);
 
@@ -427,7 +418,7 @@ class UserDataExportService
             $targetFolder = $attachmentsDir . '/tickets/' . $this->sanitizePathSegment((string) $ticketUuid);
             $this->prepareDirectory($targetFolder);
 
-            $sourcePath = $this->resolvePublicFilePath((string) ($attachment['file_path'] ?? ''));
+            $sourcePath = \App\Chat\TicketAttachment::sanitizeAndResolveFilePath((string) ($attachment['file_path'] ?? ''));
             $targetName = $this->sanitizePathSegment((string) ($attachment['file_name'] ?? ('attachment-' . ($attachment['id'] ?? uniqid()))));
             $targetPath = $targetFolder . '/' . $targetName;
             $relativeTarget = 'featherpanel/attachments/tickets/' . $this->sanitizePathSegment((string) $ticketUuid) . '/' . $targetName;
@@ -1066,24 +1057,6 @@ class UserDataExportService
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    private function resolvePublicFilePath(string $filePath): ?string
-    {
-        $normalizedPath = ltrim($filePath, '/');
-        if ($normalizedPath === '') {
-            return null;
-        }
-
-        $publicRoot = $this->getPublicRoot();
-        $fullPath = realpath($publicRoot . '/' . $normalizedPath);
-        $publicRealPath = realpath($publicRoot);
-
-        if ($fullPath === false || $publicRealPath === false || !str_starts_with($fullPath, $publicRealPath . DIRECTORY_SEPARATOR)) {
-            return null;
-        }
-
-        return $fullPath;
-    }
-
     private function generateUuid(): string
     {
         $bytes = random_bytes(16);
@@ -1187,29 +1160,6 @@ class UserDataExportService
         $stmt->execute($params);
 
         return $this->uniqueInts($stmt->fetchAll(\PDO::FETCH_COLUMN));
-    }
-
-    private function selectSubuserServerIdsWithPermission(\PDO $pdo, int $userId, string $permission): array
-    {
-        if (!$this->tableExists($pdo, 'featherpanel_server_subusers') || $userId <= 0 || $permission === '') {
-            return [];
-        }
-
-        $stmt = $pdo->prepare('SELECT `server_id`, `permissions` FROM `featherpanel_server_subusers` WHERE `user_id` = :user_id');
-        $stmt->execute(['user_id' => $userId]);
-
-        $serverIds = [];
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $permissions = json_decode((string) ($row['permissions'] ?? '[]'), true);
-            if (!is_array($permissions)) {
-                continue;
-            }
-            if (in_array('*', $permissions, true) || in_array($permission, $permissions, true)) {
-                $serverIds[] = (int) $row['server_id'];
-            }
-        }
-
-        return $this->uniqueInts($serverIds);
     }
 
     private function selectVisibleTicketMessageIds(\PDO $pdo, array $ticketIds): array
@@ -1347,20 +1297,6 @@ class UserDataExportService
         }
 
         return rtrim($base, '/\\') . '/user-data-exports';
-    }
-
-    private function getPublicRoot(): string
-    {
-        if (defined('APP_DIR')) {
-            $publicRoot = realpath(rtrim((string) APP_DIR, '/\\') . '/public');
-            if ($publicRoot !== false) {
-                return $publicRoot;
-            }
-
-            return $this->normalizePath(rtrim((string) APP_DIR, '/\\') . '/public');
-        }
-
-        return dirname(__DIR__, 4) . '/public';
     }
 
     private function normalizePath(string $path): string

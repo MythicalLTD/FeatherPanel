@@ -18,6 +18,7 @@
 namespace App\Mail\templates;
 
 use App\Mail\MailTemplateSupport;
+use App\Helpers\ModerationReasonHelper;
 
 class ServerBanned
 {
@@ -59,6 +60,7 @@ class ServerBanned
         return [
             'server_name' => (string) ($data['server_name'] ?? ''),
             'suspension_reason' => (string) ($data['suspension_reason'] ?? ''),
+            'suspension_expires' => (string) ($data['suspension_expires'] ?? ModerationReasonHelper::expiryLabel(null)),
             'server_url' => (string) ($data['server_url'] ?? $data['panel_url'] ?? $dashboard),
         ];
     }

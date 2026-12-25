@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
 class Impersonation
 {
     public const COOKIE = 'fp_impersonate';
-    private const TTL = 3600;
+    public const TTL = 3600;
 
     /**
      * Mutating paths that stay blocked while impersonating (destructive or

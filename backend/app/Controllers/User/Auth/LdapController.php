@@ -19,7 +19,9 @@ namespace App\Controllers\User\Auth;
 
 use App\App;
 use App\Chat\User;
+use App\Helpers\VpnGuard;
 use App\Chat\LdapProvider;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
 use App\Config\ConfigInterface;
@@ -182,6 +184,10 @@ class LdapController
                 return ApiResponse::error('Invalid username or password', 'INVALID_CREDENTIALS', 401);
             }
 
+            if (VpnGuard::blocksRegistration()) {
+                return VpnGuard::response();
+            }
+
             // Create new user
             $userInfo = $this->provisionUser($ldapUser, $provider);
             if (!$userInfo) {
@@ -196,7 +202,7 @@ class LdapController
         }
 
         // Check if user is banned
-        if ($userInfo['banned'] == 'true') {
+        if (AccountBan::isActive($userInfo)) {
             global $eventManager;
             if ($eventManager !== null) {
                 $eventManager->emit(
@@ -209,7 +215,7 @@ class LdapController
                 );
             }
 
-            return ApiResponse::error('User is banned', 'USER_BANNED', 401);
+            return AccountBan::response($userInfo, 401);
         }
 
         // Successful LDAP login: clear the failure counter for this account.

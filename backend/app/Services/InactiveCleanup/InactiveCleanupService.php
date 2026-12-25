@@ -24,6 +24,7 @@ use App\Chat\Activity;
 use App\Chat\Database;
 use App\Chat\MailList;
 use App\Chat\MailQueue;
+use App\Mail\MailDelivery;
 use App\Chat\ServerActivity;
 use App\Services\Wings\Wings;
 use App\Chat\UserNotification;
@@ -384,6 +385,9 @@ class InactiveCleanupService
             'action' => $action,
             'due_at' => $due,
         ], '/server/' . $item['uuid_short'], 'server_inactive:' . $item['server_id']);
+        if (!MailDelivery::isEnabled(MailDelivery::SERVER_INACTIVE)) {
+            return 'warned (inbox; this email is turned off)';
+        }
 
         $config = App::getInstance(true)->getConfig();
         $appName = (string) $config->getSetting(ConfigInterface::APP_NAME, 'FeatherPanel');

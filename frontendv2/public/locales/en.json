@@ -32,6 +32,10 @@
         "restoreFailed": "Couldn't start the restore"
     },
     "auth": {
+        "ban": {
+            "reason": "Reason: {reason}",
+            "ends": "Ends: {date}"
+        },
         "legal": {
             "login_prefix": "By continuing, you agree to our",
             "register_prefix": "By creating an account, you agree to our",
@@ -443,6 +447,7 @@
             "ALREADY_PENDING_CANCELLATION": "Subscription is already scheduled to cancel at the end of the billing period",
             "ALREADY_REVIEWED": "You already reviewed this product",
             "AMOUNT_TOO_LOW": "Plan amount is too low for card payments",
+            "API_CLIENT_CONFIG_FAILED": "Couldn't configure API credentials",
             "API_CLIENT_CREATION_FAILED": "Couldn't create API client",
             "API_CLIENT_DELETION_FAILED": "Couldn't delete API client",
             "API_CLIENT_NOT_FOUND": "API client not found",
@@ -1104,6 +1109,7 @@
             "MAIL_API_DOMAIN_REQUIRED": "Mailgun sending domain (mail_api_domain) is required",
             "MAIL_API_KEY_REQUIRED": "API key (mail_api_key) is required for HTTP mail providers",
             "MAIL_API_REGION_REQUIRED": "AWS SES region (mail_api_region) is required (e.g. us-east-1)",
+            "MAIL_DELIVERY_SAVE_FAILED": "Couldn't save email settings",
             "MAIL_FROM_REQUIRED": "A valid From address (smtp_from) is required when email is enabled",
             "MAIL_HOST_NODE_MISMATCH": "Mail host isn't available for this WebSpace node",
             "MAIL_HOST_NOT_FOUND": "Mail host not found",
@@ -1111,6 +1117,7 @@
             "MAIL_NOT_RESENDABLE": "Only failed emails can be resent",
             "MAIL_SES_KEY_FORMAT": "Amazon SES API key must be ACCESS_KEY:SECRET_KEY",
             "MAIL_SMTP_HOST_REQUIRED": "SMTP host is required when mail transport is smtp",
+            "MAIL_TYPE_REQUIRED": "This email is required and can't be turned off",
             "MAX_OPEN_TICKETS_REACHED": "You have reached the maximum number of open tickets ({$maxOpenTickets}). Close or wait for resolution of existing tickets before creating a new one.",
             "MEMBER_UUID_REQUIRED": "Your panel user isn't mapped to a Mythic team member. Re-link Cloud Connections with a matching email.",
             "MESSAGE_MISMATCH": "Message doesn't belong to this ticket",
@@ -1414,7 +1421,7 @@
             "ROLE_NOT_FOUND": "Role not found",
             "ROLE_UPDATE_FAILED": "Couldn't update role",
             "RULE_NOT_FOUND": "Rule not found",
-            "RUNTIME_FAMILY_MISMATCH": "WebPlate runtime family must match the current WebSpace (e.g. php → php only)",
+            "RUNTIME_FAMILY_MISMATCH": "The template must use the same runtime as the site, for example PHP to PHP.",
             "RUN_NOW_FAILED": "Couldn't queue schedule",
             "SAME_SOURCE_DESTINATION": "Can't transfer to the same node",
             "SAVE_ERROR": "Couldn't save translation file",
@@ -1543,6 +1550,7 @@
             "UNAUTHORIZED": "You must be signed in to continue.",
             "UNAUTHORIZED_ACCESS": "You aren't allowed to access this SSH key",
             "UNLINK_FAILED": "Couldn't unlink Discord account",
+            "UNKNOWN_MAIL_TYPE": "Unknown email type",
             "UNLOCK_FAILED": "Couldn't unlock backup",
             "UNMANAGED_ACTIONS_NOT_PERMITTED": "Unmanaged actions aren't permitted in demo mode",
             "UNSUPPORTED_DATABASE_TYPE": "Unsupported database type",
@@ -1611,6 +1619,7 @@
             "VM_NODE_IP_UPDATE_FAILED": "Couldn't update VM node IP",
             "VM_NODE_NOT_FOUND": "VM node not found",
             "VM_NODE_UPDATE_FAILED": "Couldn't update VM node",
+            "VPN_NOT_ALLOWED": "VPN and proxy connections aren't allowed. Turn yours off and try again.",
             "WARN_FAILED": "Couldn't send warning",
             "WEBAUTHN_INVALID": "Invalid credential type",
             "WEBAUTHN_VERIFICATION_FAILED": "Passkey verification failed.",
@@ -1995,7 +2004,12 @@
             "TEAM_RESOURCE_NOT_FOUND": "That VDS or WebSpace was not found.",
             "TEAM_RESOURCE_NOT_OWNED": "You can only add a VDS or WebSpace you own.",
             "TEAM_RESOURCE_ALREADY_ATTACHED": "This is already shared with the team.",
-            "TEAM_RESOURCE_LIMIT_REACHED": "This team reached the maximum number of shared resources."
+            "TEAM_RESOURCE_LIMIT_REACHED": "This team reached the maximum number of shared resources.",
+            "WEBPLATE_CHANGE_DISABLED": "Switching templates is turned off.",
+            "WEBPLATE_STARTUP_REQUIRED": "This template has no startup command, so the site cannot switch to it.",
+            "WEBSPACE_STARTUP_INVALID": "The startup command must be a single line of at most 2048 characters.",
+            "WEBSPACE_STARTUP_DISABLED": "Changing the startup command is turned off.",
+            "STARTUP_NOT_SUPPORTED": "This template does not use a startup command."
         },
         "global": {}
     },
@@ -3547,7 +3561,10 @@
             "title": "Server suspended",
             "message": "This server has been suspended and can't be accessed right now. If you think this is a mistake, contact support.",
             "contact_support": "Contact support",
-            "back_to_dashboard": "Back to dashboard"
+            "back_to_dashboard": "Back to dashboard",
+            "reason": "Reason",
+            "since": "Suspended",
+            "ends": "Ends"
         },
         "subuser": "Subuser",
         "noDescription": "No description",
@@ -4666,7 +4683,8 @@
             "devices": "Devices",
             "crashHistory": "Crash history",
             "privateNetworks": "Private networks",
-            "openSource": "Open source"
+            "openSource": "Open source",
+            "websiteUptime": "Website uptime"
         },
         "hubs": {
             "activity": "Activity",
@@ -4787,7 +4805,8 @@
             "admin-myfeatherpanel-suggest": "Suggest a feature.",
             "admin-builder-studio": "Build plugins visually.",
             "admin-dev-plugins": "Create and test plugins locally.",
-            "admin-dev-console": "Run panel commands from the browser."
+            "admin-dev-console": "Run panel commands from the browser.",
+            "admin-website-uptime": "See which websites are up or down."
         }
     },
     "adminWingsBackups": {
@@ -9009,13 +9028,27 @@
         "moderation": {
             "reason_category_label": "Reason category",
             "reason_category_placeholder": "Select a category (optional)",
-            "reason_details_label": "Details for staff",
-            "reason_details_placeholder": "Describe why this action was taken. Visible to staff only.",
-            "reason_details_help": "Provide a category, at least 3 characters of detail, or both. This helps other staff understand the decision.",
+            "reason_details_label": "Details",
+            "reason_details_placeholder": "Describe why this action was taken. The user will see this.",
+            "reason_details_help": "Provide a category, at least 3 characters of detail, or both. The user sees this reason, so keep internal notes out of it.",
             "reason_required": "A reason is required when suspending or banning.",
             "status_reason": "Reason",
             "status_by": "Actioned by",
             "status_at": "Actioned at",
+            "status_ends": "Ends",
+            "duration_label": "Duration",
+            "duration_help": "A temporary ban or suspension is lifted automatically when it ends.",
+            "custom_until_label": "End date",
+            "custom_until_help": "Uses the time zone of your device. It must be in the future.",
+            "durations": {
+                "permanent": "Until lifted by staff",
+                "1h": "1 hour",
+                "1d": "1 day",
+                "3d": "3 days",
+                "7d": "7 days",
+                "30d": "30 days",
+                "custom": "Custom end date"
+            },
             "no_reason_recorded": "No reason recorded",
             "unknown_staff": "Unknown staff member",
             "unknown_time": "Unknown time",
@@ -10484,7 +10517,7 @@
             "suspend": "Suspend",
             "unsuspend": "Unsuspend",
             "suspend_confirm_title": "Suspend VDS instance?",
-            "suspend_confirm_description": "Provide a reason for staff before suspending {hostname}. The owner will be notified by email.",
+            "suspend_confirm_description": "Provide a reason for suspending {hostname}. The owner sees it in the panel and by email.",
             "suspend_success": "VDS instance suspended",
             "unsuspend_success": "VDS instance unsuspended",
             "snapshot_limit": "Snapshot limit",
@@ -11700,7 +11733,7 @@
                     "suspend": "Suspend",
                     "unsuspend": "Unsuspend",
                     "suspend_confirm_title": "Suspend server?",
-                    "suspend_confirm_description": "Provide a reason for staff before suspending {name}. The owner will be notified by email.",
+                    "suspend_confirm_description": "Provide a reason for suspending {name}. The owner sees it in the panel and by email.",
                     "suspend_success": "Server suspended",
                     "suspend_failed": "Couldn't suspend server",
                     "unsuspend_success": "Server unsuspended",
@@ -13793,7 +13826,7 @@
                 "ban_user": "Ban user",
                 "unban_user": "Unban user",
                 "ban_confirm_title": "Ban user?",
-                "ban_confirm_description": "Provide a reason for staff before banning {username}. The user will be notified by email.",
+                "ban_confirm_description": "Provide a reason for banning {username}. The user sees it when signing in and by email.",
                 "disable_2fa": "Disable 2FA",
                 "unlink_discord": "Unlink Discord",
                 "loading": "Loading user…",
@@ -14551,6 +14584,26 @@
                         "auto_ban": "Create account and auto-ban"
                     }
                 },
+                "vpn_detection_enabled": {
+                    "label": "Block VPNs and proxies",
+                    "description": "Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to proxycheck.io. Full administrators can always sign in."
+                },
+                "vpn_detection_api_key": {
+                    "label": "proxycheck.io API key",
+                    "description": "Optional. Free accounts at https://proxycheck.io can check 1,000 addresses per day, without a key it is 100. When the limit is reached, users are let through."
+                },
+                "vpn_detection_scope": {
+                    "label": "What to block",
+                    "description": "Block VPN and proxy users from registering only, or from signing in too.",
+                    "options": {
+                        "register_and_login": "Registration and sign-in",
+                        "register": "Registration only"
+                    }
+                },
+                "vpn_detection_allowed_ips": {
+                    "label": "Allowed IP addresses",
+                    "description": "IP addresses and CIDR ranges that are never blocked, one per line. Use this for company VPNs."
+                },
                 "telemetry": {
                     "label": "Send telemetry",
                     "description": "Send daily aggregate counts to Umami: resource totals, backup outcomes, scheduling, databases, shared access, API keys, SSH keys, mounts, tickets, mailboxes, and feature usage over the last 30 days. No installation identifiers or individual activity records are sent. The collector receives the server connection IP. Also controls the optional browser usage statistics: when on, the cookie banner also asks for usage stats and nothing is sent from the browser unless the user accepts. Session recordings and external error reporting remain disabled. Disable to stop reports and hide the banner."
@@ -15060,6 +15113,14 @@
                 "server_bandwidth_warn_percent": {
                     "label": "Quota warning (%)",
                     "description": "Notify the owner when this share of the quota is used. 0 = no early warning."
+                },
+                "web_allow_webplate_change": {
+                    "label": "Let users switch templates",
+                    "description": "Users can switch a WebSpace to another WebPlate with the same runtime, for example a newer PHP version."
+                },
+                "web_allow_startup_change": {
+                    "label": "Let users change the startup command",
+                    "description": "Users can set their own command on WebSpaces whose WebPlate has one (Node.js, Python and similar). It runs inside the container of the site."
                 }
             },
             "category_select": "Settings category",
@@ -15189,6 +15250,12 @@
                         "description": "Remaining module settings."
                     }
                 },
+                "web": {
+                    "webspaces": {
+                        "title": "WebSpaces",
+                        "description": "Changes users can make on the settings page of a WebSpace."
+                    }
+                },
                 "vds": {
                     "intro": "{count} sections, one per VDS feature. Open a section to see its settings.",
                     "expand_all": "Expand all",
@@ -15310,6 +15377,10 @@
                     "abuseipdb": {
                         "title": "AbuseIPDB",
                         "description": "Block registrations from abusive IPs."
+                    },
+                    "vpn_detection": {
+                        "title": "VPN & proxy detection",
+                        "description": "Block registration and sign-in from VPNs and proxies."
                     },
                     "avatars": {
                         "title": "Avatars",
@@ -15545,6 +15616,10 @@
                 "modules": {
                     "name": "Modules",
                     "description": "Turn whole parts of the panel on or off. A disabled module disappears from menus, the dashboard and search, and its API refuses requests."
+                },
+                "web": {
+                    "name": "Web hosting",
+                    "description": "What users may change on their own WebSpaces."
                 },
                 "vds": {
                     "name": "VDS",
@@ -17575,7 +17650,23 @@
             },
             "tabs": {
                 "templates": "Templates",
-                "components": "Components"
+                "components": "Components",
+                "delivery": "Sending"
+            },
+            "delivery": {
+                "description": "Choose which emails the panel sends. Turning one off stops it for every user. Notifications in the panel, Discord and browser push still work. Mass and test emails are always sent.",
+                "separate": "Sign-in alerts and node alerts have their own switches:",
+                "security_link": "Security",
+                "nodes_link": "Node status",
+                "required": "Always sent",
+                "required_help": "Users need this email to sign in or confirm an action.",
+                "contains_password": "Can contain a password the user gets nowhere else.",
+                "turn_all_on": "Turn all on",
+                "turn_all_off": "Turn all off",
+                "saved_on": "Turned on.",
+                "saved_off": "Turned off.",
+                "load_failed": "Couldn't load the email list.",
+                "save_failed": "Couldn't save the change."
             },
             "components": {
                 "create": "Component",
@@ -18676,9 +18767,9 @@
                 "owner_id": "Owner",
                 "owner_id_help": "Select the user who will own this WebSpace.",
                 "owner_id_invalid": "Select a valid owner",
-                "webplate_edit_help": "Switch PHP version or runtime image within the same family (e.g. php → php). The container will be recreated expect brief downtime.",
+                "webplate_edit_help": "Switch to another WebPlate with the same runtime, for example a newer PHP version. The container is recreated, so expect brief downtime.",
                 "webplate_change_title": "Recreate runtime?",
-                "webplate_change_body": "Changing the WebPlate updates the container image and restarts the site. Traffic may be unavailable for a short period. Files and data are preserved.",
+                "webplate_change_body": "The site restarts with the new WebPlate or startup command and may be offline for a short time. Files and data are kept.",
                 "webplate_change_confirm": "Save & recreate",
                 "custom_ssl_use_acme": "Switch back to automatic SSL (ACME)",
                 "custom_ssl_remove_confirm": "Remove the custom certificate and use automatic ACME again?",
@@ -18698,7 +18789,9 @@
                 "backend_host_help": "Optional per-WebSpace override for generated proxy configs. Leave empty to use the web node default (usually 127.0.0.1).",
                 "hostingPackage": "Hosting package",
                 "hostingPackageNone": "Custom limits (no package)",
-                "hostingPackageHelp": "Prefills disk, CPU, memory, bandwidth, and database limits from a named package."
+                "hostingPackageHelp": "Prefills disk, CPU, memory, bandwidth, and database limits from a named package.",
+                "startup": "Startup command",
+                "startup_help": "Leave empty to use the command of the WebPlate. The app has to listen on the container port of the WebPlate."
             },
             "status": {
                 "installing": "Installing",
@@ -20647,8 +20740,7 @@
             "saveFailed": "Couldn't save settings",
             "noPermission": "You don't have permission to update settings",
             "phpTitle": "PHP",
-            "phpHelp": "Switch PHP version, edit php.ini, and pick PHP extensions. Saving php.ini or extensions recreates the container.",
-            "phpVersion": "PHP version",
+            "phpHelp": "Edit php.ini and pick PHP extensions. Saving either one recreates the container.",
             "savePhpIni": "Save php.ini",
             "phpIniUnavailable": "Couldn't load php.ini, so editing is turned off. Reload the page to try again.",
             "phpIniSaved": "php.ini saved",
@@ -20735,7 +20827,22 @@
             "malwareScanFailed": "Malware scan failed",
             "malwareScheduleEnabled": "Weekly malware scan scheduled",
             "malwareScheduleFailed": "Couldn't schedule malware scan",
-            "malwareLast": "Last scan: {files} files, {infected} infected"
+            "malwareLast": "Last scan: {files} files, {infected} infected",
+            "runtime": {
+                "title": "Template and startup",
+                "description": "The software this site runs on and the command that starts it.",
+                "template": "Template",
+                "templateHelp": "You can switch to templates with the same runtime, for example another PHP version. Your files stay in place.",
+                "templateLocked": "Your host has turned off switching templates.",
+                "startup": "Startup command",
+                "startupHelp": "Leave empty to use the default of the template. Your app has to listen on port {port}.",
+                "startupLocked": "Your host has turned off changing the startup command.",
+                "useDefault": "Use default",
+                "save": "Save and restart",
+                "saved": "Saved, the site is restarting",
+                "confirmTitle": "Restart the site?",
+                "confirmBody": "The container is recreated with the new settings, so the site is offline for a moment. Files and data are kept."
+            }
         },
         "domainsPage": {
             "title": "Domains & SSL",
@@ -21946,10 +22053,7 @@
         },
         "suspended_banner": {
             "title": "VDS suspended",
-            "message": "This VDS has been suspended and can't be accessed right now. If you think this is a mistake, contact support.",
-            "reason": "Reason",
-            "since_label": "Suspended",
-            "since_value": "{date} UTC"
+            "message": "This VDS has been suspended and can't be accessed right now. If you think this is a mistake, contact support."
         },
         "settings": {
             "title": "VDS settings",
@@ -24696,6 +24800,8 @@
             "node_down": "Node down",
             "disk_full": "Disk almost full",
             "backup_failed": "Backup failed",
+            "web_node_down": "Web node down",
+            "webspace_down": "Website down",
             "test": "Test alert"
         },
         "status": {
@@ -24729,7 +24835,7 @@
             "minutes": "minutes",
             "notifyResolved": "Notify when resolved",
             "inbox": "Panel inbox",
-            "inboxHint": "Admins who can view nodes get a bell notification.",
+            "inboxHint": "Admins who can view the affected node or website get a bell notification.",
             "email": "Email",
             "emailHint": "Uses the panel mail settings.",
             "webhook": "Webhook",
@@ -24757,7 +24863,9 @@
                 "skipped": "off",
                 "mail_disabled": "mail is turned off",
                 "no_recipients": "no recipients"
-            }
+            },
+            "webspaceDown": "Website down",
+            "webspaceDownHint": "Sites that are suspended or stopped on purpose are skipped."
         }
     },
     "adminInactive": {
@@ -25465,6 +25573,47 @@
             "generated": "Generated {date}",
             "showMore": "Show more",
             "scope": "Only libraries whose license requires a notice are listed. The panel's server parts (PHP backend, Rust runner, MCP server) never run in your browser; their notices ship with their releases."
+        }
+    },
+    "adminWebsiteUptime": {
+        "title": "Website uptime",
+        "description": "Every hosted website is checked once a minute from its own node.",
+        "loadFailed": "Couldn't load website uptime",
+        "search": "Search by name or domain",
+        "since": "since {time}",
+        "never": "Never",
+        "mobileUptime": "{days7} in 7 days, {days30} in 30 days",
+        "offlineNodes": "These web nodes are not responding, so their websites show the last known state: {nodes}",
+        "outdatedNodes": "Update FeatherQuilld on these web nodes to check their websites: {nodes}",
+        "alertsOff": "Website alerts are turned off. Turn them on under Nodes, Status, Alerts, Settings.",
+        "emptyTitle": "No websites yet",
+        "emptyDescription": "Websites appear here once you create a webspace.",
+        "states": {
+            "all": "All",
+            "up": "Up",
+            "down": "Down",
+            "paused": "Not checked",
+            "unknown": "Unknown"
+        },
+        "hints": {
+            "paused": "Stopped, suspended or installing",
+            "unknown": "No result yet, or a static site served directly by the proxy"
+        },
+        "errors": {
+            "container_stopped": "Container stopped",
+            "timeout": "No answer in time",
+            "connection_refused": "Connection refused",
+            "connection_failed": "Connection failed",
+            "unknown": "Unknown error"
+        },
+        "columns": {
+            "site": "Website",
+            "state": "State",
+            "result": "Last result",
+            "checked": "Last check",
+            "days7": "7 days",
+            "days30": "30 days",
+            "node": "Web node"
         }
     }
 }

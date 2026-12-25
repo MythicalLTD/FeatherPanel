@@ -227,12 +227,7 @@ public static class DesktopFlow
         }
         if (!await EnsureDockerAsync(o)) return false;
 
-        // Keep a dev install on dev (and its branch) unless --stable asks otherwise.
-        if (!o.UseDev && !o.ForceStable && DockerPanelService.ComposeUsesDev())
-        {
-            o.UseDev = true;
-            o.DevBranch ??= DockerPanelService.ComposeDevBranch() ?? "develop";
-        }
+        var images = PanelFlow.SelectUpdateImages(o, o.Unattended);
         var backup = o.Backup ?? (o.Unattended || !Theme.Interactive ? config.GetBool("BACKUP_BEFORE_UPDATE") : Ask.Confirm("Back up before updating?", true));
 
         Dictionary<string, string>? snapshot = null;
@@ -242,12 +237,12 @@ public static class DesktopFlow
         steps.Add(new InstallStep("Remember running images", async _ => snapshot = await DockerPanelService.SnapshotImagesAsync()) { Optional = true });
         steps.Add(new InstallStep("Refresh docker-compose.yml", async ctx =>
         {
-            await DockerPanelService.RefreshComposeAsync(o, ctx.Log, ctx.Warn);
+            await DockerPanelService.RefreshComposeAsync(images, ctx.Log, ctx.Warn);
             DockerPanelService.ApplyPanelPort(config.PanelPort, ctx.Log);
-            if (o.UseDev) await DockerPanelService.ApplyDevImagesAsync(o, config.RegistryBase, ctx.Log);
-            ctx.Note(o.UseDev ? $"dev · {o.DevBranch ?? "develop"}" : "stable");
+            if (images.UseDev) await DockerPanelService.ApplyDevImagesAsync(images, config.RegistryBase, ctx.Log);
+            ctx.Note(images.UseDev ? DockerPanelService.DevImageTag(images) : "stable");
         }));
-        steps.Add(new InstallStep("Pull images", ctx => DockerPanelService.PullAsync(ctx.Log, ctx.Note)));
+        steps.Add(new InstallStep("Pull images", ctx => DockerPanelService.PullUpdateImagesAsync(ctx.Log, ctx.Note)));
         steps.Add(new InstallStep("Recreate containers", async ctx =>
         {
             try

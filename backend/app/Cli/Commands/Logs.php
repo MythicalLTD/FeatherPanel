@@ -20,65 +20,78 @@ namespace App\Cli\Commands;
 use App\Cli\App;
 use App\Helpers\LogHelper;
 use App\Cli\CommandBuilder;
+use App\Cli\Support\Output;
+use App\Cli\Support\Arguments;
+use App\Cli\Support\Subcommands;
+use App\Cli\Support\CliException;
 
 class Logs extends App implements CommandBuilder
 {
+    private const TYPES = ['app', 'web', 'mail', 'runner'];
+
     public static function execute(array $args): void
     {
-        $app = App::getInstance();
-        if (!file_exists(__DIR__ . '/../../../storage/config/.env')) {
-            \App\App::getInstance(true)->getLogger()->warning('Executed a command without a .env file');
-            $app->send('&cThe .env file does not exist. Please create one before running this command');
-            exit;
-        }
-
-        $app->send($app->color1 . 'Uploading logs to MythicalSystems Paste...');
-
-        $lineLimit = 10000;
-
-        // Upload web logs
-        $webLogFile = LogHelper::getLogFilePath('web');
-        // If the log file exists but is empty, warn and skip upload.
-        if (file_exists($webLogFile) && filesize($webLogFile) > 0) {
-            $app->send($app->color3 . 'Uploading web logs...');
-            $webContent = LogHelper::readLastLines($webLogFile, $lineLimit);
-            $webResult = LogHelper::uploadPaste($webContent, 'featherpanel-web');
-            if ($webResult['success']) {
-                $app->send('&aWeb logs uploaded: &f' . $webResult['url']);
-            } else {
-                $app->send('&cFailed to upload web logs: ' . ($webResult['error'] ?? 'Unknown error'));
-            }
-        } else {
-            $app->send($app->color3 . 'Web log file not found or is empty');
-        }
-
-        // Upload app logs
-        $appLogFile = LogHelper::getLogFilePath('app');
-        if (file_exists($appLogFile) && filesize($appLogFile) > 0) {
-            $app->send($app->color3 . 'Uploading app logs...');
-            $appContent = LogHelper::readLastLines($appLogFile, $lineLimit);
-            $appResult = LogHelper::uploadPaste($appContent, 'featherpanel-app');
-            if ($appResult['success']) {
-                $app->send('&aApp logs uploaded: &f' . $appResult['url']);
-            } else {
-                $app->send('&cFailed to upload app logs: ' . ($appResult['error'] ?? 'Unknown error'));
-            }
-        } else {
-            $app->send($app->color3 . 'App log file not found or is empty');
-        }
-
-        $app->send($app->color1 . 'Log upload complete!');
-
-        exit;
+        // Without a subcommand it uploads: support instructions rely on plain "logs".
+        Subcommands::run(null, $args, self::getSubCommands(), [
+            'show' => self::show(...),
+            'upload' => self::upload(...),
+        ], ['lines', 'search'], [], 'upload', false);
     }
 
     public static function getDescription(): string
     {
-        return 'Upload the logs to MythicalSystems Paste!';
+        return 'Read the panel logs, or upload them to share with support';
     }
 
     public static function getSubCommands(): array
     {
-        return [];
+        return [
+            'show' => 'Print the end of a log: logs show [app|web|mail|runner] [--lines=100] [--search=text]',
+            'upload' => 'Upload the app and web logs to MythicalSystems Paste, anyone with the link can read them (default)',
+        ];
+    }
+
+    private static function show(Arguments $args): void
+    {
+        $type = $args->positional(0) ?? 'app';
+        if (!in_array($type, self::TYPES, true)) {
+            throw new CliException('The log must be one of: ' . implode(', ', self::TYPES));
+        }
+        $file = LogHelper::getLogFilePath($type);
+        if (!is_file($file) || filesize($file) === 0) {
+            Output::line("The $type log is empty.");
+
+            return;
+        }
+        $lines = $args->int('lines', 100, 1, 10000);
+        $search = $args->get('search');
+        // A search looks further back than the lines it prints.
+        $content = explode("\n", rtrim(LogHelper::readLastLines($file, $search === null ? $lines : 10000)));
+        if ($search !== null) {
+            $content = array_values(array_filter($content, static fn (string $line): bool => mb_stripos($line, $search) !== false));
+        }
+        Output::log(array_slice($content, -$lines));
+    }
+
+    private static function upload(): void
+    {
+        $failed = false;
+        foreach (['web', 'app'] as $type) {
+            $file = LogHelper::getLogFilePath($type);
+            if (!is_file($file) || filesize($file) === 0) {
+                Output::line("The $type log is empty.");
+                continue;
+            }
+            $result = LogHelper::uploadPaste(LogHelper::readLastLines($file, 10000), "featherpanel-$type");
+            if ($result['success']) {
+                Output::success("$type log: " . $result['url']);
+            } else {
+                $failed = true;
+                Output::error("$type log: " . ($result['error'] ?? 'Unknown error'));
+            }
+        }
+        if ($failed) {
+            throw new CliException('Not every log was uploaded');
+        }
     }
 }

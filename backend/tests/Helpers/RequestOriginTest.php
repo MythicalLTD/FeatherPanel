@@ -138,6 +138,12 @@ class RequestOriginTest extends TestCase
         $this->assertFalse($res->headers->has('Access-Control-Allow-Origin'));
     }
 
+    public function testEncodedApiPathStillNeedsTheOriginCheck(): void
+    {
+        $request = Request::create('/%61pi/user/session', 'PATCH', [], [RequestOrigin::SESSION_COOKIE => 'token']);
+        $this->assertTrue(RequestOrigin::needsOriginCheck($request));
+    }
+
     /**
      * @param array<string, string> $headers
      * @param array<string, string> $cookies

@@ -22,6 +22,8 @@ use App\Chat\User;
 use App\Cache\Cache;
 use App\Chat\Activity;
 use App\Chat\SsoIdentity;
+use App\Helpers\VpnGuard;
+use App\Helpers\AccountBan;
 use App\Helpers\ApiResponse;
 use App\Config\ConfigInterface;
 use App\Helpers\OAuthStateCookie;
@@ -220,9 +222,7 @@ class SsoController
         if (($user['deleted'] ?? 'false') === 'true') {
             return self::errorRedirect('sso_account_unavailable', false);
         }
-        if (($user['banned'] ?? 'false') === 'true') {
-            return self::errorRedirect('sso_user_banned', false);
-        }
+        // A banned account still gets a token: exchanging it answers with the reason of the ban.
         $token = bin2hex(random_bytes(32));
         Cache::put('sso_login_handoff_' . $token, ['user_uuid' => $user['uuid'], 'provider' => $provider], 5);
 
@@ -365,7 +365,7 @@ class SsoController
 
         if ($user === null && $verifiedEmail !== null && self::autoLinkEnabled()) {
             $user = User::getUserByEmail($verifiedEmail);
-            if ($user !== null && ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true') {
+            if ($user !== null && ($user['deleted'] ?? 'false') !== 'true' && !AccountBan::isActive($user)) {
                 SsoIdentity::link((int) $user['id'], $provider, $profile['subject'], $profile['email']);
                 self::audit($user['uuid'], 'sso_link', 'Linked ' . self::label($provider) . ' sign-in by verified email');
             }
@@ -385,6 +385,9 @@ class SsoController
             }
             if (User::getUserByEmail($verifiedEmail) !== null) {
                 return self::errorRedirect('sso_email_in_use', false);
+            }
+            if (VpnGuard::blocksRegistration()) {
+                return self::errorRedirect('vpn_not_allowed', false);
             }
             $user = self::provisionUser($profile, self::label($provider));
             if ($user === null) {
@@ -406,7 +409,7 @@ class SsoController
             $claims['email_domain'] = strtolower((string) substr(strrchr($verifiedEmail, '@') ?: '', 1));
         }
         if (
-            ($user['deleted'] ?? 'false') !== 'true' && ($user['banned'] ?? 'false') !== 'true'
+            ($user['deleted'] ?? 'false') !== 'true' && !AccountBan::isActive($user)
             && OAuthRoleMapper::apply($user, $provider, $claims, $isNewUser) !== null
         ) {
             $user = User::getUserByUuid((string) $user['uuid']) ?? $user;

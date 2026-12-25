@@ -68,7 +68,7 @@ class NodeStatusController
         }
 
         // Public API path can be disabled independently from authenticated status access.
-        if (str_starts_with($request->getPathInfo(), '/api/status')) {
+        if (str_starts_with(rawurldecode($request->getPathInfo()), '/api/status')) {
             $publicEnabled = $config->getSetting(ConfigInterface::STATUS_PAGE_PUBLIC_ENABLED, 'true') === 'true';
             if (!$publicEnabled) {
                 return ApiResponse::error('Public status page is disabled', 'STATUS_PAGE_PUBLIC_DISABLED', 403);

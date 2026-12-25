@@ -238,8 +238,8 @@ function panelCallbackHtml(txn: string): string {
         sub.textContent = hash.get('error_description') || err;
         return;
       }
-      const publicKey = hash.get('public_key');
-      if (!publicKey) {
+      const privateKey = hash.get('private_key');
+      if (!privateKey) {
         msg.className = 'err';
         msg.textContent = 'Missing API key';
         sub.textContent = 'Close this tab and click Connect again in Claude.';
@@ -251,7 +251,7 @@ function panelCallbackHtml(txn: string): string {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/json',
         },
-        body: new URLSearchParams({ txn, api_key: publicKey }),
+        body: new URLSearchParams({ txn, api_key: privateKey }),
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data && data.redirect_url) {
@@ -280,7 +280,7 @@ async function handleConsentComplete(
   res: Response,
 ): Promise<void> {
   const txn = String(req.body?.txn || req.query.txn || "").trim();
-  const apiKey = String(req.body?.api_key || req.body?.public_key || "").trim();
+  const apiKey = String(req.body?.api_key || "").trim();
   const wantsJson =
     String(req.headers.accept || "").includes("application/json") ||
     String(req.query.format || "") === "json";

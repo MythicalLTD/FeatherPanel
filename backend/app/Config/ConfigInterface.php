@@ -169,6 +169,16 @@ interface ConfigInterface
     public const ABUSEIPDB_REGISTER_ACTION = 'abuseipdb_register_action';
 
     /**
+     * VPN and proxy detection (https://proxycheck.io/api/).
+     */
+    public const VPN_DETECTION_ENABLED = 'vpn_detection_enabled';
+    public const VPN_DETECTION_API_KEY = 'vpn_detection_api_key';
+    /** What is blocked: register_and_login | register */
+    public const VPN_DETECTION_SCOPE = 'vpn_detection_scope';
+    /** IPs and CIDR ranges that are never blocked. */
+    public const VPN_DETECTION_ALLOWED_IPS = 'vpn_detection_allowed_ips';
+
+    /**
      * Email Login (Passwordless authentication with 6-digit OTP).
      */
     public const EMAIL_LOGIN_ENABLED = 'email_login_enabled';
@@ -287,6 +297,14 @@ interface ConfigInterface
      * redirect URL itself is not affected by this switch.
      */
     public const API_CLIENTS_ALLOW_PUBLIC_KEY_AUTH = 'api_clients_allow_public_key_auth';
+
+    /**
+     * Web hosting Related Configs.
+     */
+    /** When true, users may switch their WebSpace to another WebPlate with the same runtime. */
+    public const WEB_ALLOW_WEBPLATE_CHANGE = 'web_allow_webplate_change';
+    /** When true, users may set their own startup command on WebSpaces whose WebPlate has one. */
+    public const WEB_ALLOW_STARTUP_CHANGE = 'web_allow_startup_change';
 
     /**
      * Servers Related Configs.
