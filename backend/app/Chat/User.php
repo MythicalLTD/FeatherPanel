@@ -19,6 +19,7 @@ namespace App\Chat;
 
 use App\App;
 use App\Helpers\AvatarHelper;
+use App\Helpers\Impersonation;
 use App\Config\ConfigInterface;
 
 /**
@@ -754,11 +755,20 @@ class User
         // global) is ignored, so "Clear fingerprint" unlinks in both directions.
         $sourceCutoff = AltDetectionReset::cutoffFor($userUuid);
         $since = $sourceCutoff ?? AltDetectionReset::EPOCH;
+        // Rows written while staff impersonated a user carry the staff member's IP.
+        $ownPanelActivity = ' AND (a.actor_uuid IS NULL OR a.actor_uuid = a.user_uuid)';
+        // Server activity has no actor and Wings reports it as the impersonated user, so
+        // skip what was stored during an impersonation. The extra 15 minutes cover the
+        // console token, which outlives the impersonation, and the Wings reporting delay.
+        $ownServerActivity = ' AND NOT EXISTS (
+                               SELECT 1 FROM featherpanel_activity i
+                               WHERE i.user_uuid = u.uuid AND i.name = \'impersonation_start\' AND i.actor_uuid != i.user_uuid
+                                 AND sa.created_at BETWEEN i.created_at AND i.created_at + INTERVAL ' . (Impersonation::TTL + 900) . ' SECOND)';
         $pdo = Database::getPdoConnection();
-        $stmtIps = $pdo->prepare('SELECT DISTINCT ip_address FROM featherpanel_activity WHERE user_uuid = ? AND ip_address IS NOT NULL AND ip_address != \'\' AND created_at > ?');
+        $stmtIps = $pdo->prepare('SELECT DISTINCT a.ip_address FROM featherpanel_activity a WHERE a.user_uuid = ? AND a.ip_address IS NOT NULL AND a.ip_address != \'\' AND a.created_at > ?' . $ownPanelActivity);
         $stmtIps->execute([$userUuid, $since]);
         $sourceIps = array_column($stmtIps->fetchAll(\PDO::FETCH_ASSOC), 'ip_address');
-        $stmtIps = $pdo->prepare('SELECT DISTINCT ip FROM featherpanel_server_activities WHERE user_id = ? AND ip IS NOT NULL AND ip != \'\' AND `timestamp` > ?');
+        $stmtIps = $pdo->prepare('SELECT DISTINCT sa.ip FROM featherpanel_server_activities sa INNER JOIN ' . self::$table . ' u ON u.id = sa.user_id WHERE sa.user_id = ? AND sa.ip IS NOT NULL AND sa.ip != \'\' AND sa.`timestamp` > ?' . $ownServerActivity);
         $stmtIps->execute([(int) $user['id'], $since]);
         $sourceIps = array_merge($sourceIps, array_column($stmtIps->fetchAll(\PDO::FETCH_ASSOC), 'ip'));
 
@@ -799,7 +809,7 @@ class User
                            a.ip_address AS shared_ip, \'panel_activity\' AS match_source
                     FROM featherpanel_activity a
                     INNER JOIN ' . self::$table . ' u ON u.uuid = a.user_uuid' . $resetJoin . '
-                    WHERE a.ip_address IN (' . $placeholders . ') AND u.uuid != ? AND a.created_at > ' . $after;
+                    WHERE a.ip_address IN (' . $placeholders . ') AND u.uuid != ? AND a.created_at > ' . $after . $ownPanelActivity;
             $params = array_merge($sourceIps, [$userUuid, $since, AltDetectionReset::EPOCH]);
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
@@ -809,7 +819,7 @@ class User
                                   sa.ip AS shared_ip, \'server_activity\' AS match_source
                            FROM featherpanel_server_activities sa
                            INNER JOIN ' . self::$table . ' u ON u.id = sa.user_id' . $resetJoin . '
-                           WHERE sa.ip IN (' . $placeholders . ') AND u.uuid != ? AND sa.`timestamp` > ' . $after;
+                           WHERE sa.ip IN (' . $placeholders . ') AND u.uuid != ? AND sa.`timestamp` > ' . $after . $ownServerActivity;
             $stmtServer = $pdo->prepare($sqlServer);
             $stmtServer->execute($params);
             $ipMatches = array_merge($ipMatches, $stmtServer->fetchAll(\PDO::FETCH_ASSOC));

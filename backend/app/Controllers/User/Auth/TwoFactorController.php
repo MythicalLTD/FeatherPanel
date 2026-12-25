@@ -175,7 +175,12 @@ class TwoFactorController
             return AccountBan::response($userInfo);
         }
 
-        User::updateUser($userInfo['uuid'], ['last_ip' => CloudFlareRealIP::getRealIP(), 'two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']]);
+        $update = ['two_fa_enabled' => 'true', 'two_fa_key' => $data['secret']];
+        // While impersonating, the request IP belongs to the staff member.
+        if (!$request->attributes->has('impersonator')) {
+            $update['last_ip'] = CloudFlareRealIP::getRealIP();
+        }
+        User::updateUser($userInfo['uuid'], $update);
 
         // Enabling 2FA has to end the sessions that were opened without it, otherwise a
         // session stolen before the switch keeps working and can even mint new ones.

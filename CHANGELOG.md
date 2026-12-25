@@ -26,6 +26,7 @@
 - `testAsyncRunner`, replaced by `php cli runner`.
 
 ### Fixed
+- Impersonating a user no longer marks the staff member as a possible alt account of that user, including for past impersonations. The IP address is still logged.
 - The admin WebSpace edit page only offered static WebPlates, and saving it changed an empty document root to `public`.
 - Switching a WebSpace to another WebPlate now also applies the document root of the new WebPlate, and switches the web node would refuse are rejected before anything is saved.
 - **Security:** password, passkey and e-mail code sign-in no longer reveal that an account is banned before the sign-in is verified.
