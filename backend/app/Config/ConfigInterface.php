@@ -175,6 +175,7 @@ interface ConfigInterface
     /** Service that checks the address: proxycheck | vpndetection */
     public const VPN_DETECTION_PROVIDER = 'vpn_detection_provider';
     public const VPN_DETECTION_API_KEY = 'vpn_detection_api_key';
+    public const VPN_DETECTION_VPNDETECTION_API_KEY = 'vpn_detection_vpndetection_api_key';
     /** What is blocked: register_and_login | register */
     public const VPN_DETECTION_SCOPE = 'vpn_detection_scope';
     /** IPs and CIDR ranges that are never blocked. */

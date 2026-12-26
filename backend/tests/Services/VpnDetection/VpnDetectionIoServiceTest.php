@@ -40,6 +40,7 @@ class VpnDetectionIoServiceTest extends TestCase
             'tor' => [['is_tor' => true], 'tor'],
             'datacenter proxy' => [['is_dcproxy' => true], 'proxy'],
             'privacy relay' => [['is_relay' => true], null],
+            'privacy relay that is a proxy too' => [['is_relay' => true, 'is_pubproxy' => true], null],
             'home user in a proxy network' => [['is_resproxy' => true], null],
             'hosting only' => [['is_hosting' => true], null],
         ];
@@ -72,7 +73,9 @@ class VpnDetectionIoServiceTest extends TestCase
             new Response(200, [], json_encode(['is_tor' => true, 'is_relay' => false])),
         );
 
-        $this->assertFalse($service->check('203.0.113.7')['success']);
+        $result = $service->check('203.0.113.7');
+        $this->assertFalse($result['success']);
+        $this->assertTrue($result['incomplete']);
         $this->assertSame('tor', $service->check('203.0.113.7')['detection']);
     }
 
@@ -89,6 +92,7 @@ class VpnDetectionIoServiceTest extends TestCase
             $result = $service->check('203.0.113.7');
             $this->assertFalse($result['success']);
             $this->assertNull($result['detection']);
+            $this->assertArrayNotHasKey('incomplete', $result);
         }
     }
 

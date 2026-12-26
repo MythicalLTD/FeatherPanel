@@ -29,8 +29,7 @@ class VpnDetectionIoService
 
     /**
      * Fields that count as hiding the real address. Residential and mobile proxies are left out:
-     * they are the connections of home users with an infected device. Privacy relays such as
-     * iCloud Private Relay have a field of their own and are no VPN.
+     * they are the connections of home users with an infected device.
      */
     private const BLOCKED_FIELDS = [
         'is_vpn' => 'vpn',
@@ -55,7 +54,7 @@ class VpnDetectionIoService
     /**
      * Look up one public address.
      *
-     * @return array{success: bool, detection: ?string, error: ?string} detection is null for a clean address
+     * @return array{success: bool, detection: ?string, error: ?string, incomplete?: bool} detection is null for a clean address
      */
     public function check(string $ip, string $apiKey = ''): array
     {
@@ -80,6 +79,11 @@ class VpnDetectionIoService
             return self::failure($message . ' (HTTP ' . $response->getStatusCode() . ')');
         }
 
+        // Addresses of a privacy relay such as iCloud Private Relay are often listed as proxies too.
+        if (($payload['is_relay'] ?? false) === true) {
+            return ['success' => true, 'detection' => null, 'error' => null];
+        }
+
         foreach (self::BLOCKED_FIELDS as $field => $detection) {
             if (($payload[$field] ?? false) === true) {
                 return ['success' => true, 'detection' => $detection, 'error' => null];
@@ -88,7 +92,7 @@ class VpnDetectionIoService
 
         // The VPN field needs an API key. Without it the address is unknown, not clean.
         if (!is_bool($payload['is_vpn'] ?? null)) {
-            return self::failure('Response has no VPN result for the address, set an API key');
+            return self::failure('Response has no VPN result for the address, set an API key') + ['incomplete' => true];
         }
 
         return ['success' => true, 'detection' => null, 'error' => null];

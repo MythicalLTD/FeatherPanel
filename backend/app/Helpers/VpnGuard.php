@@ -133,15 +133,21 @@ class VpnGuard
         if (is_string($cached)) {
             return $cached;
         }
-        if (Cache::get(self::OUTAGE_CACHE_KEY) === true) {
+        $outageKey = self::OUTAGE_CACHE_KEY . '_' . $provider;
+        if (Cache::get($outageKey) === true) {
             return '';
         }
 
-        $service = $provider === self::PROVIDER_VPNDETECTION ? new VpnDetectionIoService() : new ProxyCheckService();
-        $result = $service->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, '')));
+        // Each service has a key setting of its own, so a key is never sent to the other one.
+        $result = $provider === self::PROVIDER_VPNDETECTION
+            ? (new VpnDetectionIoService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY, '')))
+            : (new ProxyCheckService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, '')));
         if (!$result['success']) {
             App::getInstance(true)->getLogger()->warning('VPN detection skipped, lookup failed: ' . $result['error']);
-            Cache::put(self::OUTAGE_CACHE_KEY, true, self::OUTAGE_CACHE_MINUTES);
+            // An answer without a VPN result says nothing about the next address.
+            if (!($result['incomplete'] ?? false)) {
+                Cache::put($outageKey, true, self::OUTAGE_CACHE_MINUTES);
+            }
 
             return '';
         }

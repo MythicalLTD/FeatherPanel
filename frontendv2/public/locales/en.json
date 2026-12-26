@@ -14532,15 +14532,19 @@
                 },
                 "vpn_detection_provider": {
                     "label": "Detection service",
-                    "description": "The service that checks the addresses. Change the API key with it.",
+                    "description": "The service that checks the addresses.",
                     "options": {
                         "proxycheck": "proxycheck.io",
                         "vpndetection": "VPNDetection"
                     }
                 },
                 "vpn_detection_api_key": {
-                    "label": "API key",
-                    "description": "proxycheck.io: optional, free accounts at https://proxycheck.io can check 1,000 addresses per day, without a key it is 100. VPNDetection: a free key from vpndetection.io checks for VPNs and Tor, proxies need a paid one. When the limit is reached, users are let through."
+                    "label": "proxycheck.io API key",
+                    "description": "Optional. Free accounts at https://proxycheck.io can check 1,000 addresses per day, without a key it is 100. When the limit is reached, users are let through."
+                },
+                "vpn_detection_vpndetection_api_key": {
+                    "label": "VPNDetection API key",
+                    "description": "Only for VPNDetection. A free key from vpndetection.io checks for VPNs and Tor, proxies need a paid one. When the limit is reached, users are let through."
                 },
                 "vpn_detection_scope": {
                     "label": "What to block",

@@ -12,7 +12,7 @@
 - **WebSpace template and startup command:** the WebSpace settings page and the admin edit page can switch a site to another WebPlate with the same runtime and set its own startup command. Files are kept and the container is recreated.
 - **Web hosting settings:** Admin → Settings has a Web hosting section to choose whether users may switch templates (on by default) and change the startup command (off by default).
 - **Website uptime:** web nodes check their sites, and Admin → WebSpaces → Uptime lists the state and the uptime of the last 7 and 30 days. Admins are alerted after a set number of failed checks and again when the site recovers.
-- **VPN and proxy detection:** Admin → Settings → Security can block registration and sign-in from VPN, proxy and Tor addresses (off by default). Addresses are checked with proxycheck.io (an API key is optional) or VPNDetection, trusted addresses can be allowed and full administrators can always sign in.
+- **VPN and proxy detection:** Admin → Settings → Security can block registration and sign-in from VPN, proxy and Tor addresses (off by default). Addresses are checked with proxycheck.io (an API key is optional) or VPNDetection (a free API key), trusted addresses can be allowed and full administrators can always sign in.
 
 ### Improved
 - Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
