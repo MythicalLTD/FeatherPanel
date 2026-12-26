@@ -161,6 +161,7 @@ class SettingsController
     /** Settings whose value must be one of their declared options. */
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::VPN_DETECTION_ENABLED,
+        ConfigInterface::VPN_DETECTION_PROVIDER,
         ConfigInterface::VPN_DETECTION_SCOPE,
         ConfigInterface::MODULE_GAME_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
@@ -226,6 +227,7 @@ class SettingsController
         ConfigInterface::FRIENDLY_CAPTCHA_SECRET_KEY,
         ConfigInterface::ABUSEIPDB_API_KEY,
         ConfigInterface::VPN_DETECTION_API_KEY,
+        ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
         ConfigInterface::TEMP_FILES_API_TOKEN,
         ConfigInterface::APP_PWA_VAPID_PRIVATE,
         // Add other sensitive settings here
@@ -440,7 +442,9 @@ class SettingsController
                 ConfigInterface::ABUSEIPDB_MAX_AGE_DAYS,
                 ConfigInterface::ABUSEIPDB_REGISTER_ACTION,
                 ConfigInterface::VPN_DETECTION_ENABLED,
+                ConfigInterface::VPN_DETECTION_PROVIDER,
                 ConfigInterface::VPN_DETECTION_API_KEY,
+                ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
                 ConfigInterface::VPN_DETECTION_SCOPE,
                 ConfigInterface::VPN_DETECTION_ALLOWED_IPS,
                 ConfigInterface::REQUIRE_TWO_FA_ADMINS,
@@ -2975,12 +2979,25 @@ class SettingsController
                 'value' => $this->app
                     ->getConfig()
                     ->getSetting(ConfigInterface::VPN_DETECTION_ENABLED, 'false'),
-                'description' => 'Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to proxycheck.io. Full administrators can always sign in.',
+                'description' => 'Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to the selected service. Full administrators can always sign in.',
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'false',
                 'validation' => 'required|string|max:255',
                 'options' => ['true', 'false'],
+                'category' => 'security',
+            ],
+            ConfigInterface::VPN_DETECTION_PROVIDER => [
+                'name' => ConfigInterface::VPN_DETECTION_PROVIDER,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::VPN_DETECTION_PROVIDER, 'proxycheck'),
+                'description' => 'Service that checks the addresses.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => 'proxycheck',
+                'validation' => 'required|string|max:32',
+                'options' => ['proxycheck', 'vpndetection'],
                 'category' => 'security',
             ],
             ConfigInterface::VPN_DETECTION_API_KEY => [
@@ -2990,6 +3007,21 @@ class SettingsController
                     '',
                 ),
                 'description' => 'proxycheck.io API key (stored encrypted). Optional: without a key only 100 addresses can be checked per day.',
+                'type' => 'password',
+                'required' => false,
+                'placeholder' => 'Enter API key to change',
+                'validation' => 'string|max:255',
+                'options' => [],
+                'category' => 'security',
+                'sensitive' => true,
+            ],
+            ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY => [
+                'name' => ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
+                'value' => $this->maskSensitiveSetting(
+                    ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
+                    '',
+                ),
+                'description' => 'VPNDetection API key (stored encrypted). Only needed for that service, a free one is enough to check for VPNs.',
                 'type' => 'password',
                 'required' => false,
                 'placeholder' => 'Enter API key to change',
