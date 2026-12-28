@@ -90,6 +90,7 @@ interface FileRowProps {
     onContextMenuOpen?: (file: FileObject) => void;
     /** Render as a grid tile instead of a list row. */
     grid?: boolean;
+    canArchive: boolean;
     canEdit: boolean;
     canDelete: boolean;
     canDownload: boolean;
@@ -147,7 +148,9 @@ function RowContextMenu({
                 onClose();
             }
         };
-        const handleScroll = () => onClose();
+        const handleScroll = (event: Event) => {
+            if (!(event.target instanceof Node) || !menuRef.current?.contains(event.target)) onClose();
+        };
         window.addEventListener('mousedown', handleOutside, true);
         window.addEventListener('contextmenu', handleOutside, true);
         window.addEventListener('keydown', handleKey, true);
@@ -183,7 +186,7 @@ function RowContextMenu({
         <div
             ref={menuRef}
             role='menu'
-            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 min-w-48 overflow-hidden rounded-lg border p-1 shadow-sm duration-100 focus:outline-none'
+            className='fp-menu-surface animate-in fade-in zoom-in-95 fixed z-1000 max-h-[calc(100dvh-1rem)] min-w-48 overflow-y-auto overscroll-contain rounded-lg border p-1 shadow-sm duration-100 focus:outline-none'
             style={{ left: state.x, top: state.y }}
             onContextMenu={(e) => e.preventDefault()}
         >
@@ -259,6 +262,7 @@ export function FileRow({
     onDropFiles,
     onContextMenuOpen,
     grid = false,
+    canArchive,
     canEdit,
     canDelete,
     canDownload,
@@ -326,6 +330,9 @@ export function FileRow({
             return items;
         }
         const items: MenuAction[] = [];
+        if (file.isFile && isDecompressibleArchiveFileName(file.name) && canArchive) {
+            items.push({ key: 'decompress', label: t('files.row.extract'), Icon: Archive });
+        }
         if (file.isFile && isImageName(file.name)) {
             items.push({ key: 'preview', label: t('files.row.preview'), Icon: Eye });
         }
@@ -355,9 +362,6 @@ export function FileRow({
         if (canBrowseArchive) {
             items.push({ key: 'browse-archive', label: t('files.row.browse_archive'), Icon: PackageSearch });
         }
-        if (file.isFile && isDecompressibleArchiveFileName(file.name) && canEdit) {
-            items.push({ key: 'decompress', label: t('files.row.extract'), Icon: Archive });
-        }
         if (canEdit) {
             items.push({ key: 'compress', label: t('files.row.compress'), Icon: Archive });
             items.push({ key: 'permissions', label: t('files.row.permissions'), Icon: Settings });
@@ -373,7 +377,18 @@ export function FileRow({
             });
         }
         return items;
-    }, [file, canEdit, canDelete, canDownload, canShare, t, canBrowseArchive, canDownloadDirectory, virtualTrash]);
+    }, [
+        file,
+        canArchive,
+        canEdit,
+        canDelete,
+        canDownload,
+        canShare,
+        t,
+        canBrowseArchive,
+        canDownloadDirectory,
+        virtualTrash,
+    ]);
 
     const handleRowClick = (e: React.MouseEvent) => {
         if (onRowClick?.(file, e)) {

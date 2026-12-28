@@ -31,6 +31,7 @@ import {
     isOfflinePowerStatus,
     isRunningPowerStatus,
     POWER_OPTIMISTIC_STATUS,
+    POWER_SENT_KEYS,
     POWER_UNAVAILABLE_STATUSES,
     postServerPowerAction,
     runServerPowerHooks,
@@ -39,13 +40,6 @@ import {
 import { cn } from '@/lib/utils';
 
 const SKIP_KILL_CONFIRM_KEY = 'featherpanel_skip_kill_confirm';
-
-const SENT_KEYS: Record<ServerPowerAction, string> = {
-    start: 'dashboard.home.power.sent_start',
-    stop: 'dashboard.home.power.sent_stop',
-    restart: 'dashboard.home.power.sent_restart',
-    kill: 'sidebar.server_power.sent_kill',
-};
 
 export interface SidebarServerPowerModel {
     status: string;
@@ -102,7 +96,7 @@ export function useSidebarServerPower(pathname: string): SidebarServerPowerModel
                 try {
                     await postServerPowerAction(uuidShort, finalAction);
                     void emitServerPowerResult(uuidShort, finalAction);
-                    toast.success(t(SENT_KEYS[finalAction], { name: server?.name ?? uuidShort }));
+                    toast.success(t(POWER_SENT_KEYS[finalAction], { name: server?.name ?? uuidShort }));
                 } catch (err) {
                     void emitServerPowerResult(uuidShort, finalAction, err ?? 'error');
                     setLiveStatus?.(status);

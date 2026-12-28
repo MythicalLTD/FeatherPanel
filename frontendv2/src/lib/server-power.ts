@@ -22,6 +22,13 @@ import axios from 'axios';
 
 export type ServerPowerAction = 'start' | 'stop' | 'restart' | 'kill';
 
+export const POWER_SENT_KEYS: Record<ServerPowerAction, string> = {
+    start: 'dashboard.home.power.sent_start',
+    stop: 'dashboard.home.power.sent_stop',
+    restart: 'dashboard.home.power.sent_restart',
+    kill: 'sidebar.server_power.sent_kill',
+};
+
 /** Status shown right after a power action is sent, until the daemon reports the real one. */
 export const POWER_OPTIMISTIC_STATUS: Record<ServerPowerAction, string> = {
     start: 'starting',

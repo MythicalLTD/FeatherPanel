@@ -42,7 +42,7 @@ import ServerBandwidthUsageCard from '@/components/server/ServerBandwidthUsageCa
 import { toast } from 'sonner';
 import { cn, copyToClipboard, isEnabledUnlessExplicitlyFalse } from '@/lib/utils';
 import { useConsoleStatsLayout } from '@/hooks/useConsoleStatsLayout';
-import { getApiErrorMessageFromPayload } from '@/lib/api-errors';
+import { getApiErrorMessage, getApiErrorMessageFromPayload } from '@/lib/api-errors';
 import { resolveServerSpellBannerStyle } from '@/lib/server-spell-banner';
 import { useServerResourceHistory } from '@/lib/resource-history';
 import { ResourceTrendStrip } from '@/components/dashboard/ResourceTrends';
@@ -50,7 +50,12 @@ import { ServerCrashCard } from '@/components/server/ServerCrashCard';
 import { CommandSnippetsBar } from '@/components/server/console/CommandSnippetsBar';
 import { InstallAbortBanner } from '@/components/server/console/InstallAbortBanner';
 import { supportsDaemonFeature } from '@/lib/daemonCapabilities';
-import { emitServerPowerResult, POWER_OPTIMISTIC_STATUS, runServerPowerHooks } from '@/lib/server-power';
+import {
+    emitServerPowerResult,
+    POWER_SENT_KEYS,
+    POWER_UNAVAILABLE_STATUSES,
+    runServerPowerHooks,
+} from '@/lib/server-power';
 
 interface WingsStats {
     uptime?: number;
@@ -138,7 +143,6 @@ export default function ServerConsolePage() {
             for (const line of lines) terminal.writeln(line);
         }
     }, []);
-    const pendingActionResolveRef = useRef<(() => void) | null>(null);
     const hasRequestedLogsRef = useRef(false);
 
     const prevNetworkRef = useRef({ rx: 0, tx: 0, timestamp: 0 });
@@ -367,10 +371,6 @@ export default function ServerConsolePage() {
         (status: string) => {
             setServerStatus(status);
             setLiveStatus(status);
-            if (pendingActionResolveRef.current) {
-                pendingActionResolveRef.current();
-                pendingActionResolveRef.current = null;
-            }
         },
         [setLiveStatus],
     );
@@ -594,11 +594,6 @@ export default function ServerConsolePage() {
 
     const handlePowerAction = useCallback(
         async (action: 'start' | 'stop' | 'restart' | 'kill') => {
-            if (connectionStatus !== 'connected') {
-                toast.error(t('servers.console.connection.disconnected_hint'));
-                return;
-            }
-
             const finalAction = await runServerPowerHooks(action, {
                 uuid: serverUuid,
                 uuidShort: server?.uuidShort ?? null,
@@ -606,33 +601,16 @@ export default function ServerConsolePage() {
             });
             if (!finalAction) return;
 
-            setServerStatus(POWER_OPTIMISTIC_STATUS[finalAction]);
-            setLiveStatus(POWER_OPTIMISTIC_STATUS[finalAction]);
-
-            return new Promise<void>((resolve) => {
-                if (pendingActionResolveRef.current) {
-                    pendingActionResolveRef.current();
-                }
-                pendingActionResolveRef.current = resolve;
-                void sendPowerAction(finalAction)
-                    .then(() => emitServerPowerResult(serverUuid, finalAction))
-                    .catch((err: unknown) => emitServerPowerResult(serverUuid, finalAction, err ?? 'error'))
-                    .finally(() => {
-                        if (pendingActionResolveRef.current === resolve) {
-                            pendingActionResolveRef.current();
-                            pendingActionResolveRef.current = null;
-                        }
-                    });
-
-                setTimeout(() => {
-                    if (pendingActionResolveRef.current === resolve) {
-                        pendingActionResolveRef.current();
-                        pendingActionResolveRef.current = null;
-                    }
-                }, 2000);
-            });
+            try {
+                await sendPowerAction(finalAction);
+                void emitServerPowerResult(serverUuid, finalAction);
+                toast.success(t(POWER_SENT_KEYS[finalAction], { name: server?.name ?? serverUuid }));
+            } catch (err) {
+                void emitServerPowerResult(serverUuid, finalAction, err ?? 'error');
+                toast.error(getApiErrorMessage(err, t, 'dashboard.home.power.failed'));
+            }
         },
-        [connectionStatus, sendPowerAction, setLiveStatus, t, serverUuid, server?.uuidShort],
+        [sendPowerAction, t, serverUuid, server?.uuidShort, server?.name],
     );
 
     const handleUploadLogs = useCallback(() => {
@@ -854,7 +832,11 @@ export default function ServerConsolePage() {
                 canStop={hasPermission('control.stop')}
                 canRestart={hasPermission('control.restart')}
                 canKill={hasPermission('control.stop')}
-                connectionLive={connectionStatus === 'connected'}
+                powerAvailable={
+                    !isServerSuspended &&
+                    !server.node?.maintenance_mode &&
+                    !POWER_UNAVAILABLE_STATUSES.has(server.status ?? '')
+                }
                 onStart={() => handlePowerAction('start')}
                 onStop={() => handlePowerAction('stop')}
                 onRestart={() => handlePowerAction('restart')}

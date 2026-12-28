@@ -1214,6 +1214,7 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                             onRowDragEnd={handleRowDragEnd}
                             onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
                             draggingFileNames={draggingFileNames}
+                            canArchive={canArchive}
                             canEdit={canUpdate || canReadContent}
                             canDelete={canDelete}
                             canDownload={canRead}

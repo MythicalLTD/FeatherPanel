@@ -1905,6 +1905,7 @@ export default function ServerFilesPage({ params }: { params: Promise<{ uuidShor
                                     onRowDragEnd={canUpdate ? handleRowDragEnd : undefined}
                                     onDropFiles={canUpdate || canArchive ? handleDropOnFolder : undefined}
                                     draggingFileNames={draggingFileNames}
+                                    canArchive={canArchive}
                                     canEdit={canUpdate}
                                     canDelete={canDelete}
                                     canDownload={canRead}

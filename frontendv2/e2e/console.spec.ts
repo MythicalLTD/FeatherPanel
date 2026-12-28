@@ -14,7 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import type { WebSocketRoute } from '@playwright/test';
-import { test, expect, ok, server, SERVER_SHORT, SERVER_UUID, WINGS_SOCKET } from './support/fixtures';
+import { test, expect, ok, fail, server, SERVER_SHORT, SERVER_UUID, WINGS_SOCKET } from './support/fixtures';
 
 test('server console streams output, sends commands and power actions', async ({ page, api, signIn }) => {
     await signIn();
@@ -59,4 +59,31 @@ test('server console streams output, sends commands and power actions', async ({
 
     await page.getByRole('main').getByRole('button', { name: 'Stop', exact: true }).click();
     await expect.poll(() => api.calls.filter((c) => /\/power\/stop$/.test(c.path)).length).toBe(1);
+});
+
+test('restart reports a rejected request and can be retried without console socket access', async ({
+    page,
+    api,
+    signIn,
+}) => {
+    await signIn([]);
+    const base = `/api/user/servers/${SERVER_SHORT}`;
+    let reject = true;
+    api.get(base, ok({ ...server, owner_id: 2, is_subuser: true, subuser_permissions: ['control.restart'] })).post(
+        `${base}/power/restart`,
+        () => (reject ? fail(409, 'TEST_RESTART_REJECTED', 'Restart was declined by the node') : ok()),
+    );
+
+    await page.goto(`/server/${SERVER_SHORT}`);
+    const restart = page.getByRole('main').getByRole('button', { name: 'Restart', exact: true });
+    await restart.click();
+    await expect(page.getByText('Restart was declined by the node', { exact: true })).toBeVisible();
+    await expect(restart).toBeEnabled();
+    reject = false;
+    await restart.click();
+    await expect(page.getByText(`Restart sent to ${server.name}`, { exact: true })).toBeVisible();
+    expect(api.calls.filter((call) => call.path.includes('/power/')).map((call) => call.path)).toEqual([
+        `${base}/power/restart`,
+        `${base}/power/restart`,
+    ]);
 });

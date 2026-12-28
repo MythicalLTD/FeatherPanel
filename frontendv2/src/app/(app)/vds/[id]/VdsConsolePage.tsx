@@ -467,7 +467,7 @@ export default function VdsConsolePage() {
                 canStart={canPower}
                 canRestart={canPower}
                 canStop={canPower}
-                connectionLive={powering === null}
+                powerAvailable={powering === null}
                 onStart={() => handlePower('start')}
                 onRestart={() => handlePower('reboot')}
                 onStop={() => handlePower('stop')}

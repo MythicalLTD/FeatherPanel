@@ -13,11 +13,8 @@ by the Free Software Foundation, either version 3 of the License, or
 See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
-/**
- * Phones and tablets. The width alone is not enough: with "Desktop site" switched on a phone reports a
- * page about 980px wide, but its main pointer is still a finger.
- */
-export const TOUCH_DEVICE_QUERY = '(max-width: 768px), (pointer: coarse)';
+// A tablet with a trackpad can report a fine primary pointer and still accept touch input.
+export const TOUCH_DEVICE_QUERY = '(max-width: 768px), (any-pointer: coarse)';
 
 export function isTouchDevice(): boolean {
     return typeof window !== 'undefined' && window.matchMedia(TOUCH_DEVICE_QUERY).matches;

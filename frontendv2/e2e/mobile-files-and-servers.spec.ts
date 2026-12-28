@@ -51,12 +51,26 @@ for (const [name, viewport] of Object.entries({
     phone: PHONE,
     'phone with desktop site': PHONE_DESKTOP_SITE,
     'phone in landscape': PHONE_LANDSCAPE,
+    'tablet in portrait': { width: 820, height: 1180 },
+    'tablet with trackpad': { width: 1366, height: 1024 },
 })) {
     test.describe(name, () => {
         test.use({ viewport });
 
         test('opens the touch editor, unclipped, and saves an edit', async ({ page, context, api, signIn }) => {
-            // Chosen before phones had a preference of their own.
+            if (name === 'tablet with trackpad') {
+                // Chromium touch emulation only exposes one pointer. Keep touch, but model a fine primary pointer.
+                await context.addInitScript(() => {
+                    const matchMedia = window.matchMedia.bind(window);
+                    window.matchMedia = (query) =>
+                        matchMedia(
+                            query.replace(/\(pointer: (coarse|fine)\)/g, (_, type) =>
+                                type === 'fine' ? '(min-width: 0px)' : '(max-width: 0px)',
+                            ),
+                        );
+                });
+            }
+            // A desktop preference must not override the touch default.
             await context.addInitScript(() => localStorage.setItem('featherpanel-file-editor-engine', 'monaco'));
             await signIn();
             mockEditor(api);
@@ -79,9 +93,14 @@ for (const [name, viewport] of Object.entries({
             expect(box.height).toBeGreaterThanOrEqual(300);
 
             await page.locator('.cm-line').first().tap();
+            await expect(content).toBeFocused();
             await page.keyboard.insertText('edited ');
             await page.getByRole('button', { name: /Save changes/i }).tap();
-            await expect.poll(() => api.callsTo('POST', `/api/user/servers/${SERVER_SHORT}/write-file`).length).toBe(1);
+            await expect
+                .poll(() =>
+                    api.callsTo('POST', `/api/user/servers/${SERVER_SHORT}/write-file`).map((call) => call.body),
+                )
+                .toEqual([expect.stringContaining('edited ')]);
         });
     });
 }

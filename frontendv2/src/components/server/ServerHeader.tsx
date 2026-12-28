@@ -63,7 +63,7 @@ interface ServerHeaderProps {
     canStop?: boolean;
     canRestart?: boolean;
     canKill?: boolean;
-    connectionLive?: boolean;
+    powerAvailable?: boolean;
     onStart?: () => void;
     onStop?: () => void;
     onRestart?: () => void;
@@ -96,7 +96,7 @@ export default function ServerHeader({
     canStop = false,
     canRestart = false,
     canKill = false,
-    connectionLive = true,
+    powerAvailable = true,
     onStart,
     onStop,
     onRestart,
@@ -216,7 +216,7 @@ export default function ServerHeader({
                 <Button
                     variant='secondary'
                     size='sm'
-                    disabled={actionLoading === 'start' || !connectionLive || !isOfflineStatus(serverStatus)}
+                    disabled={actionLoading !== null || !powerAvailable || !isOfflineStatus(serverStatus)}
                     onClick={() => handleAction('start', onStart)}
                     className='min-w-0 gap-1.5 px-2 sm:gap-2 sm:px-3'
                 >
@@ -233,7 +233,7 @@ export default function ServerHeader({
                 <Button
                     variant='secondary'
                     size='sm'
-                    disabled={actionLoading === 'restart' || !connectionLive || serverStatus !== 'running'}
+                    disabled={actionLoading !== null || !powerAvailable || serverStatus !== 'running'}
                     onClick={() => handleAction('restart', onRestart)}
                     className='min-w-0 gap-1.5 px-2 sm:gap-2 sm:px-3'
                 >
@@ -250,7 +250,7 @@ export default function ServerHeader({
                 <Button
                     variant='destructive'
                     size='sm'
-                    disabled={actionLoading === 'stop' || !connectionLive || !isRunningStatus(serverStatus)}
+                    disabled={actionLoading !== null || !powerAvailable || !isRunningStatus(serverStatus)}
                     onClick={() => handleAction('stop', onStop)}
                     className='min-w-0 gap-1.5 px-2 sm:gap-2 sm:px-3'
                 >
@@ -267,7 +267,7 @@ export default function ServerHeader({
                 <Button
                     variant='outline'
                     size='sm'
-                    disabled={actionLoading === 'kill' || !connectionLive || isOfflineStatus(serverStatus)}
+                    disabled={actionLoading !== null || !powerAvailable || isOfflineStatus(serverStatus)}
                     onClick={() => handleAction('kill', onKill)}
                     className='text-destructive hover:text-destructive gap-2 px-2.5'
                     title={t('servers.console.kill')}

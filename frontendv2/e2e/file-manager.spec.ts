@@ -122,3 +122,45 @@ test('file manager context menu includes plugin actions', async ({ page, api, si
     await page.getByRole('main').getByText('server.properties', { exact: true }).click({ button: 'right' });
     await expect(page.getByTestId('plugin-file-context-plugin-item')).toContainText('Scan file');
 });
+
+test.describe('touch archive actions', () => {
+    test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+
+    for (const archive of ['backup.zip', 'backup.tar.gz']) {
+        test(`extracts ${archive} in the current folder without edit permission`, async ({ page, api, signIn }) => {
+            await signIn([]);
+            const base = `/api/user/servers/${SERVER_SHORT}`;
+            const contents = [entry(archive, false)];
+            api.get(
+                base,
+                ok({ ...server, owner_id: 2, is_subuser: true, subuser_permissions: ['file.read', 'file.archive'] }),
+            )
+                .get(`${base}/files`, (request) =>
+                    ok({
+                        contents:
+                            new URL(request.url()).searchParams.get('path') === '/backups'
+                                ? contents
+                                : [entry('backups', true)],
+                    }),
+                )
+                .post(`${base}/decompress-archive`, () => {
+                    contents.push(entry('extracted.txt', false));
+                    return ok(null);
+                });
+
+            await page.goto(`/server/${SERVER_SHORT}/files`);
+            await page.getByText('backups', { exact: true }).tap();
+            await expect(page.getByText(archive, { exact: true })).toBeVisible();
+            await page
+                .locator('[draggable]')
+                .filter({ hasText: archive })
+                .getByRole('button', { name: 'More actions', exact: true })
+                .tap();
+            await page.getByRole('menuitem', { name: 'Extract', exact: true }).tap();
+            await expect(page.getByText('extracted.txt', { exact: true })).toBeVisible();
+            expect(api.callsTo('POST', `${base}/decompress-archive`).map((call) => call.body)).toEqual([
+                { root: '/backups', file: archive },
+            ]);
+        });
+    }
+});

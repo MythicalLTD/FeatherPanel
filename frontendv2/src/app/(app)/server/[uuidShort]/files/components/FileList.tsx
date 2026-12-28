@@ -36,6 +36,7 @@ interface FileListProps {
     onRowDragEnd?: (file: FileObject, event: React.DragEvent) => void;
     onDropFiles?: (destinationFolder: FileObject, event: React.DragEvent) => void;
     draggingFileNames?: string[];
+    canArchive: boolean;
     canEdit: boolean;
     canDelete: boolean;
     canDownload: boolean;
@@ -73,6 +74,7 @@ export function FileList({
     onRowDragEnd,
     onDropFiles,
     draggingFileNames,
+    canArchive,
     canEdit,
     canDelete,
     canDownload,
@@ -263,6 +265,7 @@ export function FileList({
                         onDragStart={onRowDragStart}
                         onDragEnd={onRowDragEnd}
                         onDropFiles={onDropFiles}
+                        canArchive={canArchive}
                         canEdit={canEdit}
                         canDelete={canDelete}
                         canDownload={canDownload}
