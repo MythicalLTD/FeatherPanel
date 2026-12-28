@@ -99,4 +99,13 @@ class SettingsControllerTest extends TestCase
         ]);
         $this->assertNull($response);
     }
+
+    public function testVpnDetectionProviderDefaultsToProxycheck()
+    {
+        $request = Request::create('/api/admin/settings', 'GET');
+        $response = $this->controller->index($request);
+        $settings = json_decode($response->getContent(), true)['data']['settings'];
+        $this->assertSame('proxycheck', $settings['vpn_detection_provider']['value']);
+        $this->assertSame(['proxycheck', 'vpndetection'], $settings['vpn_detection_provider']['options']);
+    }
 }
