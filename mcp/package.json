@@ -4,7 +4,7 @@
 	"description": "FeatherPanel MCP server - manage game servers, webspaces, and VDS from Claude, Cursor, and other MCP clients",
 	"type": "module",
 	"main": "dist/index.js",
-	"packageManager": "pnpm@12.29.0",
+	"packageManager": "pnpm@12.31.0",
 	"bin": {
 		"featherpanel-mcp": "dist/stdio.js"
 	},
@@ -27,7 +27,7 @@
 	],
 	"license": "MIT",
 	"dependencies": {
-		"@modelcontextprotocol/sdk": "^1.32.2",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"express": "^5.3.0",
 		"zod": "^4.6.7"
 	},
@@ -35,6 +35,6 @@
 		"@types/express": "^5.0.6",
 		"@types/node": "^26.6.12",
 		"tsx": "^4.23.16",
-		"typescript": "^7.0.2"
+		"typescript": "^7.1.2"
 	}
 }

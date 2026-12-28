@@ -72,8 +72,8 @@ minimumReleaseAgeExclude:
   - axios@1.21.0
   - three@0.187.0
   - tailwind-merge@3.7.2
-  - '@uiw/codemirror-extensions-basic-setup@4.25.14'
-  - '@uiw/react-codemirror@4.25.14'
+  - '@uiw/codemirror-extensions-basic-setup@4.25.14 || 4.25.16'
+  - '@uiw/react-codemirror@4.25.14 || 4.25.16'
   - lib0@0.2.121
 onlyBuiltDependencies:
   - '@scarf/scarf'
