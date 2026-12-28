@@ -26,6 +26,7 @@ import {
 } from '@headlessui/react';
 import { cn } from '@/lib/utils';
 import { reportPanelInteraction } from '@/lib/panel-analytics';
+import { useTranslation } from '@/contexts/TranslationContext';
 import { triggerSaveShortcutTarget, useSaveShortcut } from '@/hooks/useSaveShortcut';
 
 interface DialogProps {
@@ -41,6 +42,34 @@ interface DialogProps {
      * `data-fp-save-shortcut` while the dialog is open.
      */
     enableSaveShortcut?: boolean;
+}
+
+/** Phones only: the bar on top of a bottom sheet. Tap it or drag it down to close the sheet. */
+function SheetHandle({ onClose }: { onClose: () => void }) {
+    const { t } = useTranslation();
+    const startY = React.useRef<number | null>(null);
+    return (
+        <button
+            type='button'
+            // Not a tab stop, so opening a dialog still focuses its first field.
+            tabIndex={-1}
+            aria-label={t('common.close')}
+            data-testid='dialog-sheet-handle'
+            className='before:bg-muted-foreground/30 absolute top-0 left-1/2 z-10 h-8 w-32 -translate-x-1/2 touch-none before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full sm:hidden'
+            onClick={onClose}
+            onPointerDown={(e) => {
+                startY.current = e.clientY;
+                e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerUp={(e) => {
+                if (startY.current !== null && e.clientY - startY.current > 40) onClose();
+                startY.current = null;
+            }}
+            onPointerCancel={() => {
+                startY.current = null;
+            }}
+        />
+    );
 }
 
 export function Dialog({
@@ -126,11 +155,12 @@ export function Dialog({
                                     fullscreen
                                         ? 'flex h-dvh max-h-dvh max-w-none flex-col overflow-hidden rounded-none border-0 p-0'
                                         : // Phones: bottom sheet with a grab handle and home-bar padding. sm+: centred card.
-                                          'before:bg-muted-foreground/30 relative max-h-[calc(100dvh-2.5rem)] overflow-y-auto rounded-t-3xl rounded-b-none border border-b-0 p-6 pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full motion-reduce:transition-none sm:max-h-none sm:overflow-hidden sm:rounded-lg sm:border-b sm:p-6 sm:before:hidden',
+                                          'relative max-h-[calc(100dvh-2.5rem)] overflow-y-auto rounded-t-3xl rounded-b-none border border-b-0 p-6 pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:transition-none sm:max-h-none sm:overflow-hidden sm:rounded-lg sm:border-b sm:p-6',
                                     !fullscreen && !className?.includes('max-w-') && 'max-w-md',
                                     className,
                                 )}
                             >
+                                {!fullscreen && <SheetHandle onClose={handleClose} />}
                                 <div
                                     ref={panelRef}
                                     className={cn(fullscreen && 'flex min-h-0 flex-1 flex-col overflow-hidden')}

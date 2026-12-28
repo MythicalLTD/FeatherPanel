@@ -19,7 +19,7 @@ import { use, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { OnMount } from '@monaco-editor/react';
 import { toast } from 'sonner';
-import { Loader2, Lock, Monitor, Save, Smartphone } from 'lucide-react';
+import { Boxes, Loader2, Lock, Monitor, Save, Smartphone } from 'lucide-react';
 import { FileManagerApiProvider, useFileManagerApi } from '@/contexts/FileManagerApiContext';
 import { isFileNotFoundError } from '@/lib/files-api';
 import { webspaceFilesApi } from '@/lib/webspace-files-api';
@@ -36,6 +36,7 @@ import { FileTextEditor } from '@/components/server/files/FileTextEditor';
 import { WebSpacePageWidgets } from '@/components/webspace/WebSpacePageWidgets';
 import { joinServerFilePath } from '@/lib/server-switch';
 import { safeBack } from '@/lib/safe-back';
+import { isBinaryLikeFileName } from '@/lib/binary-like-file-names';
 
 function WebSpaceFileEditorInner({
     uuidShort,
@@ -221,6 +222,19 @@ function WebSpaceFileEditorInner({
                                 {t('files.editor.read_only')}
                             </div>
                         )}
+                        {!isBinaryLikeFileName(fileName) && (
+                            <Button
+                                variant='ghost'
+                                size='sm'
+                                onClick={() => {
+                                    const query = new URLSearchParams({ file: fileName, directory: directory || '/' });
+                                    window.open(`${filesBasePath}/ide?${query}`, '_blank', 'noopener');
+                                }}
+                            >
+                                <Boxes className='mr-2 h-4 w-4' />
+                                {t('files.editor.open_in_ide')}
+                            </Button>
+                        )}
                         <Button
                             variant='ghost'
                             size='sm'
@@ -253,7 +267,7 @@ function WebSpaceFileEditorInner({
                     </div>
                 </div>
 
-                <div className='relative min-h-0 w-full flex-1'>
+                <div className='relative min-h-[20rem] w-full flex-1'>
                     <div className='absolute inset-0'>
                         <FileTextEditor
                             engine={engine}

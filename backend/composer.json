@@ -48,7 +48,8 @@
 		"sentry/sdk": "^4.0",
 		"phpseclib/phpseclib": "^3.0",
 		"minishlink/web-push": "^9.0",
-		"php-tui/php-tui": "^0.2.1"
+		"php-tui/php-tui": "^0.2.1",
+		"ip2location/ip2proxy-php": "^4.3"
 	},
 	"require-dev": {
 		"phpunit/phpunit": "^11.1",

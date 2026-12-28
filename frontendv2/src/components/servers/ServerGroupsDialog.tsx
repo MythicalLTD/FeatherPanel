@@ -218,14 +218,24 @@ export function ServerGroupsDialog({ open, onClose, groups, onGroupsChange, t }:
         <Dialog open={open} onClose={() => !busy && onClose()} className='max-w-4xl'>
             <div className='space-y-5 p-2' data-testid='server-groups-dialog'>
                 <DialogHeader>
-                    <div className='flex items-center gap-4'>
-                        <div className='fp-icon-tile flex h-9 w-9 items-center justify-center rounded-lg'>
+                    <div className='flex items-start gap-4'>
+                        <div className='fp-icon-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg'>
                             <Layers className='h-4 w-4' />
                         </div>
-                        <div className='space-y-0.5'>
+                        <div className='min-w-0 flex-1 space-y-0.5'>
                             <DialogTitle>{t('servers.groups.manageTitle')}</DialogTitle>
                             <DialogDescription>{t('servers.groups.manageDescription')}</DialogDescription>
                         </div>
+                        <button
+                            type='button'
+                            onClick={() => !busy && onClose()}
+                            aria-label={t('common.close')}
+                            title={t('common.close')}
+                            className='text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/60 -mt-1 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2'
+                            data-testid='server-groups-close'
+                        >
+                            <X className='h-5 w-5' />
+                        </button>
                     </div>
                 </DialogHeader>
 

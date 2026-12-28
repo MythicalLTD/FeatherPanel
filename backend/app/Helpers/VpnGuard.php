@@ -26,6 +26,8 @@ use App\Plugins\Events\Events\AuthEvent;
 use App\Services\AbuseIPDB\AbuseIPDBService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\VpnDetection\ProxyCheckService;
+use App\Services\VpnDetection\Ip2LocationService;
+use App\Services\VpnDetection\Ip2ProxyDatabaseService;
 use App\Services\VpnDetection\VpnDetectionIoService;
 
 /**
@@ -37,6 +39,8 @@ class VpnGuard
 
     public const PROVIDER_PROXYCHECK = 'proxycheck';
     public const PROVIDER_VPNDETECTION = 'vpndetection';
+    public const PROVIDER_IP2LOCATION = 'ip2location';
+    public const PROVIDER_IP2PROXY = 'ip2proxy';
 
     public const SCOPE_REGISTER = 'register';
     public const SCOPE_REGISTER_AND_LOGIN = 'register_and_login';
@@ -127,6 +131,7 @@ class VpnGuard
      */
     private static function lookup(string $ip): string
     {
+        // Results are kept per provider, so switching takes effect at once.
         $provider = self::setting(ConfigInterface::VPN_DETECTION_PROVIDER, self::PROVIDER_PROXYCHECK);
         $cacheKey = 'vpn_check_' . $provider . '_' . $ip;
         $cached = Cache::get($cacheKey);
@@ -138,14 +143,18 @@ class VpnGuard
             return '';
         }
 
-        // Each service has a key setting of its own, so a key is never sent to the other one.
-        $result = $provider === self::PROVIDER_VPNDETECTION
-            ? (new VpnDetectionIoService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY, '')))
-            : (new ProxyCheckService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, '')));
+        // Each service has a key setting of its own, so a key is never sent to another one.
+        $result = match ($provider) {
+            self::PROVIDER_VPNDETECTION => (new VpnDetectionIoService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY, ''))),
+            self::PROVIDER_IP2LOCATION => (new Ip2LocationService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY, ''))),
+            self::PROVIDER_IP2PROXY => (new Ip2ProxyDatabaseService())->check($ip),
+            default => (new ProxyCheckService())->check($ip, trim(self::setting(ConfigInterface::VPN_DETECTION_API_KEY, ''))),
+        };
         if (!$result['success']) {
             App::getInstance(true)->getLogger()->warning('VPN detection skipped, lookup failed: ' . $result['error']);
-            // An answer without a VPN result says nothing about the next address.
-            if (!($result['incomplete'] ?? false)) {
+            // A local database fails fast, and one address it does not know must not pause the check for all.
+            // The same goes for an answer without a VPN result.
+            if ($provider !== self::PROVIDER_IP2PROXY && !($result['incomplete'] ?? false)) {
                 Cache::put($outageKey, true, self::OUTAGE_CACHE_MINUTES);
             }
 

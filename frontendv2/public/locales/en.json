@@ -14528,14 +14528,16 @@
                 },
                 "vpn_detection_enabled": {
                     "label": "Block VPNs and proxies",
-                    "description": "Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to the selected service. Full administrators can always sign in."
+                    "description": "Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is checked with the selected detection service. Full administrators can always sign in."
                 },
                 "vpn_detection_provider": {
                     "label": "Detection service",
-                    "description": "The service that checks the addresses.",
+                    "description": "proxycheck.io, VPNDetection and IP2Location.io receive the IP address of users. The IP2Proxy database works offline: turn on the automatic download below and wait a few minutes, or put a .BIN file (PX2 or higher) in storage/data/ip2proxy of the backend, before you select it. IP2Location.io Free and Starter plans and the free IP2Proxy LITE database only detect public proxies, web proxies and Tor, not VPNs.",
                     "options": {
                         "proxycheck": "proxycheck.io",
-                        "vpndetection": "VPNDetection"
+                        "vpndetection": "VPNDetection",
+                        "ip2location": "IP2Location.io",
+                        "ip2proxy": "IP2Proxy database (offline)"
                     }
                 },
                 "vpn_detection_api_key": {
@@ -14545,6 +14547,33 @@
                 "vpn_detection_vpndetection_api_key": {
                     "label": "VPNDetection API key",
                     "description": "Only for VPNDetection. A free key from vpndetection.io checks for VPNs and Tor, proxies need a paid one. When the limit is reached, users are let through."
+                },
+                "vpn_detection_ip2location_api_key": {
+                    "label": "IP2Location.io API key",
+                    "description": "Optional. Free accounts at https://www.ip2location.io can check 50,000 addresses per month, without a key it is 1,000 per day. VPN detection needs the Plus plan or higher. Free use requires a visible attribution to IP2Location.io on your site. When the limit is reached, users are let through."
+                },
+                "vpn_detection_ip2proxy_download": {
+                    "label": "Automatic IP2Proxy download",
+                    "description": "Download this database once a day for the offline detection service. Needs the download token below. The free LITE database does not detect VPNs.",
+                    "options": {
+                        "off": "Off",
+                        "PX2LITEBIN": "PX2 LITE (free)",
+                        "PX2BIN": "PX2 (license needed)",
+                        "PX3BIN": "PX3 (license needed)",
+                        "PX4BIN": "PX4 (license needed)",
+                        "PX5BIN": "PX5 (license needed)",
+                        "PX6BIN": "PX6 (license needed)",
+                        "PX7BIN": "PX7 (license needed)",
+                        "PX8BIN": "PX8 (license needed)",
+                        "PX9BIN": "PX9 (license needed)",
+                        "PX10BIN": "PX10 (license needed)",
+                        "PX11BIN": "PX11 (license needed)",
+                        "PX12BIN": "PX12 (license needed)"
+                    }
+                },
+                "vpn_detection_ip2proxy_token": {
+                    "label": "IP2Proxy download token",
+                    "description": "Shown on the Download page of your account at https://www.ip2location.com. This is not the IP2Location.io API key."
                 },
                 "vpn_detection_scope": {
                     "label": "What to block",
@@ -24029,6 +24058,7 @@
             "no_match": "No items match the filter",
             "open": "Open",
             "open_in_editor": "Open in code editor",
+            "web_spaces": "Web spaces",
             "paste": "Paste",
             "rename": "Rename",
             "size": "Size",

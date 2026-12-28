@@ -12,7 +12,9 @@
 - **WebSpace template and startup command:** the WebSpace settings page and the admin edit page can switch a site to another WebPlate with the same runtime and set its own startup command. Files are kept and the container is recreated.
 - **Web hosting settings:** Admin → Settings has a Web hosting section to choose whether users may switch templates (on by default) and change the startup command (off by default).
 - **Website uptime:** web nodes check their sites, and Admin → WebSpaces → Uptime lists the state and the uptime of the last 7 and 30 days. Admins are alerted after a set number of failed checks and again when the site recovers.
-- **VPN and proxy detection:** Admin → Settings → Security can block registration and sign-in from VPN, proxy and Tor addresses (off by default). Addresses are checked with proxycheck.io (an API key is optional) or VPNDetection (a free API key), trusted addresses can be allowed and full administrators can always sign in.
+- **VPN and proxy detection:** Admin → Settings → Security can block registration and sign-in from VPN, proxy and Tor addresses (off by default). Addresses are checked with proxycheck.io (default), VPNDetection (needs a free API key), IP2Location.io or an offline IP2Proxy database that can be updated daily, trusted addresses can be allowed and full administrators can always sign in.
+- **IDE for web hosting:** the WebSpace file manager and editor have the same **Open in IDE** option as game servers, and the FeatherOS file manager can open the IDE for servers and WebSpaces.
+- **WebSpace power controls:** start, restart and stop are in the sidebar on every page of a WebSpace.
 
 ### Improved
 - Banned users see the reason and end date when they sign in, and the page of a suspended server shows the reason, start and end date. The reason was previously labelled as visible to staff only, so check active bans and suspensions for internal notes.
@@ -27,6 +29,9 @@
 - `testAsyncRunner`, replaced by `php cli runner`.
 
 ### Fixed
+- Editing files on phones: the touch editor is now used with "Desktop site" switched on too, the editor is no longer cut off at the bottom, and long lines wrap.
+- "Couldn't load servers" no longer appears after a short connection or gateway error, the request is repeated first.
+- The Server groups window could not be closed on phones. It has a close button, and every bottom sheet closes by tapping its handle or dragging it down.
 - Impersonating a user no longer marks the staff member as a possible alt account of that user, including for past impersonations. The IP address is still logged.
 - The admin WebSpace edit page only offered static WebPlates, and saving it changed an empty document root to `public`.
 - Switching a WebSpace to another WebPlate now also applies the document root of the new WebPlate, and switches the web node would refuse are rejected before anything is saved.

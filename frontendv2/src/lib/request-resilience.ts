@@ -29,11 +29,13 @@ import axios, {
  *    twice in development, which used to burst past the per-second rate limits.
  * 2. A GET answered with 429 waits for `Retry-After` (or a short backoff) and tries again a couple
  *    of times before the error reaches the caller.
+ * 3. A GET that got no answer from the panel (dropped connection, or a proxy's own 502/503/504 page)
+ *    is repeated the same way. Errors the panel itself reports as JSON are never repeated.
  */
 
-type ResilientConfig = InternalAxiosRequestConfig & { _fpRetry429?: number; _fpNoDedupe?: boolean };
+type ResilientConfig = InternalAxiosRequestConfig & { _fpRetries?: number; _fpNoDedupe?: boolean };
 
-const MAX_429_RETRIES = 2;
+const MAX_RETRIES = 2;
 const MAX_RETRY_WAIT_MS = 10_000;
 
 const inFlight = new Map<string, Promise<AxiosResponse>>();
@@ -84,22 +86,30 @@ function retryAfterMs(error: AxiosError, attempt: number): number {
     return Math.min(ms, MAX_RETRY_WAIT_MS) + Math.floor(Math.random() * 250);
 }
 
+function isTransientFailure(error: AxiosError): boolean {
+    if (!error.response) {
+        return error.code === 'ERR_NETWORK' && navigator.onLine !== false;
+    }
+    const { status, data } = error.response;
+    return [502, 503, 504].includes(status) && (data === null || typeof data !== 'object');
+}
+
 export function attachRequestResilience(client: AxiosInstance): void {
     const base = axios.getAdapter(client.defaults.adapter ?? axios.defaults.adapter);
     client.defaults.adapter = wrapAdapter(base);
 
     client.interceptors.response.use(undefined, async (error: AxiosError) => {
         const config = error.config as ResilientConfig | undefined;
-        if (!config || error.response?.status !== 429 || !isPanelApiGet(config)) {
+        if (!config || !isPanelApiGet(config) || (error.response?.status !== 429 && !isTransientFailure(error))) {
             return Promise.reject(error);
         }
-        const attempt = config._fpRetry429 ?? 0;
-        if (attempt >= MAX_429_RETRIES || (typeof document !== 'undefined' && document.hidden)) {
+        const attempt = config._fpRetries ?? 0;
+        if (attempt >= MAX_RETRIES || (typeof document !== 'undefined' && document.hidden)) {
             return Promise.reject(error);
         }
         await new Promise((resolve) => setTimeout(resolve, retryAfterMs(error, attempt)));
         if (config.signal && (config.signal as AbortSignal).aborted) return Promise.reject(error);
-        config._fpRetry429 = attempt + 1;
+        config._fpRetries = attempt + 1;
         return client.request(config);
     });
 }

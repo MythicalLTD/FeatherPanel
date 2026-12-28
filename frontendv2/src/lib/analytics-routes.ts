@@ -191,6 +191,7 @@ export const ANALYTICS_ROUTES = [
     '/server/[uuidShort]/files/trash',
     '/webspace/[uuidShort]/analytics',
     '/webspace/[uuidShort]/databases',
+    '/webspace/[uuidShort]/files/ide',
     '/webspace/[uuidShort]/schedules',
     '/server/[uuidShort]/activities',
     '/server/[uuidShort]/files/edit',

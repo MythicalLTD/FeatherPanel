@@ -58,6 +58,7 @@ import {
     type SidebarServerPowerModel,
     useSidebarServerPower,
 } from '@/components/sidebar/SidebarServerPower';
+import { useSidebarWebSpacePower } from '@/components/sidebar/useSidebarWebSpacePower';
 
 interface SidebarProps {
     mobileOpen: boolean;
@@ -969,7 +970,9 @@ export default function Sidebar({ mobileOpen, setMobileOpen, pluginFullBleed = f
 
     useEffect(() => subscribeSidebarCollapsed(setCollapsed), []);
 
-    const serverPower = useSidebarServerPower(pathname);
+    const gameServerPower = useSidebarServerPower(pathname);
+    const webSpacePower = useSidebarWebSpacePower(pathname);
+    const serverPower = gameServerPower ?? webSpacePower;
 
     // The mobile drawer mirrors the desktop side; "bottom" has no dock on phones, so it uses the left drawer.
     const mobileFromRight = sidebarPosition === 'right';

@@ -20,6 +20,7 @@ namespace App\Controllers\Admin;
 use App\App;
 use App\Chat\Activity;
 use App\Chat\Database;
+use App\Helpers\VpnGuard;
 use App\Helpers\DemoGuard;
 use App\Helpers\ApiResponse;
 use OpenApi\Attributes as OA;
@@ -33,6 +34,8 @@ use App\Telemetry\UmamiTelemetryState;
 use App\Plugins\Events\Events\SettingsEvent;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Services\VpnDetection\Ip2ProxyDatabaseService;
+use App\Services\VpnDetection\Ip2ProxyDatabaseUpdater;
 
 #[OA\Schema(
     schema: 'Setting',
@@ -162,6 +165,7 @@ class SettingsController
     private const STRICT_OPTION_SETTINGS = [
         ConfigInterface::VPN_DETECTION_ENABLED,
         ConfigInterface::VPN_DETECTION_PROVIDER,
+        ConfigInterface::VPN_DETECTION_IP2PROXY_DOWNLOAD,
         ConfigInterface::VPN_DETECTION_SCOPE,
         ConfigInterface::MODULE_GAME_ENABLED,
         ConfigInterface::SERVER_AUTO_NODE_ENABLED,
@@ -228,6 +232,8 @@ class SettingsController
         ConfigInterface::ABUSEIPDB_API_KEY,
         ConfigInterface::VPN_DETECTION_API_KEY,
         ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
+        ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY,
+        ConfigInterface::VPN_DETECTION_IP2PROXY_TOKEN,
         ConfigInterface::TEMP_FILES_API_TOKEN,
         ConfigInterface::APP_PWA_VAPID_PRIVATE,
         // Add other sensitive settings here
@@ -445,6 +451,9 @@ class SettingsController
                 ConfigInterface::VPN_DETECTION_PROVIDER,
                 ConfigInterface::VPN_DETECTION_API_KEY,
                 ConfigInterface::VPN_DETECTION_VPNDETECTION_API_KEY,
+                ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY,
+                ConfigInterface::VPN_DETECTION_IP2PROXY_DOWNLOAD,
+                ConfigInterface::VPN_DETECTION_IP2PROXY_TOKEN,
                 ConfigInterface::VPN_DETECTION_SCOPE,
                 ConfigInterface::VPN_DETECTION_ALLOWED_IPS,
                 ConfigInterface::REQUIRE_TWO_FA_ADMINS,
@@ -2979,7 +2988,7 @@ class SettingsController
                 'value' => $this->app
                     ->getConfig()
                     ->getSetting(ConfigInterface::VPN_DETECTION_ENABLED, 'false'),
-                'description' => 'Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is sent to the selected service. Full administrators can always sign in.',
+                'description' => 'Block VPN, proxy and Tor addresses. The IP address of users who register or sign in is checked with the selected detection service. Full administrators can always sign in.',
                 'type' => 'select',
                 'required' => true,
                 'placeholder' => 'false',
@@ -2991,13 +3000,13 @@ class SettingsController
                 'name' => ConfigInterface::VPN_DETECTION_PROVIDER,
                 'value' => $this->app
                     ->getConfig()
-                    ->getSetting(ConfigInterface::VPN_DETECTION_PROVIDER, 'proxycheck'),
-                'description' => 'Service that checks the addresses.',
+                    ->getSetting(ConfigInterface::VPN_DETECTION_PROVIDER, VpnGuard::PROVIDER_PROXYCHECK),
+                'description' => 'Service that checks the addresses. proxycheck.io, VPNDetection and IP2Location.io receive the IP address of users, the IP2Proxy database works offline and needs the automatic download or a .BIN file (PX2 or higher) in storage/data/ip2proxy.',
                 'type' => 'select',
                 'required' => true,
-                'placeholder' => 'proxycheck',
+                'placeholder' => VpnGuard::PROVIDER_PROXYCHECK,
                 'validation' => 'required|string|max:32',
-                'options' => ['proxycheck', 'vpndetection'],
+                'options' => [VpnGuard::PROVIDER_PROXYCHECK, VpnGuard::PROVIDER_VPNDETECTION, VpnGuard::PROVIDER_IP2LOCATION, VpnGuard::PROVIDER_IP2PROXY],
                 'category' => 'security',
             ],
             ConfigInterface::VPN_DETECTION_API_KEY => [
@@ -3025,6 +3034,49 @@ class SettingsController
                 'type' => 'password',
                 'required' => false,
                 'placeholder' => 'Enter API key to change',
+                'validation' => 'string|max:255',
+                'options' => [],
+                'category' => 'security',
+                'sensitive' => true,
+            ],
+            ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY => [
+                'name' => ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY,
+                'value' => $this->maskSensitiveSetting(
+                    ConfigInterface::VPN_DETECTION_IP2LOCATION_API_KEY,
+                    '',
+                ),
+                'description' => 'IP2Location.io API key (stored encrypted). Optional: without a key only 1,000 addresses can be checked per day.',
+                'type' => 'password',
+                'required' => false,
+                'placeholder' => 'Enter API key to change',
+                'validation' => 'string|max:255',
+                'options' => [],
+                'category' => 'security',
+                'sensitive' => true,
+            ],
+            ConfigInterface::VPN_DETECTION_IP2PROXY_DOWNLOAD => [
+                'name' => ConfigInterface::VPN_DETECTION_IP2PROXY_DOWNLOAD,
+                'value' => $this->app
+                    ->getConfig()
+                    ->getSetting(ConfigInterface::VPN_DETECTION_IP2PROXY_DOWNLOAD, Ip2ProxyDatabaseUpdater::OFF),
+                'description' => 'Download this IP2Proxy database once a day. Needs a download token. PX2LITEBIN is free, the others need a license.',
+                'type' => 'select',
+                'required' => true,
+                'placeholder' => Ip2ProxyDatabaseUpdater::OFF,
+                'validation' => 'required|string|max:32',
+                'options' => [Ip2ProxyDatabaseUpdater::OFF, ...Ip2ProxyDatabaseUpdater::DATABASES],
+                'category' => 'security',
+            ],
+            ConfigInterface::VPN_DETECTION_IP2PROXY_TOKEN => [
+                'name' => ConfigInterface::VPN_DETECTION_IP2PROXY_TOKEN,
+                'value' => $this->maskSensitiveSetting(
+                    ConfigInterface::VPN_DETECTION_IP2PROXY_TOKEN,
+                    '',
+                ),
+                'description' => 'Download token from the ip2location.com account area (stored encrypted). Only used to download the IP2Proxy database.',
+                'type' => 'password',
+                'required' => false,
+                'placeholder' => 'Enter token to change',
                 'validation' => 'string|max:255',
                 'options' => [],
                 'category' => 'security',
@@ -5495,6 +5547,19 @@ class SettingsController
                 && !in_array($stringValue, $settingConfig['options'] ?? [], true)
             ) {
                 return ApiResponse::error("Invalid value for {$setting}", 'INVALID_SETTING_VALUE', 400);
+            }
+
+            // Without a working database the check would let everyone through unnoticed.
+            if ($setting === ConfigInterface::VPN_DETECTION_PROVIDER && $stringValue === VpnGuard::PROVIDER_IP2PROXY) {
+                $databaseProblem = (new Ip2ProxyDatabaseService())->problem();
+                if ($databaseProblem !== null) {
+                    $downloadError = (new Ip2ProxyDatabaseUpdater())->lastError();
+                    $databaseProblem .= $downloadError !== null
+                        ? '. Last automatic download: ' . $downloadError
+                        : '. Add a file, or turn on the automatic download and wait a few minutes for it to finish.';
+
+                    return ApiResponse::error($databaseProblem, 'VPN_DATABASE_UNAVAILABLE', 400);
+                }
             }
 
             if ($setting === ConfigInterface::VPN_DETECTION_ALLOWED_IPS) {

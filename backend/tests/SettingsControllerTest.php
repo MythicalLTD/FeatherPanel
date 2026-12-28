@@ -106,6 +106,6 @@ class SettingsControllerTest extends TestCase
         $response = $this->controller->index($request);
         $settings = json_decode($response->getContent(), true)['data']['settings'];
         $this->assertSame('proxycheck', $settings['vpn_detection_provider']['value']);
-        $this->assertSame(['proxycheck', 'vpndetection'], $settings['vpn_detection_provider']['options']);
+        $this->assertSame(['proxycheck', 'vpndetection', 'ip2location', 'ip2proxy'], $settings['vpn_detection_provider']['options']);
     }
 }

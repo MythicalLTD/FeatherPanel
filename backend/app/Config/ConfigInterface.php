@@ -172,10 +172,18 @@ interface ConfigInterface
      * VPN and proxy detection.
      */
     public const VPN_DETECTION_ENABLED = 'vpn_detection_enabled';
-    /** Service that checks the address: proxycheck | vpndetection */
+    /** Lookup service: proxycheck | vpndetection | ip2location | ip2proxy */
     public const VPN_DETECTION_PROVIDER = 'vpn_detection_provider';
+    /** proxycheck.io API key. */
     public const VPN_DETECTION_API_KEY = 'vpn_detection_api_key';
+    /** VPNDetection API key. */
     public const VPN_DETECTION_VPNDETECTION_API_KEY = 'vpn_detection_vpndetection_api_key';
+    /** IP2Location.io API key. */
+    public const VPN_DETECTION_IP2LOCATION_API_KEY = 'vpn_detection_ip2location_api_key';
+    /** IP2Proxy database that is downloaded daily: off or a database code such as PX2LITEBIN. */
+    public const VPN_DETECTION_IP2PROXY_DOWNLOAD = 'vpn_detection_ip2proxy_download';
+    /** ip2location.com download token. */
+    public const VPN_DETECTION_IP2PROXY_TOKEN = 'vpn_detection_ip2proxy_token';
     /** What is blocked: register_and_login | register */
     public const VPN_DETECTION_SCOPE = 'vpn_detection_scope';
     /** IPs and CIDR ranges that are never blocked. */

@@ -14,65 +14,52 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { reportPanelInteraction } from '@/lib/panel-analytics';
+import { isTouchDevice, TOUCH_DEVICE_QUERY } from '@/lib/touch-device';
 
 import { useCallback, useEffect, useState } from 'react';
 
 export type FileEditorEngine = 'monaco' | 'codemirror';
 
 const STORAGE_KEY = 'featherpanel-file-editor-engine';
-const MOBILE_QUERY = '(max-width: 768px)';
+// Separate from the desktop choice: Monaco does not support touch, so phones only get it when picked there.
+const TOUCH_STORAGE_KEY = 'featherpanel-file-editor-engine-touch';
 
-function readStoredEngine(): FileEditorEngine | null {
-    if (typeof window === 'undefined') return null;
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'monaco' || stored === 'codemirror') return stored;
-    return null;
-}
-
-function readIsMobile(): boolean {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia(MOBILE_QUERY).matches;
-}
-
-function readDefaultEngine(): FileEditorEngine {
-    return readStoredEngine() ?? (readIsMobile() ? 'codemirror' : 'monaco');
+function readEngine(touch: boolean): FileEditorEngine {
+    if (typeof window !== 'undefined') {
+        const stored = localStorage.getItem(touch ? TOUCH_STORAGE_KEY : STORAGE_KEY);
+        if (stored === 'monaco' || stored === 'codemirror') return stored;
+    }
+    return touch ? 'codemirror' : 'monaco';
 }
 
 export function useFileEditorEngine() {
-    const [isMobile, setIsMobile] = useState(readIsMobile);
-    const [engine, setEngineState] = useState<FileEditorEngine>(readDefaultEngine);
-    const [hasUserPreference, setHasUserPreference] = useState(() => readStoredEngine() !== null);
+    const [isMobile, setIsMobile] = useState(isTouchDevice);
+    const [engine, setEngineState] = useState<FileEditorEngine>(() => readEngine(isTouchDevice()));
 
     useEffect(() => {
-        const mediaQuery = window.matchMedia(MOBILE_QUERY);
-        const update = () => setIsMobile(mediaQuery.matches);
+        const mediaQuery = window.matchMedia(TOUCH_DEVICE_QUERY);
+        const update = () => {
+            setIsMobile(mediaQuery.matches);
+            setEngineState(readEngine(mediaQuery.matches));
+        };
 
         update();
         mediaQuery.addEventListener('change', update);
         return () => mediaQuery.removeEventListener('change', update);
     }, []);
 
-    useEffect(() => {
-        if (hasUserPreference) return;
-        setEngineState(isMobile ? 'codemirror' : 'monaco');
-    }, [hasUserPreference, isMobile]);
-
-    const setEngine = useCallback((next: FileEditorEngine) => {
-        reportPanelInteraction('panel.editor.change', next);
-        setEngineState(next);
-        setHasUserPreference(true);
-        localStorage.setItem(STORAGE_KEY, next);
-    }, []);
+    const setEngine = useCallback(
+        (next: FileEditorEngine) => {
+            reportPanelInteraction('panel.editor.change', next);
+            setEngineState(next);
+            localStorage.setItem(isMobile ? TOUCH_STORAGE_KEY : STORAGE_KEY, next);
+        },
+        [isMobile],
+    );
 
     const toggleEngine = useCallback(() => {
-        reportPanelInteraction('panel.editor.change', engine === 'monaco' ? 'codemirror' : 'monaco');
-        setEngineState((current) => {
-            const next = current === 'monaco' ? 'codemirror' : 'monaco';
-            setHasUserPreference(true);
-            localStorage.setItem(STORAGE_KEY, next);
-            return next;
-        });
-    }, [engine]);
+        setEngine(engine === 'monaco' ? 'codemirror' : 'monaco');
+    }, [engine, setEngine]);
 
     return { engine, isMobile, setEngine, toggleEngine };
 }

@@ -70,6 +70,7 @@ import { ServerGroupsBar } from '@/components/servers/ServerGroupsBar';
 import { ServerGroupsDialog } from '@/components/servers/ServerGroupsDialog';
 import { useServerGroups } from '@/hooks/useServerGroups';
 import { getApiErrorMessage } from '@/lib/api-errors';
+import { isCloudflareChallengeAxios } from '@/lib/cloudflare-challenge';
 
 export default function ServersPage() {
     const { t } = useTranslation();
@@ -144,6 +145,7 @@ export default function ServersPage() {
 
     const [selectedServerIds, setSelectedServerIds] = useState<number[]>([]);
     const fetchGenerationRef = useRef(0);
+    const challengedRef = useRef(false);
 
     useEffect(() => {
         fetchWidgets();
@@ -188,6 +190,7 @@ export default function ServersPage() {
                     return;
                 }
                 console.error('Failed to fetch servers:', err);
+                challengedRef.current = isCloudflareChallengeAxios(err);
                 setError(getApiErrorMessage(err, t, 'servers.errorLoading'));
             } finally {
                 if (fetchId === fetchGenerationRef.current) {
@@ -226,6 +229,7 @@ export default function ServersPage() {
                     return;
                 }
                 console.error('Failed to fetch all other servers', err);
+                challengedRef.current = isCloudflareChallengeAxios(err);
                 setError(getApiErrorMessage(err, t, 'servers.errorLoading'));
             } finally {
                 if (fetchId === fetchGenerationRef.current) {
@@ -338,6 +342,19 @@ export default function ServersPage() {
         e.stopPropagation();
         if (!confirm(t('servers.confirmDeleteFolder'))) return;
         deleteFolder(folderId);
+    };
+
+    const retryLoad = () => {
+        // A Cloudflare check can only be solved by a page load, never by repeating the API request.
+        if (challengedRef.current) {
+            window.location.reload();
+            return;
+        }
+        if (serverScope === 'all') {
+            void fetchAllOtherServers(pagination.current_page);
+        } else {
+            void fetchServers(1, viewMode === 'folders' || activeGroup !== null);
+        }
     };
 
     const changePage = (newPage: number) => {
@@ -554,7 +571,7 @@ export default function ServersPage() {
                 <ErrorState
                     title={t('servers.errorTitle')}
                     message={error}
-                    onRetry={() => fetchServers()}
+                    onRetry={retryLoad}
                     retryLabel={t('servers.retry')}
                 />
             )}

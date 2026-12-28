@@ -14,6 +14,7 @@ See the LICENSE file or <https://www.gnu.org/licenses/>.
 */
 
 import { APP_MONO_FONT_STACK } from '@/lib/mono-font';
+import { isTouchDevice } from '@/lib/touch-device';
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
@@ -37,6 +38,8 @@ const editorTheme = EditorView.theme({
     },
     '.cm-content': { paddingTop: '20px' },
     '.cm-gutters': { minHeight: '100%' },
+    // iOS zooms the page when text smaller than 16px gets the focus.
+    '@media (pointer: coarse)': { '.cm-scroller': { fontSize: '16px' } },
 });
 
 export function getCodeMirrorExtensions(fileName: string): Extension[] {
@@ -82,5 +85,6 @@ export function getCodeMirrorExtensions(fileName: string): Extension[] {
             break;
     }
 
-    return [...languageExtensions, editorTheme];
+    // Sideways scrolling inside the page is hard to control with a finger, so long lines wrap there.
+    return [...languageExtensions, editorTheme, ...(isTouchDevice() ? [EditorView.lineWrapping] : [])];
 }

@@ -49,10 +49,15 @@ import {
     Link2,
     Loader2,
     AlertTriangle,
+    Boxes,
+    Globe,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { filesApi } from '@/lib/files-api';
+import { isModuleEnabled } from '@/lib/modules';
+import { useSettings } from '@/contexts/SettingsContext';
+import { useUserWebSpacesList } from '@/hooks/useUserWebSpacesList';
 import { moveToFeatherOsTrash } from '@/lib/featheros-trash';
 import { canFeatherOsUndo, performFeatherOsUndo, pushFeatherOsUndo, undoRefreshDirs } from '@/lib/featheros-undo';
 import { triggerSignedUrlDownload } from '@/lib/trigger-signed-download';
@@ -167,6 +172,13 @@ export default function FinderApp({ win }: OsAppProps) {
     const canDelete = can(uuid, 'file.delete');
     const canArchive = can(uuid, 'file.archive');
     const canReadContent = can(uuid, 'file.read-content');
+
+    const { settings: panelSettings } = useSettings();
+    const { webspaces } = useUserWebSpacesList(win.props?.embedded !== true && isModuleEnabled(panelSettings, 'web'));
+    const openIde = (base: string, directory: string, file?: string) => {
+        const query = new URLSearchParams({ directory, ...(file ? { file } : {}) });
+        window.open(`${base}/files/ide?${query}`, '_blank', 'noopener');
+    };
 
     const load = useCallback(async () => {
         const seq = ++loadSeq.current;
@@ -577,6 +589,13 @@ export default function FinderApp({ win }: OsAppProps) {
                                   .filter((f) => f.isFile)
                                   .forEach((f) => openFileInEditor(uuid, joinPath(path, f.name))),
                       },
+                      {
+                          id: 'ide',
+                          label: t('files.toolbar.open_in_ide'),
+                          icon: Boxes,
+                          disabled: !canReadContent || !single,
+                          onSelect: () => openIde(`/server/${uuid}`, path, file.name),
+                      },
                   ]
                 : []),
             {
@@ -711,6 +730,13 @@ export default function FinderApp({ win }: OsAppProps) {
                 icon: SquareTerminal,
                 disabled: !can(uuid, 'websocket.connect'),
                 onSelect: () => openTerminalFor(uuid),
+            },
+            {
+                id: 'ide',
+                label: t('files.toolbar.open_in_ide'),
+                icon: Boxes,
+                disabled: !canReadContent,
+                onSelect: () => openIde(`/server/${uuid}`, path),
             },
             { id: 'refresh', label: t('featheros.common.refresh'), icon: RefreshCw, onSelect: () => void load() },
         ]);
@@ -951,6 +977,22 @@ export default function FinderApp({ win }: OsAppProps) {
                                 strokeWidth={1.75}
                             />
                             <span className='truncate'>{s.name}</span>
+                        </button>
+                    ))}
+                    {webspaces.length > 0 && (
+                        <div className='fos-finder-sidebar-label mt-3'>{t('featheros.files.web_spaces')}</div>
+                    )}
+                    {webspaces.map((space) => (
+                        <button
+                            key={space.uuid}
+                            type='button'
+                            onClick={() => openIde(`/webspace/${space.uuidShort || space.uuid}`, '/')}
+                            className='fos-finder-location'
+                            title={t('files.toolbar.open_in_ide')}
+                        >
+                            <Globe className='h-3.5 w-3.5 shrink-0 text-[var(--fos-window-muted)]' strokeWidth={1.75} />
+                            <span className='truncate'>{space.name}</span>
+                            <Boxes className='ml-auto h-3 w-3 shrink-0 opacity-60' aria-hidden />
                         </button>
                     ))}
                 </aside>

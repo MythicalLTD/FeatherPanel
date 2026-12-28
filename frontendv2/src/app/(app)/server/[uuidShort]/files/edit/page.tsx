@@ -487,7 +487,7 @@ function FileEditor({
     }
 
     return (
-        <div className='relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-4'>
+        <div className='relative flex shrink-0 grow basis-auto flex-col gap-6 pb-4'>
             <WidgetRenderer widgets={getWidgets('server-file-editor', 'top-of-page')} />
             <ServerPageHeader
                 title={t('files.editor.title', { file: fileName })}
@@ -566,7 +566,7 @@ function FileEditor({
                     onSwitchToRaw={handleSwitchToRawEditor}
                 />
             ) : (
-                <div className='fp-surface group hover:border-border/80 relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border p-1 transition-all'>
+                <div className='fp-surface group hover:border-border/80 relative flex shrink-0 grow basis-auto flex-col overflow-hidden rounded-lg border p-1 transition-all'>
                     <div className='border-border/40 bg-muted/30 flex shrink-0 flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between'>
                         <EditorFileInfo
                             fileName={fileName}
@@ -736,7 +736,7 @@ function FileEditor({
                             onReload={() => collab.reload()}
                         />
                     )}
-                    <div className='relative h-full min-h-[50vh] w-full flex-1 sm:min-h-0'>
+                    <div className='relative min-h-[max(50vh,20rem)] w-full flex-1 sm:min-h-[20rem]'>
                         <div className='absolute inset-0'>
                             {collabActive && collab.session ? (
                                 <CollaborativeFileEditor

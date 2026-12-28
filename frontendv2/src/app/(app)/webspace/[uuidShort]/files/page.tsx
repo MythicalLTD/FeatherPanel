@@ -966,6 +966,16 @@ function WebSpaceFilesPageInner({ uuidShort }: { uuidShort: string }) {
                                     onUploadFiles={() => fileInputRef.current?.click()}
                                     onUploadFolders={() => folderInputRef.current?.click()}
                                     onPullFile={() => setPullFileOpen(true)}
+                                    onOpenInIDE={
+                                        canReadContent
+                                            ? () =>
+                                                  window.open(
+                                                      `/webspace/${uuidShort}/files/ide?directory=${encodeURIComponent(currentDirectory || '/')}`,
+                                                      '_blank',
+                                                      'noopener',
+                                                  )
+                                            : undefined
+                                    }
                                     onWipeAll={wipeAllEnabled ? () => setWipeAllOpen(true) : undefined}
                                     canCreate={canCreate}
                                     canDelete={canDelete}

@@ -90,6 +90,8 @@ const ADMIN_SETTING_WORD_CASE: Record<string, string> = {
     recaptcha: 'reCAPTCHA',
     abuseipdb: 'AbuseIPDB',
     vpn: 'VPN',
+    ip2location: 'IP2Location',
+    ip2proxy: 'IP2Proxy',
     featherpanel: 'FeatherPanel',
     featherwings: 'FeatherWings',
     featherquilld: 'FeatherQuilld',
