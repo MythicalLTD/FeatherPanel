@@ -27,8 +27,8 @@ use App\Services\AbuseIPDB\AbuseIPDBService;
 use Symfony\Component\HttpFoundation\Response;
 use App\Services\VpnDetection\ProxyCheckService;
 use App\Services\VpnDetection\Ip2LocationService;
-use App\Services\VpnDetection\Ip2ProxyDatabaseService;
 use App\Services\VpnDetection\VpnDetectionIoService;
+use App\Services\VpnDetection\Ip2ProxyDatabaseService;
 
 /**
  * Blocks registration and sign-in from VPN, proxy and Tor addresses.
