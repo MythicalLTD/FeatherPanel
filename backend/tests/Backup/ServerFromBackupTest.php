@@ -509,8 +509,10 @@ PHP);
         $this->cleanup['spells'][] = $spellId;
 
         $allocations = [];
+        // Consecutive ports: two independent random ports can collide on the unique (node, ip, port) key.
+        $basePort = random_int(20000, 60000);
         for ($i = 0; $i < 2; ++$i) {
-            $allocationId = Allocation::create(['node_id' => $nodeId, 'ip' => '127.0.0.1', 'port' => random_int(20000, 60000)]);
+            $allocationId = Allocation::create(['node_id' => $nodeId, 'ip' => '127.0.0.1', 'port' => $basePort + $i]);
             $this->assertNotFalse($allocationId);
             $this->cleanup['allocations'][] = $allocationId;
             $allocations[] = (int) $allocationId;
