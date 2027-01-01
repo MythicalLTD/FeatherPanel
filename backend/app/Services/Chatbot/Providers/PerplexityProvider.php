@@ -66,11 +66,17 @@ class PerplexityProvider implements ProviderInterface
                 'verify' => true,
             ]);
 
+            $headers = [
+                'Content-Type' => 'application/json',
+                'Authorization' => 'Bearer ' . $this->apiKey,
+            ];
+            $host = parse_url($this->baseUrl, PHP_URL_HOST);
+            if (is_string($host) && strcasecmp($host, 'api.perplexity.ai') === 0) {
+                $headers['X-Pplx-Integration'] = 'featherpanel';
+            }
+
             $response = $client->post($url, [
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                    'Authorization' => 'Bearer ' . $this->apiKey,
-                ],
+                'headers' => $headers,
                 'json' => $payload,
             ]);
 
