@@ -72,6 +72,8 @@ class DaemonCapabilities
     public const FEATURE_CPU_SHARES = 'cpu_shares';
     /** Daemon keeps firewall rules in step with allocations (system.allocation_firewall, /api/firewall/allocations). */
     public const FEATURE_ALLOC_FIREWALL = 'allocation_firewall';
+    /** Daemon exposes node-level network discovery, protected ports and topology drift status. */
+    public const FEATURE_NETWORK_MANAGER = 'network_manager';
     /** Daemon applies new token_id/token pushed through POST /api/update (master key rotation). */
     public const FEATURE_CREDENTIAL_PROPAGATION = 'credential_propagation';
     /** Daemon serves resumable chunked uploads on /upload/chunk. */
@@ -127,6 +129,7 @@ class DaemonCapabilities
         self::FEATURE_INSTALL_EXIT_CODE,
         self::FEATURE_CPU_SHARES,
         self::FEATURE_ALLOC_FIREWALL,
+        self::FEATURE_NETWORK_MANAGER,
         self::FEATURE_CREDENTIAL_PROPAGATION,
         self::FEATURE_CHUNKED_UPLOAD,
         self::FEATURE_BANDWIDTH,
@@ -160,6 +163,7 @@ class DaemonCapabilities
             self::FEATURE_INSTALL_EXIT_CODE,
             self::FEATURE_CPU_SHARES,
             self::FEATURE_ALLOC_FIREWALL,
+            self::FEATURE_NETWORK_MANAGER,
             self::FEATURE_CREDENTIAL_PROPAGATION,
             self::FEATURE_CHUNKED_UPLOAD,
             self::FEATURE_BANDWIDTH,
